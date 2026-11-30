@@ -9,6 +9,7 @@ import pytest
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
     for name in (
+        "AI_MAX_ATTEMPTS",
         "AI_ENRICHMENT",
         "AI_MODEL",
         "AI_TIMEOUT_SECONDS",
@@ -17,6 +18,7 @@ def _clean_env(monkeypatch):
         "GITHUB_TOKEN",
     ):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(client.time, "sleep", lambda *_args, **_kwargs: None)
 
 
 def _event(kind, data):
@@ -32,6 +34,20 @@ def _install(monkeypatch, rc=1, stdout="", stderr=""):
 
     monkeypatch.setattr(client, "_run_copilot", run)
     return captured
+
+
+def _sequence(monkeypatch, *responses):
+    attempts = []
+
+    def request_once(*_args, **_kwargs):
+        response = responses[min(len(attempts), len(responses) - 1)]
+        attempts.append(1)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    monkeypatch.setattr(client, "request_once", request_once)
+    return attempts
 
 
 def test_ai_disabled_by_default_when_switch_unset(monkeypatch):
@@ -220,6 +236,114 @@ def test_timeout_classified_transient_using_own_knob(monkeypatch):
     assert captured["timeout"] == 7
     assert captured["env"]["AI_TIMEOUT_SECONDS"] == "7"
     assert "shell" not in captured
+
+
+def test_transient_failure_retried_then_succeeds(monkeypatch):
+    attempts = _sequence(
+        monkeypatch, client.AITransientError("pre-rank", "temporary network error"), '{"ok": true}'
+    )
+    sleeps = []
+    monkeypatch.setattr(client.time, "sleep", sleeps.append)
+    assert client.complete_json("prompt", context="pre-rank", parse=json.loads) == {"ok": True}
+    assert len(attempts) == 2
+    assert sleeps == [1]
+
+
+def test_each_retry_logged_with_stage_and_cause(monkeypatch, capsys):
+    _sequence(
+        monkeypatch,
+        client.AITransientError("source suggestion", "temporary error 1"),
+        client.AITransientError("source suggestion", "temporary error 2"),
+        "{}",
+    )
+    client.complete_json("prompt", context="source suggestion", parse=json.loads)
+    output = capsys.readouterr().out.splitlines()
+    assert len(output) == 2
+    assert "source suggestion" in output[0] and "attempt 1/3" in output[0] and "temporary error 1" in output[0]
+    assert "source suggestion" in output[1] and "attempt 2/3" in output[1] and "temporary error 2" in output[1]
+
+
+def test_exhausted_retries_raise_ai_unavailable_naming_stage(monkeypatch):
+    monkeypatch.setenv("AI_MAX_ATTEMPTS", "2")
+    attempts = _sequence(monkeypatch, client.AITransientError("enrichment", "upstream unavailable"))
+    with pytest.raises(client.AIUnavailable, match="enrichment.*upstream unavailable") as caught:
+        client.complete_json("prompt", context="enrichment", parse=json.loads)
+    assert caught.value.cause == "upstream unavailable"
+    assert len(attempts) == 2
+
+
+def test_config_error_not_retried(monkeypatch):
+    attempts = _sequence(monkeypatch, client.AIConfigError("pre-rank", "missing access"))
+    with pytest.raises(client.AIConfigError, match="missing access"):
+        client.complete_json("prompt", context="pre-rank", parse=json.loads)
+    assert len(attempts) == 1
+
+
+def test_allowance_exhausted_not_retried(monkeypatch):
+    attempts = _sequence(monkeypatch, client.AIAllowanceExhausted("pre-rank", "credits exhausted"))
+    with pytest.raises(client.AIAllowanceExhausted, match="credits exhausted"):
+        client.complete_json("prompt", context="pre-rank", parse=json.loads)
+    assert len(attempts) == 1
+
+
+def test_rate_limit_wait_hint_honoured_and_counted(monkeypatch):
+    attempts = _sequence(
+        monkeypatch,
+        client.AIRateLimited("enrichment", "retry later", 30),
+        client.AITransientError("enrichment", "still unavailable"),
+    )
+    sleeps = []
+    monkeypatch.setenv("AI_MAX_ATTEMPTS", "2")
+    monkeypatch.setattr(client.time, "sleep", sleeps.append)
+    with pytest.raises(client.AIUnavailable, match="still unavailable"):
+        client.complete_json("prompt", context="enrichment", parse=json.loads)
+    assert len(attempts) == 2
+    assert sleeps == [30]
+
+
+def test_rate_limit_wait_uses_exponential_backoff_when_hint_is_short(monkeypatch):
+    attempts = _sequence(
+        monkeypatch,
+        client.AITransientError("enrichment", "temporary error"),
+        client.AIRateLimited("enrichment", "short rate-limit hint", 1),
+        "{}",
+    )
+    sleeps = []
+    monkeypatch.setattr(client.time, "sleep", sleeps.append)
+    assert client.complete_json("prompt", context="enrichment", parse=json.loads) == {}
+    assert len(attempts) == 3
+    assert sleeps == [1, 2]
+
+
+def test_unreadable_answer_retried_then_fails(monkeypatch, capsys):
+    attempts = _sequence(
+        monkeypatch,
+        client.AIUnreadableResponse("pre-rank", "no JSON object in answer"),
+        "not json",
+    )
+    sleeps = []
+    monkeypatch.setenv("AI_MAX_ATTEMPTS", "2")
+    monkeypatch.setattr(client.time, "sleep", sleeps.append)
+    with pytest.raises(client.AIUnavailable, match="pre-rank.*response parsing failed") as caught:
+        client.complete_json("prompt", context="pre-rank", parse=json.loads)
+    assert "response parsing failed" in caught.value.cause
+    assert "no JSON object in answer" in capsys.readouterr().out
+    assert len(attempts) == 2
+    assert sleeps == [1]
+
+
+def test_attempt_budget_read_from_own_env_knob(monkeypatch):
+    monkeypatch.setenv("AI_MAX_ATTEMPTS", "1")
+    attempts = _sequence(monkeypatch, client.AITransientError("pre-rank", "temporary error"))
+    with pytest.raises(client.AIUnavailable):
+        client.complete_json("prompt", context="pre-rank", parse=json.loads)
+    assert len(attempts) == 1
+
+
+def test_successful_empty_result_returned_without_retry(monkeypatch):
+    attempts = _sequence(monkeypatch, '{"updates": []}')
+    assert client.complete_json("prompt", context="pre-rank", parse=json.loads) == {"updates": []}
+    assert len(attempts) == 1
 
 
 def test_unrecognised_failure_classified_transient(monkeypatch):

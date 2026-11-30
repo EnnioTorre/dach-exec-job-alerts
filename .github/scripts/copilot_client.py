@@ -4,10 +4,13 @@ import json
 import os
 import re
 import subprocess
+import time
+from collections.abc import Callable
 
 _DEFAULT_MODEL = "gpt-6-luna"
 _DEFAULT_TIMEOUT_SECONDS = 300
 _DEFAULT_RATE_LIMIT_WAIT_SECONDS = 120
+_DEFAULT_MAX_ATTEMPTS = 3
 _TOKEN_VARS = ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")
 _ENABLED_VALUES = {"on", "true", "1", "yes"}
 _CONFIG_MARKERS = (
@@ -67,8 +70,23 @@ class AIUnreadableResponse(AIError):
     pass
 
 
+class AIUnavailable(AIError):
+    pass
+
+
 def ai_enabled() -> bool:
     return os.getenv("AI_ENRICHMENT", "").strip().lower() in _ENABLED_VALUES
+
+
+def _max_attempts(context: str) -> int:
+    raw = os.getenv("AI_MAX_ATTEMPTS", str(_DEFAULT_MAX_ATTEMPTS))
+    try:
+        attempts = int(raw)
+    except (TypeError, ValueError):
+        raise AIConfigError(context, "AI_MAX_ATTEMPTS must be a positive integer") from None
+    if attempts <= 0:
+        raise AIConfigError(context, "AI_MAX_ATTEMPTS must be a positive integer")
+    return attempts
 
 
 def _timeout_seconds(env: dict[str, str]) -> int:
@@ -221,3 +239,35 @@ def request_once(prompt: str, *, context: str) -> str:
 
     cause = f"Copilot CLI failed (exit {result.returncode}): {cause_line or 'unknown error'}"
     raise AITransientError(context, cause)
+
+
+def complete_json[ParseResult](
+    prompt: str,
+    *,
+    context: str,
+    parse: Callable[[str], ParseResult],
+) -> ParseResult:
+    max_attempts = _max_attempts(context)
+    last_error: AIError | None = None
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            answer = request_once(prompt, context=context)
+            return parse(answer)
+        except AIError as exc:
+            if type(exc) in (AIConfigError, AIAllowanceExhausted):
+                raise
+            if type(exc) not in (AITransientError, AIRateLimited, AIUnreadableResponse):
+                raise
+            last_error = exc
+        except Exception as exc:
+            last_error = AIUnreadableResponse(context, f"Copilot response parsing failed: {exc}")
+
+        if attempt < max_attempts:
+            backoff = 2 ** (attempt - 1)
+            wait = max(last_error.wait_seconds, backoff) if type(last_error) is AIRateLimited else backoff
+            print(f"{context}: AI attempt {attempt}/{max_attempts} failed: {last_error.cause}; retrying in {wait}s")
+            time.sleep(wait)
+
+    cause = last_error.cause if last_error else "no attempt completed"
+    raise AIUnavailable(context, cause)
