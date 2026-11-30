@@ -72,6 +72,13 @@ def _parse_enrichment(content: str) -> dict:
         raise ValueError("enrichment response is not valid JSON") from exc
     if not isinstance(result, dict) or not isinstance(result.get("source_analysis"), list):
         raise ValueError("enrichment response must be an object with a source_analysis list")
+    if any(
+        not isinstance(source, dict)
+        or not isinstance(source.get("source"), str)
+        or not source["source"].strip()
+        for source in result["source_analysis"]
+    ):
+        raise ValueError("each source_analysis item must be an object with a non-empty source")
     return result
 
 

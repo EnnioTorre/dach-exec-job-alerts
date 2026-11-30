@@ -103,6 +103,10 @@ def test_enrich_failure_raises_without_writing_enriched_file(
         "{}",
         '{"source_analysis": null}',
         '{"source_analysis": "wrong shape"}',
+        '{"source_analysis": [{}]}',
+        '{"source_analysis": [{"source": null}]}',
+        '{"source_analysis": [{"source": ""}]}',
+        '{"source_analysis": ["board"]}',
     ],
 )
 def test_enrich_rejects_malformed_response_shape(content):
@@ -110,7 +114,7 @@ def test_enrich_rejects_malformed_response_shape(content):
         ae._parse_enrichment(content)
 
 
-def test_enrich_missing_source_analysis_treated_unreadable(monkeypatch, tmp_path):
+def test_enrich_malformed_source_analysis_item_treated_unreadable(monkeypatch, tmp_path):
     out = tmp_path / "jobs_enriched.json"
     monkeypatch.setattr(
         ae,
@@ -128,7 +132,9 @@ def test_enrich_missing_source_analysis_treated_unreadable(monkeypatch, tmp_path
     )
     monkeypatch.setattr(ae, "ai_enabled", lambda: True)
     monkeypatch.setattr(
-        client, "request_once", lambda *_args, **_kwargs: '{"top_jobs": []}'
+        client,
+        "request_once",
+        lambda *_args, **_kwargs: '{"source_analysis": [{}]}',
     )
     monkeypatch.setenv("AI_MAX_ATTEMPTS", "1")
     monkeypatch.setattr(ae, "ENRICHED_PATH", str(out))
