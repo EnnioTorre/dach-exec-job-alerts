@@ -144,7 +144,7 @@ between scrape and rank ([ADR-0003](adrs/ADR-0003-merit-based-ranking-pipeline.m
 | `complete_json` | [github_models.py](../.github/scripts/github_models.py):19 | One JSON-mode chat completion via GitHub Models; `None` on missing token/error |
 | `ai_pre_rank_enrich.py` | module | Correct per-job language/location/salary/relevance/url-quality before ranking |
 | `ai_suggest_sources.py` | module | Propose 3–5 new source URLs when results are thin |
-| `ai_enrich.py` | module | Qualitative re-rank + per-source keep/boost/replace notes (always writes output) |
+| `ai_enrich.py` | module | Qualitative re-rank + per-source keep/boost/replace notes; pass-through when disabled, raises on AI failure |
 
 ## Capability: Local tooling (not in the scheduled run)
 

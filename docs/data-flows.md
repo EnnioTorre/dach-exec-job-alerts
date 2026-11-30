@@ -71,7 +71,7 @@ sequenceDiagram
     SUG-->>EX: else write extra_sources.json (3-5 new URLs)
     EX->>EX: scrape extra URLs, merge into jobs_raw.json (in-place)
     EX-->>R2: re-rank full set
-    R2-->>ENR: ai_enrich.py re-ranks + source notes → jobs_enriched.json (always written)
+    R2-->>ENR: ai_enrich.py → Copilot enrichment → jobs_enriched.json (disabled/success)
 ```
 
 ## CHANGE IMPACT MAP

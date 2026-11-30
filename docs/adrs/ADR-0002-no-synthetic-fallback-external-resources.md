@@ -8,11 +8,12 @@
 ## Context
 
 The pipeline enriches and ranks postings using **external resources that return values the
-pipeline then treats as data**: geolocation (OpenStreetMap Nominatim), AI/LLM APIs (GitHub Models),
-and MCP servers. Historically these followed the repo's "degrade gracefully / never fail the run"
-convention: on any failure, substitute a stand-in value and carry on — e.g. a failed geocode fell
-back to a coarse per-country coordinate constant (ADR-0001), and a would-be-geocoded location that
-could not be resolved scored on a neutral distance as if it had been placed.
+pipeline then treats as data**: geolocation (OpenStreetMap Nominatim), AI/LLM services (GitHub
+Models and Copilot), and MCP servers. Historically these followed the repo's "degrade gracefully /
+never fail the run" convention: on any failure, substitute a stand-in value and carry on — e.g. a
+failed geocode fell back to a coarse per-country coordinate constant (ADR-0001), and a
+would-be-geocoded location that could not be resolved scored on a neutral distance as if it had
+been placed.
 
 The problem: **a fabricated stand-in value silently poisons downstream data.** A country-constant
 coordinate, a neutral "we'll pretend this is average" score, or a guessed AI enrichment is
