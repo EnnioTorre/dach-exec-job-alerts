@@ -5,7 +5,8 @@
 **Linear, staged batch pipeline (ETL) with graceful degradation.** Each stage is a standalone
 Python script that communicates only through JSON files in `/tmp/jobs/`, orchestrated by a single
 GitHub Actions workflow. Evidence: there is no shared runtime, no imports between stage scripts
-except the shared [github_models.py](../.github/scripts/github_models.py) helper; stages read one
+except shared AI client helpers ([copilot_client.py](../.github/scripts/copilot_client.py) for
+pre-rank and [github_models.py](../.github/scripts/github_models.py) for the other AI stages); stages read one
 file and write another (`jobs_raw.json` → `jobs_raw_ai.json` → `jobs_ranked.json` →
 `jobs_enriched.json`). The deterministic core (scrape → rank → publish) is wrapped by *optional*
 AI stages marked `continue-on-error: true` in the workflow, so the pipeline always produces a
@@ -40,8 +41,8 @@ flowchart TD
         ENRICHED -.preferred input.-> ISSUE
     end
     SRC --> SCRAPE
-    MODELS[github_models.py] -.used by.-> PRE
-    MODELS -.used by.-> SUG
+    COPILOT[copilot_client.py] -.used by.-> PRE
+    MODELS[github_models.py] -.used by.-> SUG
     MODELS -.used by.-> ENR
 ```
 
@@ -57,7 +58,7 @@ Communication direction is strictly downstream through files. The only "upstream
 | `scrape_jobs.py` | search providers | HTTP via fallback chain | `_fetch_google_proxy_via_provider()` line 743 |
 | `scrape_jobs.py` | `jobs_raw.json` | writes (all deduped rows — order-based cap removed) | `main()` |
 | `pool_jobs.py` | `jobs_raw.json` → `jobs_pool.json` | reads, scores every row, writes the merit-based pool (per-family-min + merit) | `main()` (ADR-0003) |
-| `ai_pre_rank_enrich.py` | `jobs_pool.json` → `jobs_raw_ai.json` | reads the pool (falls back to `jobs_raw.json`) / writes | module header |
+| `ai_pre_rank_enrich.py` | `jobs_pool.json` → `jobs_raw_ai.json` | reads the pool (falls back to `jobs_raw.json`) / writes; uses `copilot_client.py` | module header |
 | `rank_jobs.py` | `jobs_raw_ai.json` ?? `jobs_pool.json` ?? `jobs_raw.json` | reads (AI-enriched pool preferred, then the pool, then raw) | `main()` / `_input_path()` |
 | `rank_jobs.py` | `jobs_ranked.json` | writes | `main()` line 720 |
 | `ai_suggest_sources.py` | `jobs_ranked.json` → `extra_sources.json` | reads/writes (conditional) | module header |
@@ -65,7 +66,8 @@ Communication direction is strictly downstream through files. The only "upstream
 | `ai_enrich.py` | `jobs_ranked.json` → `jobs_enriched.json` | reads/writes (always writes) | module header |
 | `create_issue.py` | `jobs_enriched.json` ?? `jobs_ranked.json` | reads (enriched preferred) | `load_data()` line 13 |
 | `create_issue.py` | GitHub Issues | writes via `gh issue create` | `create_issue()` line 40 |
-| all AI stages | `github_models.py` | import `complete_json()` | `from github_models import complete_json` |
+| `ai_pre_rank_enrich.py` | `copilot_client.py` | imports `ai_enabled()` and `complete_json()` | `from copilot_client import ...` |
+| `ai_enrich.py`, `ai_suggest_sources.py` | `github_models.py` | import `complete_json()` until Stories 5–6 | `from github_models import complete_json` |
 
 ## Key design decisions
 
