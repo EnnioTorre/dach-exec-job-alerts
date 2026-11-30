@@ -24,7 +24,7 @@ Workflow uploads `/tmp/jobs/` as a build artifact (`job-data-<run_id>`, 7-day re
 
 | Context | Mechanism | Config location |
 |---|---|---|
-| Copilot CLI (scheduled AI stages) | `GITHUB_TOKEN` (no separate secret) | workflow `env:` → read by `copilot_client.py` |
+| Copilot CLI (scheduled AI stages) | `GITHUB_TOKEN` with `copilot-requests: write`; optional PAT fallback | workflow `env:` → read by `copilot_client.py` |
 | GitHub Issues (publish) | `GITHUB_TOKEN` via `gh` CLI | workflow `env:` on the Create-issue step |
 | Local Atlassian/CIG MCP (dev only) | personal tokens via headers | [.mcp.json](../.mcp.json) — `CONFLUENCE_PERSONAL_TOKEN`, `JIRA_PERSONAL_TOKEN` |
 
@@ -41,7 +41,7 @@ one issue to its own repo.
 | SerpAPI | REST | Fallback search provider | `SCRAPER_SERPAPI_KEY` |
 | Zenserp | REST | Fallback search provider | `SCRAPER_ZENSERP_KEY` |
 | Direct Google | HTTP scrape | Last-resort provider (throttled hard) | gated by `SCRAPER_GOOGLE_MODE` |
-| GitHub Copilot CLI | CLI | Optional AI pre-rank, source suggestions, and enrichment | `GITHUB_TOKEN`; `copilot_client.py` |
+| GitHub Copilot CLI | CLI (`@github/copilot` 1.0.109) | Optional AI pre-rank, source suggestions, and enrichment | `AI_ENRICHMENT`, `AI_MODEL`, `COPILOT_GITHUB_TOKEN` (optional); `copilot_client.py` |
 | OpenStreetMap Nominatim | REST | Geocode city/region strings → coordinates for distance ranking | `RANK_GEOCODE` (default on), `RANK_GEOCODE_MAX`, `RANK_GEOCODE_USER_AGENT`; cached in `/tmp/jobs/geocode_cache.json` |
 | GitHub Issues | `gh` CLI | Publish daily digest | `GITHUB_TOKEN` |
 
@@ -83,18 +83,26 @@ Credentials for local provider runs go in `.env.google-providers` (git-ignored; 
 | `SCRAPER_LINKEDIN_429_RETRY_MAX` | `25` | Per-run cap on LinkedIn 429 backoff retries (bounds added runtime to ~25 × backoff) |
 | `RANK_TARGET_COUNT` | `20` | Target ranked pool size |
 | `RANK_LANGUAGE_ONLY` | — | Optional language gate (`en`/`de`) |
+| `AI_ENRICHMENT` | `off` | Repository variable to enable Copilot AI stages; manual dispatch can enable AI for one run |
+| `AI_MODEL` | `gpt-6-luna` | Copilot CLI model |
+| `AI_MAX_ATTEMPTS` | `3` | Maximum attempts per AI request |
+| `AI_FORCE_THIN` | `false` | Manual-dispatch override to run source suggestions even when results are not thin |
 | `TEST_MIN_RAW` / `TEST_MIN_RANKED` / `TEST_MIN_ACTIVE_SOURCES` / `TEST_ATTEMPTS` | 10 / 10 / 2 / 3 (CI) | Validation-loop thresholds |
 
 ### CI secrets (GitHub Actions)
 
 Set as repository secrets, injected in [dach-exec-job-alerts.yml](../.github/workflows/dach-exec-job-alerts.yml):
 `SCRAPER_SERPAPI_KEY`, `SCRAPER_ZENSERP_KEY`, `SCRAPER_GOOGLE_CSE_KEY`, `SCRAPER_GOOGLE_CSE_CX`.
-`GITHUB_TOKEN` is provided automatically by Actions.
+`GITHUB_TOKEN` is provided automatically by Actions with `copilot-requests: write` for Copilot CLI.
+`COPILOT_GITHUB_TOKEN` is an optional PAT fallback.
+
+Keep the repository variable `AI_ENRICHMENT` unset/off until Story 9 removes
+`continue-on-error` from the AI stages. Do not trial-enable AI before that change is merged.
 
 ### Runtime stages (workflow)
 
 CA setup → start SearXNG (Docker) → scrape → score+pool → AI pre-rank (opt) → rank → validate loop →
-MCP suggest (no-op) → AI suggest (opt) → scrape extra (opt) → re-rank → AI enrich (opt) →
+AI suggest (opt) → scrape extra (opt) → re-rank → AI enrich (opt) →
 create issue → upload artifact → stop SearXNG.
 
 See [DACH_TIER2_QUICKSTART.md](../DACH_TIER2_QUICKSTART.md) and

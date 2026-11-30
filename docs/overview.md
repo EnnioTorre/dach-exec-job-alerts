@@ -6,7 +6,7 @@ DACH (Austria / Germany / Switzerland) executive tech-job pipeline. A scheduled 
 workflow scrapes CTO / VP-Engineering / Head-of-Engineering listings from ~39 configured sources,
 ranks them with a weighted scoring formula (deterministic given a cached, bounded geocoding step
 that fails loudly on a geocoding outage rather than fabricating a fallback — [ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md)), and publishes a daily digest as a
-GitHub issue. Optional AI stages (Copilot CLI and GitHub Models) enrich and extend the run but never
+GitHub issue. Optional AI stages (GitHub Copilot CLI) enrich and extend the run but never
 block it — the deterministic pipeline works standalone.
 
 ## Tech stack
@@ -19,7 +19,7 @@ block it — the deterministic pipeline works standalone.
 | Language detection (soft dep) | `langdetect`, `certifi` | latest |
 | AI stages (optional) | GitHub Copilot CLI | `copilot_client.py` |
 | Local search provider | SearXNG (Docker) | `searxng/searxng:latest` |
-| Node runtime | Node.js (for MCP server stage, currently no-op) | 20 |
+| Node runtime | Node.js (for GitHub Copilot CLI) | 20 |
 | Tests | pytest | — |
 | Publish target | GitHub Issues via `gh` CLI | — |
 
