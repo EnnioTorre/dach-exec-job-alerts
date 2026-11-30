@@ -245,7 +245,6 @@ cat /tmp/jobs/jobs_ranked.json | jq '.total_deduped'           # should increase
 ## References
 
 - [DACH Executive Job Alerts Workflow](./github/workflows/dach-exec-job-alerts.yml)
-- [MCP Source Suggestions Documentation](./.github/workflows/dach-exec-job-sources-mcp.md)
 - [Main Scraper Script](./.github/scripts/scrape_jobs.py)
 - [AI Source Suggestions](./.github/scripts/ai_suggest_sources.py)
 

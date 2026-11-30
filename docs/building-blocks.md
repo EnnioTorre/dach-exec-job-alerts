@@ -141,9 +141,9 @@ between scrape and rank ([ADR-0003](adrs/ADR-0003-merit-based-ranking-pipeline.m
 | `ai_enabled` | [copilot_client.py](../.github/scripts/copilot_client.py):77 | Operator switch `AI_ENRICHMENT`; only on/true/1/yes enable AI; default off |
 | `request_once` | [copilot_client.py](../.github/scripts/copilot_client.py):163 | One no-tools `copilot -p` call; returns answer text or raises a classified `AIError` |
 | `complete_json` | [copilot_client.py](../.github/scripts/copilot_client.py):244 | Shared retry policy with bounded attempts, rate-limit backoff, and `AIUnavailable` on exhaustion |
-| `complete_json` | [github_models.py](../.github/scripts/github_models.py):19 | One JSON-mode chat completion via GitHub Models; `None` on missing token/error |
+| `complete_json` | [github_models.py](../.github/scripts/github_models.py):19 | Legacy GitHub Models helper; no scheduled AI stage depends on it |
 | `ai_pre_rank_enrich.py` | module | Correct per-job language/location/salary/relevance/url-quality before ranking |
-| `ai_suggest_sources.py` | module | Propose 3–5 new source URLs when results are thin |
+| `ai_suggest_sources.py` | module | Use Copilot to propose 3–5 new source URLs when results are thin |
 | `ai_enrich.py` | module | Qualitative re-rank + per-source keep/boost/replace notes; pass-through when disabled, raises on AI failure |
 
 ## Capability: Local tooling (not in the scheduled run)

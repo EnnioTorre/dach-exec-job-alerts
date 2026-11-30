@@ -5,9 +5,8 @@
 **Linear, staged batch pipeline (ETL) with graceful degradation.** Each stage is a standalone
 Python script that communicates only through JSON files in `/tmp/jobs/`, orchestrated by a single
 GitHub Actions workflow. Evidence: there is no shared runtime, no imports between stage scripts
-except shared AI client helpers ([copilot_client.py](../.github/scripts/copilot_client.py) for
-pre-rank and enrichment, and [github_models.py](../.github/scripts/github_models.py) for source
-suggestions until Story 6); stages read one
+except the shared AI client helper ([copilot_client.py](../.github/scripts/copilot_client.py) for
+all scheduled AI stages); stages read one
 file and write another (`jobs_raw.json` → `jobs_raw_ai.json` → `jobs_ranked.json` →
 `jobs_enriched.json`). The deterministic core (scrape → rank → publish) is wrapped by *optional*
 AI stages marked `continue-on-error: true` in the workflow, so the pipeline always produces a
@@ -44,7 +43,7 @@ flowchart TD
     SRC --> SCRAPE
     COPILOT[copilot_client.py] -.used by.-> PRE
     COPILOT -.used by.-> ENR
-    MODELS[github_models.py] -.used by.-> SUG
+    COPILOT -.used by.-> SUG
 ```
 
 Communication direction is strictly downstream through files. The only "upstream" write is
@@ -69,7 +68,7 @@ Communication direction is strictly downstream through files. The only "upstream
 | `create_issue.py` | GitHub Issues | writes via `gh issue create` | `create_issue()` line 40 |
 | `ai_pre_rank_enrich.py` | `copilot_client.py` | imports `ai_enabled()` and `complete_json()` | `from copilot_client import ...` |
 | `ai_enrich.py` | `copilot_client.py` | imports `ai_enabled()` and `complete_json()` | `from copilot_client import ...` |
-| `ai_suggest_sources.py` | `github_models.py` | imports `complete_json()` until Story 6 | `from github_models import complete_json` |
+| `ai_suggest_sources.py` | `copilot_client.py` | imports `ai_enabled()` and `complete_json()` | `from copilot_client import ...` |
 
 ## Key design decisions
 

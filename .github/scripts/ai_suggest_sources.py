@@ -1,17 +1,4 @@
-"""
-AI-powered source suggestion — runs between the first rank pass and the second scrape.
-
-Reads  /tmp/jobs/jobs_ranked.json
-Writes /tmp/jobs/extra_sources.json  (only when suggestions are produced)
-
-Behaviour:
-- If total_deduped >= ENOUGH_THRESHOLD: prints a skip message and exits 0 without
-  writing extra_sources.json (scrape_extra.py will be a no-op).
-- Otherwise: calls GitHub Models once with a focused prompt, asking for 3-5 new
-  concrete DACH job-board URLs targeting exec tech roles that were thin/missing
-  today, plus an optional improvement hint for each existing source.
-- continue-on-error in the workflow — if AI fails the second pass is skipped.
-"""
+"""Optionally suggest additional scrape sources when first-pass results are thin."""
 
 import json
 import os
@@ -20,17 +7,16 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from github_models import complete_json
+from copilot_client import ai_enabled, complete_json
 
 RANKED_PATH = "/tmp/jobs/jobs_ranked.json"
 EXTRA_SOURCES_PATH = "/tmp/jobs/extra_sources.json"
-
-MAX_TOKENS = 800
 
 # Only call AI and attempt a second scrape when fewer than this many relevant,
 # deduped listings were found in the first pass.
 ENOUGH_THRESHOLD = 8
 MIN_SOURCE_DIVERSITY = 2
+_TRUTHY = {"1", "true", "yes", "on"}
 
 
 def load_ranked() -> dict:
@@ -98,53 +84,79 @@ Respond with JSON only, no markdown:
 }}"""
 
 
-def call_github_models(prompt: str) -> dict | None:
-    content = complete_json(
-        prompt, context="AI source suggestion", max_tokens=MAX_TOKENS, temperature=0.4
-    )
-    if content is None:
-        return None
+def _parse_suggestions(content: str) -> dict:
     try:
-        return json.loads(content)
-    except Exception as exc:
-        print(f"AI source suggestion failed: {exc}")
-        return None
+        result = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError("source suggestion response is not valid JSON") from exc
+    if not isinstance(result, dict):
+        raise ValueError("source suggestion response must be an object")
+    if not isinstance(result.get("new_sources"), list):
+        raise ValueError("source suggestion response must contain a new_sources list")
+    if not isinstance(result.get("source_improvements"), list):
+        raise ValueError("source suggestion response must contain a source_improvements list")
+    if any(
+        not isinstance(source, dict)
+        or not isinstance(source.get("name"), str)
+        or not source["name"].strip()
+        or not isinstance(source.get("url"), str)
+        or not source["url"].strip()
+        for source in result["new_sources"]
+    ):
+        raise ValueError("each new source must have a non-empty name and URL")
+    if any(
+        not isinstance(improvement, dict)
+        or not isinstance(improvement.get("source"), str)
+        or not improvement["source"].strip()
+        or not isinstance(improvement.get("improved_url"), str)
+        or not improvement["improved_url"].strip()
+        for improvement in result["source_improvements"]
+    ):
+        raise ValueError("each source improvement must have a source and non-empty improved_url")
+    return result
 
 
 def main() -> None:
+    Path(EXTRA_SOURCES_PATH).unlink(missing_ok=True)
     data = load_ranked()
     total_deduped: int = data.get("total_deduped", 0)
     ranked_jobs: list[dict] = data.get("jobs", [])
     ranked_sources = {j.get("source_name", "") for j in ranked_jobs if j.get("source_name")}
 
-    if total_deduped >= ENOUGH_THRESHOLD and len(ranked_sources) >= MIN_SOURCE_DIVERSITY:
+    forced_thin = os.getenv("AI_FORCE_THIN", "").strip().lower() in _TRUTHY
+    if not ai_enabled():
+        print("AI enrichment: disabled")
+        return
+
+    if (
+        not forced_thin
+        and total_deduped >= ENOUGH_THRESHOLD
+        and len(ranked_sources) >= MIN_SOURCE_DIVERSITY
+    ):
         print(
             f"Enough listings found ({total_deduped} >= {ENOUGH_THRESHOLD}) and "
             f"source diversity is acceptable ({len(ranked_sources)} >= {MIN_SOURCE_DIVERSITY}) — "
             "skipping AI source suggestions"
         )
-        # Ensure no stale extra_sources.json from a previous run influences scrape_extra
-        Path(EXTRA_SOURCES_PATH).unlink(missing_ok=True)
-        sys.exit(0)
+        return
 
     print(
         f"Insufficient first-pass quality: listings={total_deduped}, "
         f"ranked_sources={len(ranked_sources)} — asking AI for additional sources …"
+        + (" (forced by AI_FORCE_THIN)" if forced_thin else "")
     )
 
-    prompt = build_prompt(data)
-    result = call_github_models(prompt)
-
-    if not result:
-        print("No AI suggestions — second scrape pass will be skipped")
-        sys.exit(1)  # continue-on-error in workflow; scrape_extra will skip if file absent
-
-    new_sources = result.get("new_sources", [])
-    improvements = result.get("source_improvements", [])
+    result = complete_json(
+        build_prompt(data),
+        context="AI source suggestion",
+        parse=_parse_suggestions,
+    )
+    new_sources = result["new_sources"]
+    improvements = result["source_improvements"]
 
     if not new_sources and not improvements:
-        print("AI returned no actionable suggestions")
-        sys.exit(1)
+        print("AI returned no actionable suggestions; second scrape pass will be skipped")
+        return
 
     print(f"AI suggested {len(new_sources)} new sources and {len(improvements)} improvements:")
     for s in new_sources:
