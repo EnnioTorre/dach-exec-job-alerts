@@ -67,11 +67,12 @@ def parse_stepstone(html, source_name):
 - AI layer: scheduled stages use `complete_json()` from `copilot_client.py`, which retries unreadable
   and transient failures and raises classified errors. `github_models.py` is no longer used by a
   scheduled stage and remains only until its planned removal.
-- Workflow layer: AI stages use `continue-on-error: true`; `SCRAPER_FAIL_ON_FETCH_ERROR=false`
-  keeps the run alive on individual source failures.
+- Workflow layer: AI is off by default; when enabled, an AI stage failure after retries fails the
+  run and triggers the failure-notify workflow. `SCRAPER_FAIL_ON_FETCH_ERROR=false` keeps the run
+  alive on individual source failures.
 
-There is **no** central exception mapper / middleware — graceful degradation is enforced locally
-at each boundary.
+There is **no** central exception mapper / middleware — source-fetch degradation is enforced at
+the network boundary, while AI failures follow the workflow's fail-loud policy when enabled.
 
 ## External-resource failures — fail loud, no synthetic fallback (ADR-0002)
 

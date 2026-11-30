@@ -18,11 +18,17 @@ change checklists live in [data-flows.md](data-flows.md#change-impact-map).
 2. `scrape_jobs.py main()` (L2160) loads + validates `sources.json`, fetches each source through
    the rate-limited `fetch()` / provider chain, parses to job dicts, backfills, dedups per family,
    writes `jobs_raw.json`.
-3. (opt) `ai_pre_rank_enrich.py` corrects metadata → `jobs_raw_ai.json`.
+3. If `AI_ENRICHMENT=on`, `ai_pre_rank_enrich.py` corrects metadata → `jobs_raw_ai.json`;
+   otherwise it passes through without an AI request.
 4. `rank_jobs.py main()` (L637) filters, dedups, scores, diversifies, caps → `jobs_ranked.json`.
 5. `test_scraper_loop.py` re-runs scrape+rank until `TEST_MIN_*` thresholds pass.
-6. (opt) `ai_suggest_sources.py` → `scrape_extra.py` → re-rank; (opt) `ai_enrich.py` → `jobs_enriched.json`.
+6. If `AI_ENRICHMENT=on`, `ai_suggest_sources.py` may add sources, followed by
+   `scrape_extra.py` → re-rank; `ai_enrich.py` writes `jobs_enriched.json`. With AI off, both
+   stages pass through without AI requests.
 7. `create_issue.py main()` (L258) formats the digest and opens the GitHub issue.
+
+An enabled AI stage that fails after retries fails the workflow. The failure-notify workflow opens
+an alert issue, and the digest step is skipped.
 
 **Business rules:**
 
@@ -44,7 +50,8 @@ change checklists live in [data-flows.md](data-flows.md#change-impact-map).
 | Every attempt of a multi-attempt fetch times out (host blocks the runner IP, e.g. Stepstone) | host brand (`.at`+`.de`) skipped for the rest of the run (`_TIMED_OUT_HOSTS`); its sources yield `[]` | low |
 | Parser exception | caught, logs to stdout, returns `[]` | low |
 | SearXNG never ready | workflow logs + continues; provider chain falls through to CSE | low |
-| AI stage fails / no `GITHUB_TOKEN` | `continue-on-error`; deterministic output used | low |
+| AI disabled (`AI_ENRICHMENT=off`) | No AI request; digest says AI enrichment is disabled | low |
+| AI stage fails after retries while enabled | Workflow fails; failure-notify workflow opens an alert issue; no digest is published | high |
 | Thresholds unmet after `TEST_ATTEMPTS` | `test_scraper_loop.py` exits non-zero → workflow fails | medium |
 
 ## Actor: Recruiter / reader

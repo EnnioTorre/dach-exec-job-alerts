@@ -6,8 +6,9 @@ DACH (Austria / Germany / Switzerland) executive tech-job pipeline. A scheduled 
 workflow scrapes CTO / VP-Engineering / Head-of-Engineering listings from ~39 configured sources,
 ranks them with a weighted scoring formula (deterministic given a cached, bounded geocoding step
 that fails loudly on a geocoding outage rather than fabricating a fallback — [ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md)), and publishes a daily digest as a
-GitHub issue. Optional AI stages (GitHub Copilot CLI) enrich and extend the run but never
-block it — the deterministic pipeline works standalone.
+GitHub issue. AI stages (GitHub Copilot CLI) are off by default; when enabled, an unrecovered
+AI failure fails the run and triggers the failure-alert workflow. With AI off, the deterministic
+pipeline runs without AI requests.
 
 ## Tech stack
 
