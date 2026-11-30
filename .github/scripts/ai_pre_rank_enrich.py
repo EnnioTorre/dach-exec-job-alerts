@@ -1,7 +1,7 @@
 """
 Optional AI pre-ranking enrichment for raw job rows.
 
-Uses GitHub Models API to infer and correct per-job metadata before deterministic ranking:
+Uses the shared Copilot client to infer and correct per-job metadata before deterministic ranking:
   - language_hint (en/de)
   - location
   - salary_text
@@ -11,21 +11,17 @@ Uses GitHub Models API to infer and correct per-job metadata before deterministi
 Reads  /tmp/jobs/jobs_pool.json (the bounded pool) — falls back to jobs_raw.json
 Writes /tmp/jobs/jobs_raw_ai.json
 
-This step is best-effort and safe to skip.
+When AI is disabled, writes a pass-through artifact. Enabled failures propagate before output is written.
 """
 
 import json
 import os
-import re
 import sys
 from datetime import date
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from github_models import complete_json
-
-# Response must hold one JSON object per input row. Keep this comfortably above
-# BATCH_SIZE * (~150 tokens/row) so the model never truncates mid-JSON.
-MAX_TOKENS = 4000
+from copilot_client import ai_enabled, complete_json
 
 RAW_IN = "/tmp/jobs/jobs_raw.json"
 POOL_IN = "/tmp/jobs/jobs_pool.json"
@@ -91,77 +87,36 @@ Return JSON only:
 """
 
 
-def _extract_json_updates(content: str) -> list[dict]:
-    """
-    Parse the model response into a list of update dicts.
-
-    Tolerates truncated or fence-wrapped JSON: if the full document does not
-    parse (e.g. the response was cut off mid-string by the token limit), we
-    salvage every complete object from the "updates" array instead of
-    discarding the whole batch.
-    """
-    content = (content or "").strip()
-    if not content:
-        return []
-
-    # Strip a leading ```json / ``` code fence if the model added one.
-    if content.startswith("```"):
-        content = re.sub(r"^```[a-zA-Z]*\s*", "", content)
-        content = re.sub(r"\s*```$", "", content).strip()
-
-    # Fast path: well-formed JSON.
+def _parse_updates(content: str) -> dict:
     try:
-        data = json.loads(content)
-        if isinstance(data, dict) and isinstance(data.get("updates"), list):
-            return [u for u in data["updates"] if isinstance(u, dict)]
-        if isinstance(data, list):
-            return [u for u in data if isinstance(u, dict)]
-    except json.JSONDecodeError:
-        pass
-
-    # Salvage path: scan complete {...} objects inside the updates array.
-    m = re.search(r'"updates"\s*:\s*\[', content)
-    idx = m.end() if m else content.find("[") + 1
-    if idx <= 0:
-        return []
-
-    updates: list[dict] = []
-    decoder = json.JSONDecoder()
-    n = len(content)
-    while idx < n:
-        while idx < n and content[idx] in " \t\r\n,":
-            idx += 1
-        if idx >= n or content[idx] == "]":
-            break
-        try:
-            obj, end = decoder.raw_decode(content, idx)
-        except json.JSONDecodeError:
-            break  # reached the truncated / incomplete tail
-        if isinstance(obj, dict):
-            updates.append(obj)
-        idx = end
-    return updates
-
-
-def call_models(prompt: str) -> dict | None:
-    content = complete_json(
-        prompt, context="AI pre-rank enrichment", max_tokens=MAX_TOKENS, temperature=0.2
-    )
-    if content is None:
-        return None
-    updates = _extract_json_updates(content)
-    if not updates:
-        print("AI pre-rank enrichment: no parsable updates in response")
-        return None
-    return {"updates": updates}
+        result = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError("pre-rank response is not valid JSON") from exc
+    if not isinstance(result, dict) or not isinstance(result.get("updates"), list):
+        raise ValueError("pre-rank response must be an object with an updates list")
+    return result
 
 
 def main() -> None:
+    Path(RAW_AI_OUT).unlink(missing_ok=True)
     data = load_raw()
     jobs: list[dict] = data.get("jobs", [])
     today = data.get("date", str(date.today()))
 
+    if not ai_enabled():
+        data["ai_pre_rank_enriched"] = False
+        data["ai_pre_rank_updates"] = 0
+        data["ai_pre_rank_state"] = "disabled"
+        print("AI enrichment: disabled")
+        with open(RAW_AI_OUT, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        print(f"Wrote {RAW_AI_OUT}")
+        return
+
     if not jobs:
+        data["ai_pre_rank_enriched"] = False
+        data["ai_pre_rank_updates"] = 0
+        data["ai_pre_rank_state"] = "no_changes"
         with open(RAW_AI_OUT, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
         print(f"No jobs in input; wrote passthrough {RAW_AI_OUT}")
@@ -183,9 +138,11 @@ def main() -> None:
             id_to_idx[jid] = idx
             lines.append(_job_to_line(jid, j))
 
-        result = call_models(build_prompt(today, lines))
-        if not result:
-            continue
+        result = complete_json(
+            build_prompt(today, lines),
+            context="AI pre-rank enrichment",
+            parse=_parse_updates,
+        )
 
         for upd in result.get("updates", []):
             if not isinstance(upd, dict):
@@ -232,6 +189,7 @@ def main() -> None:
 
     data["ai_pre_rank_enriched"] = applied > 0
     data["ai_pre_rank_updates"] = applied
+    data["ai_pre_rank_state"] = "applied" if applied else "no_changes"
 
     with open(RAW_AI_OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
