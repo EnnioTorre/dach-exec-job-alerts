@@ -9,11 +9,22 @@ on:
     # scheduling delays; GitHub still does not guarantee an exact start time.
     - cron: "7 4 * * *"
   workflow_dispatch:
+    inputs:
+      ai_enabled:
+        description: Enable AI for this run
+        required: false
+        type: boolean
+        default: false
+      force_thin_suggestions:
+        description: Run source suggestions even when results are not thin
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   issues: write
-  models: read
+  copilot-requests: write
 
 # Queue overlapping runs: parallel runs double LinkedIn load (429s) and open duplicate digests.
 concurrency:
@@ -23,6 +34,10 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
+    env:
+      AI_ENRICHMENT: ${{ inputs.ai_enabled && 'on' || vars.AI_ENRICHMENT || 'off' }}
+      AI_FORCE_THIN: ${{ inputs.force_thin_suggestions }}
+      AI_MODEL: gpt-6-luna
 
     steps:
       - name: Checkout
@@ -33,10 +48,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Set up Node.js (for MCP server runtime)
+      - name: Set up Node.js (for Copilot CLI)
         uses: actions/setup-node@v5
         with:
           node-version: "20"
+
+      - name: Install Copilot CLI
+        run: npm install --global @github/copilot@1.0.109
 
       # Persist the Nominatim geocode + location caches across daily runs so
       # repeated city lookups are reused (fewer requests, stable scores).
@@ -52,7 +70,7 @@ jobs:
             geocode-cache-
 
       - name: Install dependencies
-        run: pip install --quiet requests beautifulsoup4 openai langdetect
+        run: pip install --quiet requests beautifulsoup4 langdetect
 
       # ------------------------------------------------------------------
       # Setup: Configure CA certificates from system for SSL verification
@@ -144,7 +162,8 @@ jobs:
         run: python .github/scripts/ai_pre_rank_enrich.py
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       # ------------------------------------------------------------------
       # Stage 2: deterministic rank (filter, dedup, score formula)
@@ -186,29 +205,6 @@ jobs:
           SCRAPER_ZENSERP_KEY: ${{ secrets.SCRAPER_ZENSERP_KEY }}
 
       # ------------------------------------------------------------------
-      # Stage 3a: MCP-assisted source suggestions (optional)
-      #   Uses Copilot agent + SearXNG MCP server to propose additional
-      #   scrape sources and writes /tmp/jobs/extra_sources.json.
-      #   continue-on-error: true — Python AI fallback remains available.
-      # ------------------------------------------------------------------
-      - name: MCP source suggestions (optional)
-        # github/copilot-agent is not available on this runner/repository scope.
-        # Keep this stage as a no-op so the Python fallback path can continue.
-        run: |
-          echo "Skipping MCP source suggestions: action not available"
-          rm -f /tmp/jobs/extra_sources.json
-
-      - name: Detect MCP suggestions output
-        id: detect_mcp_suggestions
-        run: |
-          if [ -f /tmp/jobs/extra_sources.json ]; then
-            echo "has_extra_sources=true" >> "$GITHUB_OUTPUT"
-            echo "MCP suggestions file detected"
-          else
-            echo "has_extra_sources=false" >> "$GITHUB_OUTPUT"
-            echo "No MCP suggestions file detected"
-          fi
-
       # ------------------------------------------------------------------
       # Stage 3a: AI source suggestions — only triggers when first pass
       #   returned fewer than 8 relevant listings.
@@ -216,11 +212,11 @@ jobs:
       #   with new/improved URLs.  continue-on-error: true.
       # ------------------------------------------------------------------
       - name: AI source suggestions (if results thin)
-        if: steps.detect_mcp_suggestions.outputs.has_extra_sources != 'true'
         run: python .github/scripts/ai_suggest_sources.py
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       # ------------------------------------------------------------------
       # Stage 3b: Second scrape pass using AI-suggested URLs.
@@ -251,8 +247,7 @@ jobs:
           RANK_GEOCODE_USER_AGENT: "dach-exec-job-alerts/1.0 (+https://github.com/${{ github.repository }})"
 
       # ------------------------------------------------------------------
-      # Stage 4: optional AI enrichment via GitHub Models REST API
-      #   - Uses GITHUB_TOKEN (separate quota from Copilot agentic workflows)
+      # Stage 4: optional AI enrichment via GitHub Copilot CLI
       #   - One focused API call for final re-ranking + source quality notes
       #   - continue-on-error: true — workflow succeeds even if AI fails
       # ------------------------------------------------------------------
@@ -260,7 +255,8 @@ jobs:
         run: python .github/scripts/ai_enrich.py
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       # ------------------------------------------------------------------
       # Stage 5: create GitHub issue

@@ -4,7 +4,7 @@ Find the right code fast. Pick the task closest to yours.
 
 > **No `api-surface.md`:** this project exposes no REST endpoints and no event bus — it is a
 > scheduled batch pipeline. External interfaces (job boards, search providers, GitHub Copilot,
-> GitHub Models, GitHub Issues) are documented in [infrastructure.md](infrastructure.md#external-services).
+> GitHub Issues) are documented in [infrastructure.md](infrastructure.md#external-services).
 
 | I need to... | Doc | Source path |
 |---|---|---|
