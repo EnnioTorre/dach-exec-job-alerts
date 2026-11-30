@@ -15,6 +15,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import copilot_client
+
 
 def load_data() -> dict:
     for path in ("/tmp/jobs/jobs_enriched.json", "/tmp/jobs/jobs_ranked.json"):
@@ -288,6 +290,13 @@ def format_body(data: dict) -> str:
     stats: dict = data.get("source_stats", {})
     repo = os.environ.get("GITHUB_REPOSITORY", "")
 
+    if not copilot_client.ai_enabled():
+        ai_status = "**AI enrichment: disabled**"
+    elif data.get("ai_pre_rank_enriched"):
+        ai_status = "**AI pre-rank cleanup: Yes**"
+    else:
+        ai_status = "**AI pre-rank cleanup: ran, no changes needed**"
+
     lines: list[str] = []
     lines += [
         f"**Date:** {today}",
@@ -296,7 +305,7 @@ def format_body(data: dict) -> str:
         f"**After filter + dedup:** {data.get('total_deduped', '?')}",
         "**Ranking:** weighted formula (distance 35% · language 35% · IT relevance 30%)",
         f"**MCP/AI source merge:** {'✅ Yes' if data.get('extra_sources_merged') else '⚠️ No — Python sources only'}",
-        f"**AI pre-rank cleanup:** {'✅ Yes' if data.get('ai_pre_rank_enriched') else '⚠️ No'}",
+        ai_status,
         "",
     ]
 
