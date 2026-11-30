@@ -64,16 +64,34 @@ def test_suggest_force_thin_knob_triggers_request(monkeypatch, tmp_path):
     def suggest(_prompt, *, context, parse):
         calls.append(True)
         assert context == "AI source suggestion"
-        return parse('{"new_sources": [], "source_improvements": []}')
+        return parse(
+            '{"new_sources": [{"name": "board", "url": "https://example.test"}], '
+            '"source_improvements": []}'
+        )
 
     monkeypatch.setattr(suggestions, "complete_json", suggest)
     monkeypatch.setattr(suggestions, "EXTRA_SOURCES_PATH", str(out))
 
-    with pytest.raises(SystemExit) as exc_info:
-        suggestions.main()
+    suggestions.main()
 
     assert calls == [True]
-    assert exc_info.value.code == 1
+    assert json.loads(out.read_text(encoding="utf-8"))["new_sources"][0]["name"] == "board"
+
+
+def test_suggest_valid_empty_suggestions_exits_zero_without_file(monkeypatch, tmp_path):
+    out = tmp_path / "extra_sources.json"
+    monkeypatch.setattr(suggestions, "load_ranked", _ranked)
+    monkeypatch.setattr(suggestions, "ai_enabled", lambda: True)
+    monkeypatch.setattr(
+        suggestions,
+        "complete_json",
+        lambda _prompt, *, context, parse: parse(
+            '{"new_sources": [], "source_improvements": []}'
+        ),
+    )
+    monkeypatch.setattr(suggestions, "EXTRA_SOURCES_PATH", str(out))
+
+    suggestions.main()
     assert not out.exists()
 
 

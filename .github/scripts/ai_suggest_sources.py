@@ -172,7 +172,7 @@ def main() -> None:
 
     if not new_sources and not improvements:
         print("AI returned no actionable suggestions")
-        sys.exit(1)
+        return
 
     print(f"AI suggested {len(new_sources)} new sources and {len(improvements)} improvements:")
     for s in new_sources:
