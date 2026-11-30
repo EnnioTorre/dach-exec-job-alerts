@@ -212,7 +212,7 @@ jobs:
       # ------------------------------------------------------------------
       # Stage 3a: AI source suggestions — only triggers when first pass
       #   returned fewer than 8 relevant listings.
-      #   Calls GitHub Models once → writes /tmp/jobs/extra_sources.json
+      #   Calls Copilot once → writes /tmp/jobs/extra_sources.json
       #   with new/improved URLs.  continue-on-error: true.
       # ------------------------------------------------------------------
       - name: AI source suggestions (if results thin)

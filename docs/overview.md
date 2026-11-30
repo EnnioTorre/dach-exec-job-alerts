@@ -17,7 +17,7 @@ block it — the deterministic pipeline works standalone.
 | Orchestration | GitHub Actions (cron `7 4 * * *`) | — |
 | HTTP / parsing | `requests`, `beautifulsoup4` | latest (pip-installed in CI) |
 | Language detection (soft dep) | `langdetect`, `certifi` | latest |
-| AI stages (optional) | Copilot CLI and GitHub Models | `copilot_client.py`; `models.inference.ai.azure.com` until Story 6 |
+| AI stages (optional) | GitHub Copilot CLI | `copilot_client.py` |
 | Local search provider | SearXNG (Docker) | `searxng/searxng:latest` |
 | Node runtime | Node.js (for MCP server stage, currently no-op) | 20 |
 | Tests | pytest | — |
@@ -67,7 +67,7 @@ Grouped by pipeline stage (there are no bounded contexts in the DDD sense — th
 | 4 Enrich | [.github/scripts/ai_enrich.py](../.github/scripts/ai_enrich.py) | AI re-rank + source quality notes → `jobs_enriched.json` |
 | 5 Publish | [.github/scripts/create_issue.py](../.github/scripts/create_issue.py) | Format digest + open GitHub issue |
 | Shared | [.github/scripts/copilot_client.py](../.github/scripts/copilot_client.py) | Shared Copilot client for pre-rank and final enrichment |
-| Shared | [.github/scripts/github_models.py](../.github/scripts/github_models.py) | GitHub Models client for source suggestions until Story 6 |
+| Shared | [.github/scripts/github_models.py](../.github/scripts/github_models.py) | Legacy GitHub Models helper, retained until Story 10 |
 | Tooling | [discover_sources_mcp.py](../discover_sources_mcp.py), [.github/scripts/probe_searxng_queries.py](../.github/scripts/probe_searxng_queries.py) | Local source-discovery / query-tuning utilities |
 
 ## Entry points
