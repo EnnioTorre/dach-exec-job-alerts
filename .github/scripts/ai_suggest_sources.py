@@ -20,12 +20,14 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
+from copilot_client import ai_enabled
 from github_models import complete_json
 
 RANKED_PATH = "/tmp/jobs/jobs_ranked.json"
 EXTRA_SOURCES_PATH = "/tmp/jobs/extra_sources.json"
 
 MAX_TOKENS = 800
+_TRUTHY = {"1", "true", "yes", "on"}
 
 # Only call AI and attempt a second scrape when fewer than this many relevant,
 # deduped listings were found in the first pass.
@@ -112,24 +114,33 @@ def call_github_models(prompt: str) -> dict | None:
 
 
 def main() -> None:
+    Path(EXTRA_SOURCES_PATH).unlink(missing_ok=True)
     data = load_ranked()
     total_deduped: int = data.get("total_deduped", 0)
     ranked_jobs: list[dict] = data.get("jobs", [])
     ranked_sources = {j.get("source_name", "") for j in ranked_jobs if j.get("source_name")}
 
-    if total_deduped >= ENOUGH_THRESHOLD and len(ranked_sources) >= MIN_SOURCE_DIVERSITY:
+    forced_thin = os.getenv("AI_FORCE_THIN", "").strip().lower() in _TRUTHY
+    if not ai_enabled():
+        print("AI enrichment: disabled")
+        return
+
+    if (
+        not forced_thin
+        and total_deduped >= ENOUGH_THRESHOLD
+        and len(ranked_sources) >= MIN_SOURCE_DIVERSITY
+    ):
         print(
             f"Enough listings found ({total_deduped} >= {ENOUGH_THRESHOLD}) and "
             f"source diversity is acceptable ({len(ranked_sources)} >= {MIN_SOURCE_DIVERSITY}) — "
             "skipping AI source suggestions"
         )
-        # Ensure no stale extra_sources.json from a previous run influences scrape_extra
-        Path(EXTRA_SOURCES_PATH).unlink(missing_ok=True)
         sys.exit(0)
 
     print(
         f"Insufficient first-pass quality: listings={total_deduped}, "
         f"ranked_sources={len(ranked_sources)} — asking AI for additional sources …"
+        + (" (forced by AI_FORCE_THIN)" if forced_thin else "")
     )
 
     prompt = build_prompt(data)
