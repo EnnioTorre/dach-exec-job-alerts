@@ -43,6 +43,30 @@ class TestFormatBody:
     def test_returns_string(self):
         assert isinstance(create_issue.format_body(_sample_data()), str)
 
+    def test_header_shows_disabled_when_ai_switch_off(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: False)
+        body = create_issue.format_body(_sample_data())
+        assert "**AI enrichment: disabled**" in body
+        assert "AI pre-rank cleanup:" not in body
+
+    def test_header_shows_yes_when_pre_rank_applied(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: True)
+        data = _sample_data()
+        data["ai_pre_rank_enriched"] = True
+        body = create_issue.format_body(data)
+        assert "**AI pre-rank cleanup: Yes**" in body
+
+    def test_header_shows_no_changes_when_ai_ran_without_updates(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: True)
+        body = create_issue.format_body(_sample_data())
+        assert "**AI pre-rank cleanup: ran, no changes needed**" in body
+
+    def test_ai_source_columns_absent_when_ai_disabled(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: False)
+        body = create_issue.format_body(_funnel_data())
+        assert "AI Quality" not in body
+        assert "Recommendation" not in body
+
     def test_no_salary_column_in_top15_header(self):
         body = create_issue.format_body(_sample_data())
         # The ranked-roles header must not contain a Salary column anymore.
