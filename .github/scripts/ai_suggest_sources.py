@@ -20,13 +20,11 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from copilot_client import ai_enabled
-from github_models import complete_json
+from copilot_client import ai_enabled, complete_json
 
 RANKED_PATH = "/tmp/jobs/jobs_ranked.json"
 EXTRA_SOURCES_PATH = "/tmp/jobs/extra_sources.json"
 
-MAX_TOKENS = 800
 _TRUTHY = {"1", "true", "yes", "on"}
 
 # Only call AI and attempt a second scrape when fewer than this many relevant,
@@ -100,17 +98,36 @@ Respond with JSON only, no markdown:
 }}"""
 
 
-def call_github_models(prompt: str) -> dict | None:
-    content = complete_json(
-        prompt, context="AI source suggestion", max_tokens=MAX_TOKENS, temperature=0.4
-    )
-    if content is None:
-        return None
+def _parse_suggestions(content: str) -> dict:
     try:
-        return json.loads(content)
-    except Exception as exc:
-        print(f"AI source suggestion failed: {exc}")
-        return None
+        result = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError("source suggestion response is not valid JSON") from exc
+    if not isinstance(result, dict):
+        raise ValueError("source suggestion response must be an object")
+    if not isinstance(result.get("new_sources"), list):
+        raise ValueError("source suggestion response must contain a new_sources list")
+    if not isinstance(result.get("source_improvements"), list):
+        raise ValueError("source suggestion response must contain a source_improvements list")
+    if any(
+        not isinstance(source, dict)
+        or not isinstance(source.get("name"), str)
+        or not source["name"].strip()
+        or not isinstance(source.get("url"), str)
+        or not source["url"].strip()
+        for source in result["new_sources"]
+    ):
+        raise ValueError("each new source must have a non-empty name and URL")
+    if any(
+        not isinstance(improvement, dict)
+        or not isinstance(improvement.get("source"), str)
+        or not improvement["source"].strip()
+        or not isinstance(improvement.get("improved_url"), str)
+        or not improvement["improved_url"].strip()
+        for improvement in result["source_improvements"]
+    ):
+        raise ValueError("each source improvement must have a source and non-empty improved_url")
+    return result
 
 
 def main() -> None:
@@ -144,18 +161,18 @@ def main() -> None:
     )
 
     prompt = build_prompt(data)
-    result = call_github_models(prompt)
+    result = complete_json(
+        prompt,
+        context="AI source suggestion",
+        parse=_parse_suggestions,
+    )
 
-    if not result:
-        print("No AI suggestions — second scrape pass will be skipped")
-        sys.exit(1)  # continue-on-error in workflow; scrape_extra will skip if file absent
-
-    new_sources = result.get("new_sources", [])
-    improvements = result.get("source_improvements", [])
+    new_sources = result["new_sources"]
+    improvements = result["source_improvements"]
 
     if not new_sources and not improvements:
         print("AI returned no actionable suggestions")
-        sys.exit(1)
+        return
 
     print(f"AI suggested {len(new_sources)} new sources and {len(improvements)} improvements:")
     for s in new_sources:
