@@ -14,7 +14,7 @@ Five-stage pipeline (all Python scripts live in [.github/scripts/](.github/scrip
 4. **Validate** — [test_scraper_loop.py](.github/scripts/test_scraper_loop.py) re-runs the pipeline until minimum thresholds (raw count, ranked count, active sources) are met.
 5. **Publish** — [create_issue.py](.github/scripts/create_issue.py) formats the digest and opens a GitHub issue via the `gh` CLI.
 
-Optional AI stages ([ai_pre_rank_enrich.py](.github/scripts/ai_pre_rank_enrich.py), [ai_suggest_sources.py](.github/scripts/ai_suggest_sources.py), [discover_sources_mcp.py](discover_sources_mcp.py)) use GitHub Models via [github_models.py](.github/scripts/github_models.py) and require `GITHUB_TOKEN`. They are non-blocking: the deterministic pipeline works without them.
+The scheduled pre-rank and enrichment stages ([ai_pre_rank_enrich.py](.github/scripts/ai_pre_rank_enrich.py), [ai_enrich.py](.github/scripts/ai_enrich.py)) use [copilot_client.py](.github/scripts/copilot_client.py); source suggestions ([ai_suggest_sources.py](.github/scripts/ai_suggest_sources.py)) still use [github_models.py](.github/scripts/github_models.py) until Story 6. AI is optional and requires `GITHUB_TOKEN`; the deterministic pipeline works without it.
 
 ## Source registry ([sources.json](.github/config/sources.json))
 

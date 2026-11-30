@@ -24,7 +24,8 @@ Workflow uploads `/tmp/jobs/` as a build artifact (`job-data-<run_id>`, 7-day re
 
 | Context | Mechanism | Config location |
 |---|---|---|
-| GitHub Models (AI stages) | `GITHUB_TOKEN` (no separate secret) | workflow `env:` → read by `github_models.py` |
+| Copilot CLI (pre-rank/enrichment) | `GITHUB_TOKEN` (no separate secret) | workflow `env:` → read by `copilot_client.py` |
+| GitHub Models (source suggestions until Story 6) | `GITHUB_TOKEN` (no separate secret) | workflow `env:` → read by `github_models.py` |
 | GitHub Issues (publish) | `GITHUB_TOKEN` via `gh` CLI | workflow `env:` on the Create-issue step |
 | Local Atlassian/CIG MCP (dev only) | personal tokens via headers | [.mcp.json](../.mcp.json) — `CONFLUENCE_PERSONAL_TOKEN`, `JIRA_PERSONAL_TOKEN` |
 
@@ -41,7 +42,8 @@ one issue to its own repo.
 | SerpAPI | REST | Fallback search provider | `SCRAPER_SERPAPI_KEY` |
 | Zenserp | REST | Fallback search provider | `SCRAPER_ZENSERP_KEY` |
 | Direct Google | HTTP scrape | Last-resort provider (throttled hard) | gated by `SCRAPER_GOOGLE_MODE` |
-| GitHub Models | REST (OpenAI-compatible) | Optional AI enrich/suggest | `GITHUB_TOKEN`; base `models.inference.ai.azure.com` |
+| GitHub Copilot CLI | CLI | Optional AI pre-rank/enrichment | `GITHUB_TOKEN`; `copilot_client.py` |
+| GitHub Models | REST (OpenAI-compatible) | Optional AI source suggestions until Story 6 | `GITHUB_TOKEN`; base `models.inference.ai.azure.com` |
 | OpenStreetMap Nominatim | REST | Geocode city/region strings → coordinates for distance ranking | `RANK_GEOCODE` (default on), `RANK_GEOCODE_MAX`, `RANK_GEOCODE_USER_AGENT`; cached in `/tmp/jobs/geocode_cache.json` |
 | GitHub Issues | `gh` CLI | Publish daily digest | `GITHUB_TOKEN` |
 

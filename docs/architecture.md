@@ -6,7 +6,8 @@
 Python script that communicates only through JSON files in `/tmp/jobs/`, orchestrated by a single
 GitHub Actions workflow. Evidence: there is no shared runtime, no imports between stage scripts
 except shared AI client helpers ([copilot_client.py](../.github/scripts/copilot_client.py) for
-pre-rank and [github_models.py](../.github/scripts/github_models.py) for the other AI stages); stages read one
+pre-rank and enrichment, and [github_models.py](../.github/scripts/github_models.py) for source
+suggestions until Story 6); stages read one
 file and write another (`jobs_raw.json` → `jobs_raw_ai.json` → `jobs_ranked.json` →
 `jobs_enriched.json`). The deterministic core (scrape → rank → publish) is wrapped by *optional*
 AI stages marked `continue-on-error: true` in the workflow, so the pipeline always produces a
@@ -42,8 +43,8 @@ flowchart TD
     end
     SRC --> SCRAPE
     COPILOT[copilot_client.py] -.used by.-> PRE
+    COPILOT -.used by.-> ENR
     MODELS[github_models.py] -.used by.-> SUG
-    MODELS -.used by.-> ENR
 ```
 
 Communication direction is strictly downstream through files. The only "upstream" write is
@@ -63,11 +64,12 @@ Communication direction is strictly downstream through files. The only "upstream
 | `rank_jobs.py` | `jobs_ranked.json` | writes | `main()` line 720 |
 | `ai_suggest_sources.py` | `jobs_ranked.json` → `extra_sources.json` | reads/writes (conditional) | module header |
 | `scrape_extra.py` | `extra_sources.json` + `jobs_raw.json` | reads, merges in-place | module header |
-| `ai_enrich.py` | `jobs_ranked.json` → `jobs_enriched.json` | reads/writes (always writes) | module header |
+| `ai_enrich.py` | `jobs_ranked.json` → `jobs_enriched.json` | writes when disabled or successful; AI failures propagate without output | module header |
 | `create_issue.py` | `jobs_enriched.json` ?? `jobs_ranked.json` | reads (enriched preferred) | `load_data()` line 13 |
 | `create_issue.py` | GitHub Issues | writes via `gh issue create` | `create_issue()` line 40 |
 | `ai_pre_rank_enrich.py` | `copilot_client.py` | imports `ai_enabled()` and `complete_json()` | `from copilot_client import ...` |
-| `ai_enrich.py`, `ai_suggest_sources.py` | `github_models.py` | import `complete_json()` until Stories 5–6 | `from github_models import complete_json` |
+| `ai_enrich.py` | `copilot_client.py` | imports `ai_enabled()` and `complete_json()` | `from copilot_client import ...` |
+| `ai_suggest_sources.py` | `github_models.py` | imports `complete_json()` until Story 6 | `from github_models import complete_json` |
 
 ## Key design decisions
 

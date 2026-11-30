@@ -1,30 +1,20 @@
-"""
-Optional AI enrichment step — uses GitHub Models API (OpenAI-compatible).
+"""Optional AI enrichment for the deterministically-ranked job list.
 
-Authenticated via GITHUB_TOKEN (no separate secret needed).
-Rate-limited separately from Copilot agentic workflow quota.
-Calls the model ONCE with a focused prompt; entire step is continue-on-error.
-
-Reads  /tmp/jobs/jobs_ranked.json
-Writes /tmp/jobs/jobs_enriched.json  (always, even on AI failure)
-
-AI tasks:
-  1. Re-rank top candidates with qualitative insight ("why apply" per role)
-  2. Rate each source for quality today + suggest keep / boost / replace
+Reads /tmp/jobs/jobs_ranked.json and writes /tmp/jobs/jobs_enriched.json when AI
+is disabled or enrichment succeeds. AI failures propagate without writing output.
 """
 
 import json
 import os
 import sys
 from datetime import date
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from github_models import complete_json
+from copilot_client import ai_enabled, complete_json
 
 RANKED_PATH = "/tmp/jobs/jobs_ranked.json"
 ENRICHED_PATH = "/tmp/jobs/jobs_enriched.json"
-
-MAX_TOKENS = 2000
 
 
 def load_ranked() -> dict:
@@ -62,7 +52,7 @@ Tasks:
 3. Rate each source 1-5 for quality today and recommend: keep | boost | replace.
    "boost" = add more queries from this source; "replace" = swap for a better source.
 
-Respond with JSON only, no markdown fences:
+Respond with a JSON object only, no markdown fences:
 {{
   "top_jobs": [
     {{"rank": 1, "title": "...", "company": "...", "location": "...", "why_apply": "...", "ai_score": 4.2}},
@@ -75,38 +65,49 @@ Respond with JSON only, no markdown fences:
 }}"""
 
 
-def call_github_models(prompt: str) -> dict | None:
-    content = complete_json(
-        prompt, context="AI enrichment", max_tokens=MAX_TOKENS, temperature=0.3
-    )
-    if content is None:
-        return None
+def _parse_enrichment(content: str) -> dict:
     try:
-        return json.loads(content)
-    except Exception as exc:
-        print(f"AI enrichment failed: {exc}")
-        return None
+        result = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError("enrichment response is not valid JSON") from exc
+    if not isinstance(result, dict) or not isinstance(result.get("source_analysis"), list):
+        raise ValueError("enrichment response must be an object with a source_analysis list")
+    if any(
+        not isinstance(source, dict)
+        or not isinstance(source.get("source"), str)
+        or not source["source"].strip()
+        for source in result["source_analysis"]
+    ):
+        raise ValueError("each source_analysis item must be an object with a non-empty source")
+    return result
 
 
 def main() -> None:
+    Path(ENRICHED_PATH).unlink(missing_ok=True)
     data = load_ranked()
-    prompt = build_prompt(data)
-
-    print("Calling GitHub Models API for AI enrichment …")
-    result = call_github_models(prompt)
-
-    if result:
-        top = result.get("top_jobs", [])
-        src_analysis = result.get("source_analysis", [])
-        print(f"AI enriched: {len(top)} jobs re-ranked")
+    if not ai_enabled():
+        data["ai_enriched"] = False
+        data["ai_enrichment_state"] = "disabled"
+        print("AI enrichment: disabled")
+    else:
+        print("Calling Copilot for AI enrichment …")
+        result = complete_json(
+            build_prompt(data),
+            context="AI enrichment",
+            parse=_parse_enrichment,
+        )
+        top_jobs = result.get("top_jobs", [])
+        print(f"AI enriched: {len(top_jobs) if isinstance(top_jobs, list) else 0} jobs re-ranked")
         print("Source analysis:")
-        for s in src_analysis:
-            print(f"  {s.get('source')}: quality={s.get('quality_rating')} → {s.get('recommendation')}")
+        for source in result["source_analysis"]:
+            if isinstance(source, dict):
+                print(
+                    f"  {source.get('source')}: quality={source.get('quality_rating')} "
+                    f"→ {source.get('recommendation')}"
+                )
         data["ai_enrichment"] = result
         data["ai_enriched"] = True
-    else:
-        print("Falling back to deterministic ranking only")
-        data["ai_enriched"] = False
+        data["ai_enrichment_state"] = "applied"
 
     with open(ENRICHED_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)

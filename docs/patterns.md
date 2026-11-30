@@ -9,7 +9,7 @@
 | Universal feed/API parsers | `parse_<format>(...)` inside `scrape_jobs.py` | `parse_rss` (L1053), `parse_json_jobs` (L1097), `parse_linkedin_guest_api` (L1975), `parse_google_jobs` (L1356) |
 | Source→parser mapping | `PARSER_MAP` dict | `scrape_jobs.py` L2044 |
 | Type→router mapping | `_parse_source_content()` | `scrape_jobs.py` L2063 |
-| Shared AI client | single helper module | [github_models.py](../.github/scripts/github_models.py) |
+| Shared AI clients | Copilot CLI client for migrated stages; GitHub Models client for remaining stages | [copilot_client.py](../.github/scripts/copilot_client.py), [github_models.py](../.github/scripts/github_models.py) |
 | Source registry (data) | JSON only | [.github/config/sources.json](../.github/config/sources.json) |
 | Tests | `test_*.py`, mirrors script name | [.github/tests/](../.github/tests/) e.g. `test_rank_jobs.py` |
 | Fixtures / shared path setup | `conftest.py` adds `scripts/` to `sys.path` | [.github/tests/conftest.py](../.github/tests/conftest.py) |
@@ -21,8 +21,9 @@
    - Data → edit [sources.json](../.github/config/sources.json), done (plus a config test).
    - Code → add a function in the relevant stage script.
 2. Keep stage boundaries: a stage reads one JSON file and writes another. Do not merge stages.
-3. If AI-related, call `complete_json()` from [github_models.py](../.github/scripts/github_models.py)
-   — do not re-implement the OpenAI client. Wrap the stage as `continue-on-error` in the workflow.
+3. If AI-related, use the shared client specified for that stage in
+   [architecture.md](architecture.md#component-relationships); do not implement a client in the
+   stage script. Workflow failure policy is configured per stage.
 4. Scrape parsers **must degrade gracefully** — return `[]` / skip on error, never raise. Data-bearing
    external calls (geolocation / AI / MCP) instead follow
    [ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md) — retry then fail, no
@@ -63,8 +64,9 @@ def parse_stepstone(html, source_name):
 
 - Network layer: `fetch()` (L467) applies pre-emptive rate limiting and returns `None` on error
   (including after a 429) instead of raising.
-- AI layer: `complete_json()` (L19 in `github_models.py`) returns `None` when `GITHUB_TOKEN` is
-  missing or the API raises; callers handle `None` and skip.
+- AI layer: migrated stages use `complete_json()` from `copilot_client.py`, which retries unreadable
+  and transient failures and raises classified errors. The remaining GitHub Models stage has its
+  own response contract.
 - Workflow layer: AI stages use `continue-on-error: true`; `SCRAPER_FAIL_ON_FETCH_ERROR=false`
   keeps the run alive on individual source failures.
 
