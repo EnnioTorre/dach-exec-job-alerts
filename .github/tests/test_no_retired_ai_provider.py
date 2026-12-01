@@ -1,27 +1,39 @@
-"""Guards pipeline scripts and workflows against the retired AI provider."""
+"""Guards repository code and workflows against the retired AI provider."""
 
+import subprocess
 from pathlib import Path
 
-GITHUB_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 RETIRED_REFERENCES = (
-    "github_models",
-    "models.inference.ai.azure.com",
-    "models.github.ai",
-    "permissions: models",
+    "github" + "_models",
+    "models.inference.ai." + "azure.com",
+    "models.github" + ".ai",
+    "permissions: " + "models",
 )
 
 
-def test_github_models_module_removed():
-    assert not (GITHUB_DIR / "scripts" / "github_models.py").exists()
+def test_retired_endpoint_absent_from_all_repository_code():
+    retired_client = REPO_ROOT / ".github" / "scripts" / ("github" + "_models.py")
+    assert not retired_client.exists()
 
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    ).stdout.split(b"\0")
 
-def test_no_pipeline_script_or_workflow_references_retired_endpoint():
-    files = [
-        *GITHUB_DIR.joinpath("scripts").rglob("*.py"),
-        *(path for path in GITHUB_DIR.joinpath("workflows").glob("*") if path.is_file()),
-    ]
+    for raw_path in tracked:
+        if not raw_path:
+            continue
+        path = raw_path.decode("utf-8")
+        if not (path.endswith(".py") or path.startswith(".github/workflows/")):
+            continue
 
-    for path in files:
-        content = path.read_text(encoding="utf-8")
+        source_path = REPO_ROOT / path
+        if not source_path.is_file():
+            continue
+
+        content = source_path.read_text(encoding="utf-8")
         for reference in RETIRED_REFERENCES:
             assert reference not in content, f"{reference!r} found in {path}"

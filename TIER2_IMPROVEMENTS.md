@@ -159,22 +159,6 @@ Notes:
 - **Polling delays:** 2-4s per host prevents rate-limiting
 - **Total:** ~3-5 minutes end-to-end (was ~2-3 minutes)
 
-## MCP Optimization Path (Future)
-
-### Local MCP-Based Discovery (User Can Implement)
-```bash
-# Create local MCP server discovery script
-python3 .github/scripts/discover_sources_mcp.py \
-  --searxng-url=http://localhost:8888 \
-  --output=suggested_sources.json
-```
-
-### GitHub Workflow MCP Integration (When Available)
-1. Request `github/copilot-agent` action availability
-2. Implement MCP server with searxng integration
-3. Call MCP for real-time source discovery (replaces ai_suggest_sources.py)
-4. Redirect /tmp/jobs/extra_sources.json from MCP output
-
 ### Browser Extension / GitHub App Integration
 - Monitor issue creation → user feedback loop
 - Track which sources yield best results → auto-optimize source weights
