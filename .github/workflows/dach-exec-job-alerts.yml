@@ -154,13 +154,12 @@ jobs:
           RANK_GEOCODE_USER_AGENT: "dach-exec-job-alerts/1.0 (+https://github.com/${{ github.repository }})"
 
       # ------------------------------------------------------------------
-      # Stage 1b: optional AI pre-ranking enrichment (language/location/
-      #   salary/relevance/url quality) to improve filtering and ranking.
-      #   continue-on-error: true — deterministic ranking remains fallback.
+      # Stage 1b: AI pre-ranking enrichment (language/location/salary/
+      #   relevance/url quality). AI is off unless AI_ENRICHMENT=on; when on,
+      #   failures fail the run after retries (ADR-0002).
       # ------------------------------------------------------------------
       - name: AI pre-rank enrichment (optional)
         run: python .github/scripts/ai_pre_rank_enrich.py
-        continue-on-error: true
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -209,11 +208,11 @@ jobs:
       # Stage 3a: AI source suggestions — only triggers when first pass
       #   returned fewer than 8 relevant listings.
       #   Calls Copilot once → writes /tmp/jobs/extra_sources.json
-      #   with new/improved URLs.  continue-on-error: true.
+      #   with new/improved URLs. AI is off unless AI_ENRICHMENT=on; when on,
+      #   failures fail the run after retries (ADR-0002).
       # ------------------------------------------------------------------
       - name: AI source suggestions (if results thin)
         run: python .github/scripts/ai_suggest_sources.py
-        continue-on-error: true
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -247,13 +246,13 @@ jobs:
           RANK_GEOCODE_USER_AGENT: "dach-exec-job-alerts/1.0 (+https://github.com/${{ github.repository }})"
 
       # ------------------------------------------------------------------
-      # Stage 4: optional AI enrichment via GitHub Copilot CLI
+      # Stage 4: AI enrichment via GitHub Copilot CLI. AI is off unless
+      #   AI_ENRICHMENT=on; when on, failures fail the run after retries
+      #   (ADR-0002).
       #   - One focused API call for final re-ranking + source quality notes
-      #   - continue-on-error: true — workflow succeeds even if AI fails
       # ------------------------------------------------------------------
       - name: AI enrichment (optional)
         run: python .github/scripts/ai_enrich.py
-        continue-on-error: true
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}

@@ -39,7 +39,9 @@ jobs:
             echo "- Commit: ${sha}"
             echo "- Run: ${run_url}"
             echo
-            echo "If the failure contains Copilot/CAPI 429 quota errors, rerun later or use a different engine/quota source."
+            echo "If an AI stage failed, inspect its error in the run log above."
+            echo "If the Copilot allowance is exhausted, wait for the monthly reset or set AI_ENRICHMENT=off."
+            echo "If access is denied, check the copilot-requests permission or configure the COPILOT_GITHUB_TOKEN secret."
           } > "${body_file}"
 
           echo "title=${title}" >> "$GITHUB_OUTPUT"

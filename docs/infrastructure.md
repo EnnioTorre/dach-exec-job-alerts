@@ -96,8 +96,8 @@ Set as repository secrets, injected in [dach-exec-job-alerts.yml](../.github/wor
 `GITHUB_TOKEN` is provided automatically by Actions with `copilot-requests: write` for Copilot CLI.
 `COPILOT_GITHUB_TOKEN` is an optional PAT fallback.
 
-Keep the repository variable `AI_ENRICHMENT` unset/off until Story 9 removes
-`continue-on-error` from the AI stages. Do not trial-enable AI before that change is merged.
+AI is off by default. When enabled, an AI stage that exhausts its retries fails the run and causes
+the failure-notify workflow to open an alert issue.
 
 ### Runtime stages (workflow)
 

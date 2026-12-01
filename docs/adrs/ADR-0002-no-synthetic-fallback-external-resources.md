@@ -71,9 +71,10 @@ geocoding **outage** (transport failure after retries) fails the run; a legitima
 
 - **Now (PR #140):** geolocation in `scoring.py` — retry the Nominatim call, raise on persistent
   failure, keep "miss"/"disabled" as honest *unknown*; the per-country coordinate fallback is gone.
-- **Follow-up (S2/S3, stacked PRs):** the shared client in `copilot_client.py` now distinguishes
-  transient failures from legitimate empty answers and implements retry → raise. Stage wiring lands
-  in S4–S6 and workflow enforcement in S9; the stage-level "aligned" wording is completed in S9.
+- **AI stages aligned (S2–S9):** the shared client in `copilot_client.py` distinguishes transient
+  failures from legitimate empty answers and implements retry → raise. All three stages use that
+  client, and the workflow fails when an enabled AI stage exhausts retries. The default-off switch
+  remains an explicit operator-disabled mode; the failure-notify workflow opens an alert issue.
 
 ## References
 

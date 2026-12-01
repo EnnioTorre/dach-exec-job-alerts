@@ -2,17 +2,16 @@
 
 ## Architectural style
 
-**Linear, staged batch pipeline (ETL) with graceful degradation.** Each stage is a standalone
+**Linear, staged batch pipeline (ETL) with bounded graceful degradation.** Each stage is a standalone
 Python script that communicates only through JSON files in `/tmp/jobs/`, orchestrated by a single
 GitHub Actions workflow. Evidence: there is no shared runtime, no imports between stage scripts
 except the shared AI client helper ([copilot_client.py](../.github/scripts/copilot_client.py) for
 all scheduled AI stages); stages read one
 file and write another (`jobs_raw.json` → `jobs_raw_ai.json` → `jobs_ranked.json` →
-`jobs_enriched.json`). The deterministic core (scrape → rank → publish) is wrapped by *optional*
-AI stages marked `continue-on-error: true` in the workflow, so the pipeline always produces a
-digest even when every AI call fails — the one exception is a hard **geolocation outage**, which
-fails the run loud (both rank steps, including the authoritative final re-rank, run without
-`continue-on-error`) rather than shipping a digest scored against fabricated/stale coordinates
+`jobs_enriched.json`). AI is off by default and its disabled stages pass through without making
+requests. When enabled, an AI failure after the shared bounded retries fails the run; the failure
+notification workflow opens an alert issue, and the digest is skipped. Geolocation outages likewise
+fail loudly rather than shipping a digest scored against fabricated/stale coordinates
 ([ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md)). Parsers follow a
 **"never raise"** contract — on any
 fetch/parse error they return an empty list and log to stdout, so one broken source never breaks
@@ -32,7 +31,7 @@ flowchart TD
         RANKED --> VAL[test_scraper_loop.py]
         RANKED --> ISSUE[create_issue.py] --> OUT[(GitHub Issue)]
     end
-    subgraph optional [AI layer — continue-on-error]
+    subgraph optional [AI layer — off by default; failures fail run when enabled]
         POOLF --> PRE[ai_pre_rank_enrich.py] --> RAWAI[(jobs_raw_ai.json)]
         RAWAI -.preferred input.-> RANK
         RANKED --> SUG[ai_suggest_sources.py] --> EXTRA[(extra_sources.json)]
@@ -75,7 +74,7 @@ Communication direction is strictly downstream through files. The only "upstream
 | Decision | Rationale |
 |---|---|
 | JSON files in `/tmp/jobs/` as the only inter-stage contract | Stages stay independent and individually runnable/testable; no shared process state |
-| AI stages are `continue-on-error` and optional | AI is additive, never load-bearing; the deterministic pipeline ships without it (though a hard external-resource outage fails loud per ADR-0002) |
+| AI stages are off by default; when enabled, failures fail the run after retries | Disabled AI makes no requests; enabled AI failures are surfaced through a failed run and alert issue, consistent with ADR-0002 |
 | Parsers never raise (return `[]` + log) | One failing source must not abort the run; pipeline degrades gracefully |
 | Data-bearing external calls fail loud (geolocation / AI / MCP) — retry then raise, no synthetic fallback ([ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md)) | A fabricated stand-in (country constant, neutral score, guessed enrichment) silently poisons the digest; a failed run is recoverable |
 | Source registry externalized to `sources.json` | Add/remove scrape targets without touching Python; validated at load time |
