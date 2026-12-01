@@ -18,12 +18,6 @@ Every source now has 2-3+ fallback URLs, ensuring graceful degradation:
 - Bing fails → try DuckDuckGo
 - All search engines fail → try direct board
 
-### ✅ Smart MCP Discovery Script
-Local tool to discover additional sources using your Copilot token:
-```bash
-GITHUB_TOKEN=ghu_xxx python3 discover_sources_mcp.py
-```
-
 ---
 
 ## Next Steps for Deployment
@@ -31,7 +25,7 @@ GITHUB_TOKEN=ghu_xxx python3 discover_sources_mcp.py
 ### 1. **Deploy to GitHub Actions** (Staging)
 ```bash
 cd /home/wvugito/ennio-dach-exec-jobs-aw
-git add .github/scripts/scrape_jobs.py TIER2_IMPROVEMENTS.md discover_sources_mcp.py
+git add .github/scripts/scrape_jobs.py TIER2_IMPROVEMENTS.md
 git commit -m "feat: Tier 2 scraper expansion - 20 new sources, improved resilience"
 git push origin main
 ```
@@ -61,18 +55,6 @@ echo "Ranked listings: $(cat /tmp/jobs/jobs_ranked.json | jq '.total_deduped')"
 # Step 3: Optional AI enrichment (if GITHUB_TOKEN set)
 export GITHUB_TOKEN=ghu_xxxx
 python3 .github/scripts/ai_enrich.py
-```
-
-### 4. **Discover More Sources** (Optional Enhancement)
-Use AI to find more specialized boards:
-```bash
-export GITHUB_TOKEN=ghu_xxxx
-python3 discover_sources_mcp.py --output tier2_discoveries.json
-
-# Review suggested_sources.json
-cat tier2_discoveries.json | jq '.suggested_sources[] | "\(.name) - \(.rationale)"'
-
-# Manually validate & add best ones back to scrape_jobs.py
 ```
 
 ---
@@ -197,13 +179,6 @@ for name, urls in SOURCE_URL_FALLBACKS.items():
 "
 ```
 
-### Validate Local MCP Discovery
-```bash
-export GITHUB_TOKEN=ghu_xxxx
-python3 discover_sources_mcp.py --output test_discovery.json
-cat test_discovery.json | jq '.suggested_sources | length'
-```
-
 ---
 
 ## Files Modified/Added
@@ -213,7 +188,6 @@ cat test_discovery.json | jq '.suggested_sources | length'
 
 ✅ **Added:**
 - `TIER2_IMPROVEMENTS.md` — Comprehensive documentation
-- `discover_sources_mcp.py` — Local MCP-powered source discovery tool
 - `DACH_TIER2_QUICKSTART.md` — This file
 
 ---

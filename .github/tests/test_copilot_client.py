@@ -95,7 +95,12 @@ def test_request_invokes_copilot_cli_not_models_endpoint(monkeypatch):
     client.request_once("prompt", context="unit")
     assert "--model=custom-model" in captured["argv"]
     source = inspect.getsource(client)
-    assert not any(term in source for term in ("models.inference.ai.azure.com", "models.github.ai", "openai"))
+    retired_providers = (
+        "models.inference.ai." + "azure.com",
+        "models.github" + ".ai",
+        "openai",
+    )
+    assert not any(term in source for term in retired_providers)
 
 
 def test_copilot_argv_grants_no_tools():

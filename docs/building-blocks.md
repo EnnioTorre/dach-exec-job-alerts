@@ -149,7 +149,6 @@ between scrape and rank ([ADR-0003](adrs/ADR-0003-merit-based-ranking-pipeline.m
 
 | Symbol | File | Responsibility |
 |---|---|---|
-| `discover_sources_mcp.py` | [discover_sources_mcp.py](../discover_sources_mcp.py) | Local MCP/LLM-powered source discovery |
 | `probe_searxng_queries.py` | [.github/scripts/probe_searxng_queries.py](../.github/scripts/probe_searxng_queries.py) | Measure per-query SearXNG job-URL yield to design sources |
 
 See [api-surface — N/A](#) note in [INDEX.md](INDEX.md): this project exposes no REST/event API.
