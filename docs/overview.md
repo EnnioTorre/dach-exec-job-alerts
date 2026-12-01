@@ -68,7 +68,6 @@ Grouped by pipeline stage (there are no bounded contexts in the DDD sense — th
 | 4 Enrich | [.github/scripts/ai_enrich.py](../.github/scripts/ai_enrich.py) | AI re-rank + source quality notes → `jobs_enriched.json` |
 | 5 Publish | [.github/scripts/create_issue.py](../.github/scripts/create_issue.py) | Format digest + open GitHub issue |
 | Shared | [.github/scripts/copilot_client.py](../.github/scripts/copilot_client.py) | Shared Copilot client for pre-rank and final enrichment |
-| Shared | [.github/scripts/github_models.py](../.github/scripts/github_models.py) | Legacy GitHub Models helper, retained until Story 10 |
 | Tooling | [discover_sources_mcp.py](../discover_sources_mcp.py), [.github/scripts/probe_searxng_queries.py](../.github/scripts/probe_searxng_queries.py) | Local source-discovery / query-tuning utilities |
 
 ## Entry points

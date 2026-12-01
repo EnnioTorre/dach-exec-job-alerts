@@ -9,7 +9,7 @@
 | Universal feed/API parsers | `parse_<format>(...)` inside `scrape_jobs.py` | `parse_rss` (L1053), `parse_json_jobs` (L1097), `parse_linkedin_guest_api` (L1975), `parse_google_jobs` (L1356) |
 | Source→parser mapping | `PARSER_MAP` dict | `scrape_jobs.py` L2044 |
 | Type→router mapping | `_parse_source_content()` | `scrape_jobs.py` L2063 |
-| Shared AI client | Copilot CLI for all scheduled AI stages; legacy GitHub Models helper pending removal | [copilot_client.py](../.github/scripts/copilot_client.py), [github_models.py](../.github/scripts/github_models.py) |
+| Shared AI client | Copilot CLI for all scheduled AI stages | [copilot_client.py](../.github/scripts/copilot_client.py) |
 | Source registry (data) | JSON only | [.github/config/sources.json](../.github/config/sources.json) |
 | Tests | `test_*.py`, mirrors script name | [.github/tests/](../.github/tests/) e.g. `test_rank_jobs.py` |
 | Fixtures / shared path setup | `conftest.py` adds `scripts/` to `sys.path` | [.github/tests/conftest.py](../.github/tests/conftest.py) |
@@ -65,8 +65,7 @@ def parse_stepstone(html, source_name):
 - Network layer: `fetch()` (L467) applies pre-emptive rate limiting and returns `None` on error
   (including after a 429) instead of raising.
 - AI layer: scheduled stages use `complete_json()` from `copilot_client.py`, which retries unreadable
-  and transient failures and raises classified errors. `github_models.py` is no longer used by a
-  scheduled stage and remains only until its planned removal.
+  and transient failures and raises classified errors.
 - Workflow layer: AI is off by default; when enabled, an AI stage failure after retries fails the
   run and triggers the failure-notify workflow. `SCRAPER_FAIL_ON_FETCH_ERROR=false` keeps the run
   alive on individual source failures.
