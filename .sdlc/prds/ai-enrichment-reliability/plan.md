@@ -3,7 +3,7 @@ id: plan-ai-enrichment-reliability
 status: revised
 created: 2026-11-12
 revised: 2026-12-03
-revision-count: 2
+revision-count: 3
 parent: ./ai-enrichment-reliability/prd.md
 prd: ./prd.md
 ---
@@ -32,8 +32,8 @@ The work is **14 stories**:
 - **S8→S9, workflow:** Copilot wiring and the switch, then fail-loud plus alert wording.
 - **S10→S11, retirement:** delete the retired client, then the unused local discovery tool.
 - **S12, operator acceptance:** the proof runs and switching AI on. No code.
-- **S13, issue-behaviour E2E:** verify the user-visible digest and failure-alert issues in an
-  isolated GitHub test repository.
+- ~~**S13, issue-behaviour E2E:** verify the user-visible digest and failure-alert issues in an
+  isolated GitHub test repository.~~ **Rejected in R3** by owner decision.
 - **S14, rework (R2):** the BAC-10 [revised] test and alert guidance that R1 added to the
   already-merged S3 and S9.
 
@@ -47,7 +47,7 @@ default from the first stage-migration PR onward**. Today every AI call already 
 merged step removes working behaviour. The fail-loud change (S9) only bites once the operator
 switches AI on (S12). Production issue behavior is verified only through a dedicated test
 repository; no E2E test may publish test issues to the production repository. The owner-side actions
-(Copilot entitlement, optional secret, repository variable, E2E test repository, Copilot-terms check) are
+(Copilot entitlement, optional secret, repository variable, Copilot-terms check) are
 listed under External Action Items.
 
 ## Revision Log
@@ -56,6 +56,7 @@ listed under External Action Items.
 |-----|------|---------|---------|
 | R1 | 2026-12-03 | new requirement (PRD probe-based refinement, BAC-10 [revised]) + INVEST adoption | S2/S8 now fix the S1 spike's findings (`--output-format json -s`, `--disable-builtin-mcps`, `--no-custom-instructions`, `gpt-6-luna`, CLI `1.0.109`, Node 20, 300 s timeout). Rate-limit and allowance-exhausted errors are classified only on a positively observed signal; anything unrecognised is transient (BAC-10 [revised]), with new tests in S2 and S3. S9 alert guidance covers unclassified failures. S12 proves the explicit model and the never-probed suggestion prompt. External actions: CIG re-check done; Copilot-terms check added. Every story gained `Value:`/`INVEST:` lines (plan-prd INVEST gate). S13 tests re-levelled from the non-ITPF `E2E` to `SIT`. No BAC added or removed; dependency graph unchanged; no spec needs re-specification (only S1 has one, and it is complete). |
 | R2 | 2026-12-03 | state reconciliation (R1 was applied to a stale local `main`; S2–S12 had already merged) | Added the Delivery Status table. Test names now match the merged suite: `test_unrecognised_failure_classified_transient`, `test_timeout_classified_transient_using_own_knob`, `test_enrich_rejects_malformed_response_shape`, `test_suggest_ai_failure_propagates`; S10's two planned tests were built as `test_retired_endpoint_absent_from_all_repository_code`. The S1 probe tests are marked not built (spike, PR #167 closed). The R1 additions that missed merged stories (S3's exhaustion-wording test, S9's unclassified-failure guidance) moved to the new **Story 14** rework. As-built deviations accepted: the per-call timeout has its own knob `AI_TIMEOUT_SECONDS` (default 300 s), and rate-limit/exhaustion are matched on documented Copilot phrases and quota codes rather than an empty table; both remain positive identifications, so BAC-10 [revised] holds. |
+| R3 | 2026-12-03 | scope change (owner decision) | **Story 13 (`e2e-issue-acceptance`) rejected.** The owner will not provision an isolated test repository. BAC-1, BAC-3, BAC-4, BAC-8 and BAC-12 stay covered by component tests (S4–S9, S14) and the S12 operator UAT runs, including the real digest issues #220–#222 and the scheduled switch-on runs. The S13 tests are struck from the Test Plan and BAC Coverage Matrix; the test-repository external action is withdrawn. No other story changes; no spec existed for S13. |
 
 ## Delivery Status
 
@@ -73,7 +74,7 @@ listed under External Action Items.
 | S10 | ✅ merged | #218 |
 | S11 | ✅ merged | #219 |
 | S12 | ✅ complete (Copilot-terms check still open) | #223 (proof runs 46600721019, 46604576324, 46608762508); switch-on confirmed by scheduled runs 46760262072 and 47029610844 |
-| S13 | ⏸ blocked | needs an owner-provisioned isolated test repository |
+| S13 | ❌ rejected (R3) | owner decision 2026-12-03; no isolated test repository |
 | S14 | ✅ merged | #228 |
 
 ## Dependency Graph
@@ -95,8 +96,10 @@ graph LR
     S10 --> S12
     S7 --> S13[S13: e2e-issue-acceptance]
     S9 --> S13
+    class S13 rejected
     S3 --> S14[S14: ai-unclassified-failure-guidance]
     S9 --> S14
+    classDef rejected stroke-dasharray: 5 5,color:#999
 ```
 
 - **Critical path:** `S1→S2→S3→S4→S5→S6→S8→S9→S10→S12`, 10 stories, each S or M.
@@ -108,7 +111,7 @@ graph LR
 - **Why S8 needs S6:** S8 removes `permissions: models: read` and the `openai` install, which the
   not-yet-migrated stages still use.
 - **Why S8 needs S1:** S8 needs S1's pinned CLI version, model and Node version.
-- **S13 can proceed independently of switching production AI on:** it uses deterministic fixtures
+- **S13 (rejected in R3; dashed in the graph):** it uses deterministic fixtures
   and a dedicated test repository, not production variables, production issues, or live Copilot
   requests. It depends on S7's digest contract and S9's fail-loud/alert behavior.
 
@@ -656,7 +659,11 @@ graph LR
   - `uat_three_consecutive_manual_runs_then_switch_on_makes_ai_requests` (UAT / Acceptance) → BAC-15
   - `uat_proof_run_logs_contain_no_credential` (UAT / Non-Functional) → BAC-6
 
-### Story 13: End-to-end acceptance of digest and failure issues
+### Story 13: End-to-end acceptance of digest and failure issues (rejected)
+
+> **Rejected in R3 (2026-12-03, owner decision).** Not built: no isolated test repository will be
+> provisioned. Its BACs remain covered by component tests and the S12 UAT runs (see Revision Log R3).
+> The original story text is kept below for traceability.
 
 - **Slug:** `e2e-issue-acceptance`
 - **Target PRD:** [ai-enrichment-reliability](./prd.md), specifically the end-user issue behavior in
@@ -801,9 +808,9 @@ graph LR
 | 12 | `uat_manual_trial_leaves_scheduled_runs_disabled` | BAC-16 | UAT / Acceptance | A scheduled run after a trial still shows 'disabled'. | One trial silently enables AI for all runs. |
 | 12 | `uat_three_consecutive_manual_runs_then_switch_on_makes_ai_requests` | BAC-15 | UAT / Acceptance | 3 consecutive green proof runs; after `AI_ENRICHMENT=on`, the next scheduled run makes AI requests. | AI is enabled on an unproven path, and daily runs start failing. |
 | 12 | `uat_proof_run_logs_contain_no_credential` | BAC-6 | UAT / Non-Functional | A search of the proof-run logs finds no token value. | A credential is exposed in a public repository's logs. |
-| 13 | `e2e_enabled_run_publishes_digest_issue_with_ai_markers` | BAC-1, BAC-12 | SIT / Acceptance | Runs the fixture-backed AI-enabled path and verifies the real test-repository digest issue body and absence of an alert issue. | Unit-level output checks pass while the published digest omits promised AI state or columns. |
-| 13 | `e2e_disabled_run_publishes_digest_issue_without_ai_calls` | BAC-4 | SIT / Acceptance | Runs the disabled path and verifies a real digest issue says disabled, omits AI columns, and no Copilot stub was invoked. | The operator-disabled mode publishes a misleading digest or still calls AI. |
-| 13 | `e2e_persistent_ai_failure_creates_alert_without_digest` | BAC-3, BAC-8 | SIT / Acceptance | Forces a bounded persistent AI failure, then verifies run failure, no digest issue, and one linked failure issue in the test repository. | Workflow orchestration or workflow_run notification breaks despite passing unit tests. |
+| 13 | ~~`e2e_enabled_run_publishes_digest_issue_with_ai_markers`~~ *(rejected R3)* | BAC-1, BAC-12 | SIT / Acceptance | Runs the fixture-backed AI-enabled path and verifies the real test-repository digest issue body and absence of an alert issue. | Unit-level output checks pass while the published digest omits promised AI state or columns. |
+| 13 | ~~`e2e_disabled_run_publishes_digest_issue_without_ai_calls`~~ *(rejected R3)* | BAC-4 | SIT / Acceptance | Runs the disabled path and verifies a real digest issue says disabled, omits AI columns, and no Copilot stub was invoked. | The operator-disabled mode publishes a misleading digest or still calls AI. |
+| 13 | ~~`e2e_persistent_ai_failure_creates_alert_without_digest`~~ *(rejected R3)* | BAC-3, BAC-8 | SIT / Acceptance | Forces a bounded persistent AI failure, then verifies run failure, no digest issue, and one linked failure issue in the test repository. | Workflow orchestration or workflow_run notification breaks despite passing unit tests. |
 | 14 | `test_unidentified_failure_retried_then_fails_without_exhaustion_wording` | BAC-10 | CT / Functional | An unclassified failure is retried up to `AI_MAX_ATTEMPTS`; the final `AIUnavailable` names the stage and last cause and does not say "allowance exhausted". | A transient outage fails fast as "allowance exhausted", or the log claims an exhaustion nobody confirmed. |
 | 14 | `test_failure_notify_guides_unclassified_ai_failure` | BAC-8, BAC-10 | CT / Functional | The failure issue tells the owner to check Copilot usage and billing when an AI error is unclassified and persists. | An exhausted allowance the CLI does not name leaves the owner with no next step and a daily red run. |
 
@@ -811,18 +818,18 @@ graph LR
 
 | BAC | Stories | Tests | Covered? |
 |-----|---------|-------|----------|
-| BAC-1 | Story 4, Story 7, Story 12, Story 13 | `test_pre_rank_applies_updates_and_reports_count`, `test_header_shows_yes_when_pre_rank_applied`, `uat_manual_run_with_ai_enabled_applies_pre_rank_updates`, `e2e_enabled_run_publishes_digest_issue_with_ai_markers` | ✓ |
+| BAC-1 | Story 4, Story 7, Story 12 | `test_pre_rank_applies_updates_and_reports_count`, `test_header_shows_yes_when_pre_rank_applied`, `uat_manual_run_with_ai_enabled_applies_pre_rank_updates` | ✓ |
 | BAC-2 | Story 2, Story 3 | `test_timeout_classified_transient_using_own_knob`, `test_transient_failure_retried_then_succeeds`, `test_each_retry_logged_with_stage_and_cause` | ✓ |
-| BAC-3 | Story 3, Story 4, Story 5, Story 6, Story 9, Story 13 | `test_exhausted_retries_raise_ai_unavailable_naming_stage`, `test_pre_rank_failure_raises_without_writing_output`, `test_enrich_failure_raises_without_writing_enriched_file`, `test_suggest_ai_failure_propagates`, `test_ai_steps_have_no_continue_on_error`, `test_digest_step_has_no_always_condition`, `e2e_persistent_ai_failure_creates_alert_without_digest` | ✓ |
-| BAC-4 | Story 4, Story 5, Story 6, Story 7, Story 12, Story 13 | `test_pre_rank_disabled_makes_no_request_and_marks_state`, `test_enrich_disabled_makes_no_request_and_writes_passthrough`, `test_suggest_disabled_makes_no_request`, `test_header_shows_disabled_when_ai_switch_off`, `uat_disabled_scheduled_run_publishes_digest_marked_disabled`, `e2e_disabled_run_publishes_digest_issue_without_ai_calls` | ✓ |
+| BAC-3 | Story 3, Story 4, Story 5, Story 6, Story 9 | `test_exhausted_retries_raise_ai_unavailable_naming_stage`, `test_pre_rank_failure_raises_without_writing_output`, `test_enrich_failure_raises_without_writing_enriched_file`, `test_suggest_ai_failure_propagates`, `test_ai_steps_have_no_continue_on_error`, `test_digest_step_has_no_always_condition` | ✓ |
+| BAC-4 | Story 4, Story 5, Story 6, Story 7, Story 12 | `test_pre_rank_disabled_makes_no_request_and_marks_state`, `test_enrich_disabled_makes_no_request_and_writes_passthrough`, `test_suggest_disabled_makes_no_request`, `test_header_shows_disabled_when_ai_switch_off`, `uat_disabled_scheduled_run_publishes_digest_marked_disabled` | ✓ |
 | BAC-5 | Story 3, Story 4, Story 7 | `test_successful_empty_result_returned_without_retry`, `test_pre_rank_valid_empty_updates_is_processed_not_failure`, `test_header_shows_no_changes_when_ai_ran_without_updates` | ✓ |
 | BAC-6 | Story 2, Story 3, Story 8, Story 12 | `test_auth_failure_classified_as_config_error`, `test_error_message_never_contains_token_value`, `test_config_error_not_retried`, `test_workflow_triggers_remain_schedule_and_dispatch_only`, `uat_proof_run_logs_contain_no_credential` | ✓ |
 | BAC-7 | Story 3, Story 9 | `test_attempt_budget_read_from_own_env_knob`, `test_all_ai_steps_share_identical_failure_handling` | ✓ |
-| BAC-8 | Story 9, Story 13, Story 14 | `test_failure_notify_links_run_and_gives_ai_guidance`, `test_failure_notify_has_no_retired_capi_wording`, `test_failure_notify_guides_unclassified_ai_failure`, `e2e_persistent_ai_failure_creates_alert_without_digest` | ✓ |
+| BAC-8 | Story 9, Story 14 | `test_failure_notify_links_run_and_gives_ai_guidance`, `test_failure_notify_has_no_retired_capi_wording`, `test_failure_notify_guides_unclassified_ai_failure` | ✓ |
 | BAC-9 | Story 2, Story 3 | `test_rate_limit_classified_with_wait_hint`, `test_rate_limit_wait_hint_honoured_and_counted` | ✓ |
 | BAC-10 [revised] | Story 2, Story 3, Story 14 | `test_allowance_exhausted_classified_distinctly`, `test_unrecognised_failure_classified_transient`, `test_allowance_exhausted_not_retried`, `test_unidentified_failure_retried_then_fails_without_exhaustion_wording`, `test_failure_notify_guides_unclassified_ai_failure` | ✓ |
 | BAC-11 | Story 2, Story 3, Story 4, Story 5, Story 6 | `test_empty_or_prose_output_classified_unreadable`, `test_unreadable_answer_retried_then_fails`, `test_pre_rank_unparsable_batch_is_rejected_by_parser`, `test_enrich_rejects_malformed_response_shape`, `test_suggest_wrong_shaped_answer_treated_unreadable` | ✓ |
-| BAC-12 | Story 5, Story 7, Story 12, Story 13 | `test_enrich_success_writes_source_analysis`, `test_ai_source_columns_absent_when_ai_disabled`, `uat_digest_shows_ai_source_columns_after_success`, `e2e_enabled_run_publishes_digest_issue_with_ai_markers` | ✓ |
+| BAC-12 | Story 5, Story 7, Story 12 | `test_enrich_success_writes_source_analysis`, `test_ai_source_columns_absent_when_ai_disabled`, `uat_digest_shows_ai_source_columns_after_success` | ✓ |
 | BAC-13 | Story 6, Story 8, Story 9, Story 12 | `test_suggest_skipped_without_request_when_results_sufficient`, `test_suggest_valid_empty_suggestions_exits_zero_without_file`, `test_suggest_valid_suggestions_written`, `test_mcp_noop_steps_removed_single_suggestion_path`, `test_scrape_extra_keeps_continue_on_error`, `uat_forced_thin_run_returns_valid_suggestion_answer` | ✓ |
 | BAC-14 | Story 2, Story 8, Story 10, Story 11 | `test_request_invokes_copilot_cli_not_models_endpoint`, `test_copilot_argv_grants_no_tools`, `test_workflow_grants_copilot_requests_and_drops_models_read`, `test_workflow_installs_pinned_copilot_cli_and_not_openai`, `test_retired_endpoint_absent_from_all_repository_code` | ✓ |
 | BAC-15 | Story 2, Story 8, Story 12 | `test_ai_disabled_by_default_when_switch_unset`, `test_ai_enabled_only_for_explicit_on_values`, `test_ai_switch_defaults_off_from_repo_variable`, `uat_three_consecutive_manual_runs_then_switch_on_makes_ai_requests` | ✓ |
@@ -832,11 +839,10 @@ graph LR
 
 **Order.** S1 (spike), then **S2→S3** (client), then **S4→S5→S6** (stage migration, one stage per
 PR), then **S8→S9** (workflow), then **S10→S11** (retirement). S12 is operator acceptance. S7 runs
-in parallel with S3–S6 once S2 has merged. S11 runs in parallel with S12. S13 can begin after S7
-and S9, in parallel with the production switch-on step, once the dedicated E2E repository is ready.
+in parallel with S3–S6 once S2 has merged. S11 runs in parallel with S12. S13 was rejected in R3.
+S14 (rework) followed S3 and S9.
 
-**Critical path:** S1→S2→S3→S4→S5→S6→S8→S9→S10→S12, 10 stories, all S/M. S13 is a separate
-acceptance-verification path that depends on S7 and S9 plus test-repository provisioning.
+**Critical path:** S1→S2→S3→S4→S5→S6→S8→S9→S10→S12, 10 stories, all S/M.
 
 **Why it is safe to deploy every step (trunk-based, continuous deployment).**
 - **Today:** every AI call already fails and is swallowed, so the digest already carries no AI
@@ -905,6 +911,6 @@ in S12.
 | Confirm Copilot CLI is allowed for the account and the workflow token can bill Copilot requests (personal repo, owner's seat) | `EnnioTorre/dach-exec-job-alerts` (account settings) | Copilot settings: Copilot CLI enabled for the owner's plan; if the S1 probe shows the workflow-token path is refused, create a fine-grained PAT with "Copilot Requests" and store it as the Actions secret `COPILOT_GITHUB_TOKEN` | EnnioTorre | S8. **Workflow-token path confirmed by the S1 probe (2026-11-12); the PAT fallback is not needed today.** |
 | Check the monthly allowance against the measured per-run cost; set an additional-usage budget if needed | GitHub account billing | Copilot plan / billing settings | EnnioTorre | S12 |
 | Switch AI on after the proof runs | `EnnioTorre/dach-exec-job-alerts` | Repository variable `AI_ENRICHMENT=on` (leave unset until then) | EnnioTorre | S12 |
-| Provision an isolated repository for live issue-acceptance tests | GitHub account | Dedicated non-production repository with Actions enabled; configure only a least-privilege token for its issue read/write/close operations. Never grant the E2E workflow production issue-write access. | EnnioTorre | S13 |
+| ~~Provision an isolated repository for live issue-acceptance tests~~ **Withdrawn (R3): S13 rejected.** | GitHub account | Dedicated non-production repository with Actions enabled; configure only a least-privilege token for its issue read/write/close operations. Never grant the E2E workflow production issue-write access. | EnnioTorre | S13 |
 | ~~Re-run the CIG compliance check for "GitHub Copilot" when cig-mcp is available, and record the verdict in the PRD~~ **Done (R1, 2026-12-03):** `check_compliance` returned `NO_COVERAGE`, recorded in the PRD Consistency Notes; not an approval for RBI use | — (governance) | — | EnnioTorre | none (governance record) |
 | Verify the account's Copilot terms permit unattended daily batch use (PRD "Outstanding external check"; added R1) | GitHub account | None, unless the terms forbid it; then keep `AI_ENRICHMENT` unset and escalate to the PRD | EnnioTorre | S12 |
