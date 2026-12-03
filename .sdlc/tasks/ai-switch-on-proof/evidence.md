@@ -4,8 +4,9 @@
 
 All three consecutive AI-enabled manual runs completed successfully, including the forced
 source-suggestions trial. The per-run request counts and monthly cost projection are recorded below.
-No repository-variable update was made during this work; scheduled switch-on confirmation remains
-pending.
+The owner then set `AI_ENRICHMENT=on`, and two later scheduled runs confirmed AI requests on the
+default path (see "Scheduled switch-on confirmation"). Story 12 is complete; the Copilot-terms check
+for unattended daily use remains an open owner action in the plan.
 
 ## Manual runs
 
@@ -44,9 +45,20 @@ Pro base allowance recorded in the PRD. The Actions logs and uploaded job-data a
 expose actual credit totals, so the credit projection uses the probe's measured per-run range rather
 than claiming an exact billed amount for these trials.
 
+## Scheduled switch-on confirmation
+
+Confirmed on 2026-12-03 from the run logs. The workflow token cannot read Actions variables (HTTP 403),
+so the variable value is evidenced by the resolved step environment.
+
+| Run | Event | Created (UTC) | Commit | `AI_ENRICHMENT` | `AI_MODEL` | Pre-rank updates | Result |
+|-----|-------|---------------|--------|-----------------|------------|------------------|--------|
+| 46760262072 | schedule | 2026-12-01 22:29 | 8fcdd14 | on | gpt-6-luna | 120 | ✅ success |
+| 47029610844 | schedule | 2026-12-03 03:41 | 8fcdd14 | on | gpt-6-luna | 120 | ✅ success |
+
+In both runs, source suggestions were skipped because the results were not thin, as designed (BAC-13).
+
 ## Remaining acceptance actions
 
-1. Confirm or set repository variable `AI_ENRICHMENT=on` after reviewing the recorded allowance
-   projection. The current token lacks Actions variable access (HTTP 403); the owner must update it
-   through GitHub settings or provide a suitably scoped token.
-2. Verify that the next scheduled run makes AI requests.
+1. ~~Confirm or set repository variable `AI_ENRICHMENT=on`.~~ Done; see above.
+2. ~~Verify that the next scheduled run makes AI requests.~~ Done; see above.
+3. Owner: confirm that Copilot terms allow unattended daily automated use (plan External Action Items).

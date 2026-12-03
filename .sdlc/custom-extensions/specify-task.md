@@ -68,3 +68,20 @@ Applies to `specify-task`. Takes precedence over the skill's defaults. Also see
   in `position_filter.load_position_filter`, but the plan's tests covered only the overlap branch; the
   search-set `excluded_lc` union was untested and could be deleted without failing any test — caught
   by the test-reviewer on PR #161 and fixed in `fa256a1`.*
+
+## Rules added 2026-11-30
+
+## INVEST re-check before specifying
+
+- **Before writing the spec, re-check the story against the `plan-prd.md` INVEST gate — the spec is
+  where hidden size and dependency first become visible.** Specifically:
+  - **I:** every blocked-by story in the plan is merged on `main` (or its findings file exists for a
+    spike). If not, STOP and tell the user which dependency is open.
+  - **V:** carry the story's `Value:` line into the spec's summary unchanged.
+  - **E/S:** if the spec's file list or blast radius pushes the story past L, or any PR past the
+    `shared.md` limits, STOP and propose a split via `revise-plan` — do not specify an oversized story.
+  - **E:** if an assumption the spec depends on is still unverified (unknown external behaviour),
+    propose a spike rather than encoding a guess.
+  - **Spikes:** spec only the questions, timebox, probe mechanism and findings path — no
+    production-code acceptance tests.
+  *Why: user decision 2026-11-30 to adopt INVEST across plan-prd / refine-prd / specify-task.*
