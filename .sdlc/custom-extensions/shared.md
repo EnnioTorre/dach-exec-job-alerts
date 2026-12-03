@@ -16,6 +16,12 @@ precedence over a skill's default behaviour.
 - **Small by definition: ≤ 200 changed lines AND ≤ 3 files touched.** A PR over either threshold is
   too big — split it. (Generated/lock files and the `.sdlc/` task trail don't count toward the code
   thresholds, but the implementation + its tests do.)
+  - **Documentation files (`docs/**`, `*.md` guides, `.github/copilot-instructions.md`) do NOT count
+    toward the 3-file limit; their changed lines DO count toward the 200-line limit.** This keeps the
+    "reconcile invariants in-PR" rule satisfiable when one code change invalidates statements spread
+    across many docs.
+    *Why: retiring `github_models.py` (ai-enrichment-reliability plan, 2026-11-12) invalidates ~8 docs
+    at once; counting them as files made the in-PR reconcile rule impossible to honour (user decision).*
 - **One reviewable thing**, reviewable in well under 30 minutes, independently deployable, green on
   its own.
 - **Tests track code.** A PR's committed tests cover only the code committed in that same PR — never
