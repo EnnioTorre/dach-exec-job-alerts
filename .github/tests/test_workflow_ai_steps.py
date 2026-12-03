@@ -124,3 +124,10 @@ def test_failure_notify_has_no_retired_capi_wording():
 
     assert "CAPI" not in text
     assert "different engine/quota source" not in text
+
+
+def test_failure_notify_guides_unclassified_ai_failure():
+    text = _FAILURE_NOTIFY.read_text(encoding="utf-8")
+
+    assert "If the AI error is unclassified" in text
+    assert "check Copilot usage and billing" in text

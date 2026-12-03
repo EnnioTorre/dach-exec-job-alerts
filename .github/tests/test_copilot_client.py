@@ -355,3 +355,20 @@ def test_unrecognised_failure_classified_transient(monkeypatch):
     _install(monkeypatch, stderr="Error: error sending request")
     with pytest.raises(client.AITransientError, match="exit 1"):
         client.request_once("prompt", context="unit")
+
+
+def test_unidentified_failure_retried_then_fails_without_exhaustion_wording(monkeypatch, capsys):
+    monkeypatch.setenv("AI_MAX_ATTEMPTS", "3")
+    calls = []
+
+    def run(argv, env):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 1, "", "Error: unexpected upstream response")
+
+    monkeypatch.setattr(client, "_run_copilot", run)
+    with pytest.raises(client.AIUnavailable, match="pre-rank.*unexpected upstream response") as caught:
+        client.complete_json("prompt", context="pre-rank", parse=json.loads)
+    assert len(calls) == 3
+    reported = f"{caught.value}\n{capsys.readouterr().out}".lower()
+    assert "allowance" not in reported
+    assert "exhausted" not in reported
