@@ -119,3 +119,14 @@ the pattern that fits:
   git operations — a leftover-staged change set can ride into the wrong commit.
   *Why: a Story-11 (docs-only #157) commit accidentally bundled the entire #156 code change set because
   the index already held those files; it had to be reset + force-pushed to recover.*
+
+## Rules added 2026-12-03
+
+## Commit the SDLC trail as it is written
+
+- **Always commit a PRD, its `plan.md` and task specs to `main` via a short-lived `chore/sdlc-*` PR as
+  soon as `start-prd`, `refine-prd`, `plan-prd`, `revise-plan` or `specify-task` writes or changes
+  them; never leave `.sdlc` PRD/plan/spec files untracked.**
+  *Why: the ai-enrichment-reliability `plan.md` was never committed, so the sessions that built S2–S11
+  could not record delivery state; plan revision R1 then revised already-merged stories and needed an
+  R2 reconciliation plus rework story S14 (#228, #229).*
