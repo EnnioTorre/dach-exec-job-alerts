@@ -74,7 +74,7 @@ listed under External Action Items.
 | S11 | ✅ merged | #219 |
 | S12 | ✅ complete (Copilot-terms check still open) | #223 (proof runs 46600721019, 46604576324, 46608762508); switch-on confirmed by scheduled runs 46760262072 and 47029610844 |
 | S13 | ⏸ blocked | needs an owner-provisioned isolated test repository |
-| S14 | 🔄 in review | #228 |
+| S14 | ✅ merged | #228 |
 
 ## Dependency Graph
 
