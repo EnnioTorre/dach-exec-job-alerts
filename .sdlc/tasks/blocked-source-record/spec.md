@@ -1,6 +1,6 @@
 ---
 id: spec-blocked-source-record
-status: draft
+status: in-progress
 created: 2026-12-04
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 4"
@@ -204,6 +204,15 @@ pick their parser by name (`PARSER_MAP`), and any other name parses to `[]`. Its
 None yet. Spec review on #243 (pre-build): the retry-parse report was limited to re-parsed types, test isolation
 and the tried-URL lookup were stated, the `data-flows.md` key list was named, the tests were folded into one file,
 and the plan traceability was updated.
+
+Build:
+- Added SIT `test_skipped_fallback_with_stale_cause_not_reported`. A mutation check showed that the
+  "look up only fetched URLs" rule had no test. The only way a URL is not fetched is a search_proxy source
+  skipping its Google fallback, so the test uses that.
+- Added `_log_block(name, record)` so both paths print the same `BLOCKED` line.
+- `main()` creates the folder of `RAW_OUT_PATH` instead of the fixed `/tmp/jobs` (same value in production).
+- Docs: refreshed the `parse_stepstone` / `parse_karriere_at` / `parse_jobs_ch` / `fetch` anchors that moved.
+  Other stale `scrape_jobs.py:<line>` anchors in `building-blocks.md` were already stale and are left alone.
 
 ## Out of Scope
 

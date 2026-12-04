@@ -35,7 +35,7 @@ an alert issue, and the digest step is skipped.
 | Rule | Code location |
 |---|---|
 | Duplicate source name or unknown type aborts the load | `_load_source_config` scrape_jobs.py:159 |
-| One source failing must not abort the run (return `[]`) | all `parse_*` + `fetch` scrape_jobs.py:467 |
+| One source failing must not abort the run (return `[]`) | all `parse_*` + `fetch` scrape_jobs.py:465 |
 | Backfill from Arbeitnow when a source yields `< SCRAPER_MIN_PER_SOURCE` | `scrape_jobs.py main()` |
 | Google throttled to ~0.02 req/s; SearXNG ≥5s apart | `_RATE_LIMIT_CONFIG` scrape_jobs.py:383 |
 | Raw output capped at 200 rows | `scrape_jobs.py main()` |
@@ -47,7 +47,8 @@ an alert issue, and the digest step is skipped.
 |---|---|---|
 | Source fetch fails / 429 | `fetch` returns `None`; source contributes `[]`; backfill may cover | low |
 | LinkedIn posting page returns 404 (expired) | job id recorded; every row with that id (guest or SERP copy) dropped before dedup (`_drop_expired_linkedin`) | low |
-| Every attempt of a multi-attempt fetch times out (host blocks the runner IP, e.g. Stepstone) | host brand (`.at`+`.de`) skipped for the rest of the run (`_TIMED_OUT_HOSTS`); its sources yield `[]` | low |
+| Every attempt of a multi-attempt fetch times out (host blocks the runner IP, e.g. Stepstone) | host brand (`.at`+`.de`) skipped for the rest of the run (`_TIMED_OUT_HOSTS`); its sources yield `[]`; each is recorded in `blocked_sources` (cause `timeout`) + `BLOCKED` log line | low |
+| HTTP 403 on every attempt of a multi-attempt fetch (host blocks the runner) | source yields what it had; recorded in `blocked_sources` (cause `HTTP 403`, jobs collected before the block) + `BLOCKED` log line; breaker not extended to 403 | low |
 | Parser exception | caught, logs to stdout, returns `[]` | low |
 | SearXNG never ready | workflow logs + continues; provider chain falls through to CSE | low |
 | AI disabled (`AI_ENRICHMENT=off`) | No AI request; digest says AI enrichment is disabled | low |

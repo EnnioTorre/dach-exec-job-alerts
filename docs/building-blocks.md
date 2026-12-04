@@ -20,7 +20,7 @@ Grouped by pipeline capability. Line numbers are approximate anchors into the so
 
 | Symbol | File:line | Responsibility | Key signature | Depends on |
 |---|---|---|---|---|
-| `fetch` | scrape_jobs.py:467 | HTTP GET with pre-emptive rate limiting; returns `None` on error/429 (LinkedIn 429: one backoff retry, then breaker) | `(url, ...) -> str \| None` | `TokenBucket`, `_ssl_verify_option` |
+| `fetch` | scrape_jobs.py:465 | HTTP GET with pre-emptive rate limiting; returns `None` on error/429 (LinkedIn 429: one backoff retry, then breaker); a block (all attempts timed out, or 403 on every attempt) is recorded in `_FETCH_BLOCK_CAUSE[url]` | `(url, ...) -> str \| None` | `TokenBucket`, `_ssl_verify_option` |
 | `TokenBucket` | scrape_jobs.py:301 | Pre-emptive per-domain rate limiter (prevents 429s) | `.consume(tokens) -> float` | — |
 | `_RATE_LIMIT_CONFIG` | scrape_jobs.py:383 | Per-domain refill rates (google 0.02 … default 0.5) | const dict | — |
 | `_domain_family` | scrape_jobs.py:428 | Canonical domain key for limiter selection | `(url) -> str` | — |
@@ -35,9 +35,9 @@ Grouped by pipeline capability. Line numbers are approximate anchors into the so
 |---|---|---|---|
 | `_parse_source_content` | scrape_jobs.py:2063 | Router: dispatch by `type` to the right parser | `list[job]` |
 | `PARSER_MAP` | scrape_jobs.py:2044 | `html` source `name` → site-specific parser | dict |
-| `parse_stepstone` | scrape_jobs.py:2011 | Stepstone.at/.de HTML cards | `list[job]` |
-| `parse_karriere_at` | scrape_jobs.py:2059 | Karriere.at HTML cards (location → Austria); link rebuilt as `https://www.karriere.at/jobs/<id>` from the card's posting link; cards without one (expired ads) are skipped | `list[job]` |
-| `parse_jobs_ch` | scrape_jobs.py:2103 | jobs.ch HTML cards (location → Switzerland) | `list[job]` |
+| `parse_stepstone` | scrape_jobs.py:2020 | Stepstone.at/.de HTML cards | `list[job]` |
+| `parse_karriere_at` | scrape_jobs.py:2068 | Karriere.at HTML cards (location → Austria); link rebuilt as `https://www.karriere.at/jobs/<id>` from the card's posting link; cards without one (expired ads) are skipped | `list[job]` |
+| `parse_jobs_ch` | scrape_jobs.py:2112 | jobs.ch HTML cards (location → Switzerland) | `list[job]` |
 | `parse_rss` | scrape_jobs.py:1053 | RSS 2.0 / Atom + proxy-feed redirect unwrap | `list[job]` |
 | `parse_json_jobs` | scrape_jobs.py:1097 | JSON APIs (Arbeitnow backfill); DACH-filter | `list[job]` |
 | `parse_linkedin_guest_api` | scrape_jobs.py:1975 | LinkedIn guest `seeMoreJobPostings` endpoint | `list[job]` |

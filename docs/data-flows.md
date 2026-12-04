@@ -31,7 +31,7 @@ sequenceDiagram
     end
     S->>S: backfill from Arbeitnow if source < min_per_source
     S->>S: dedup within source family, cap 200 rows
-    S->>F: write jobs_raw.json {date, stats, family_stats, jobs}
+    S->>F: write jobs_raw.json {date, stats, blocked_sources, family_stats, jobs}
 ```
 
 ## Read path — rank to published digest

@@ -160,6 +160,7 @@ graph LR
   - `test_blocked_sources_written_to_jobs_raw_and_run_succeeds` (SIT / Functional) → BAC-27, BAC-26
   - `test_blocked_source_keeps_rows_collected_before_block` (SIT / Functional) → BAC-27
   - `test_html_fallback_block_not_reported` (SIT / Functional) → BAC-27
+  - `test_skipped_fallback_with_stale_cause_not_reported` (SIT / Functional) → BAC-27
   - `test_no_block_writes_empty_blocked_sources` (SIT / Functional) → BAC-27
 
 ### Story 5: Digest header lists blocked sources (F4)
@@ -530,6 +531,7 @@ graph LR
 | 4 | `test_successful_fetch_clears_stale_block_cause` | BAC-27 | CT / Functional | A later 200 clears the cause | A recovered source still shown as blocked |
 | 4 | `test_blocked_source_keeps_rows_collected_before_block` | BAC-27 | SIT / Functional | N rows kept, N recorded | Data lost on a partial block |
 | 4 | `test_html_fallback_block_not_reported` | BAC-27 | SIT / Functional | Unparsed html fallback block not reported | False "blocked" alarm for jobs_ch |
+| 4 | `test_skipped_fallback_with_stale_cause_not_reported` | BAC-27 | SIT / Functional | A fallback that was not fetched is not looked up | Old cause reported as a new block |
 | 4 | `test_no_block_writes_empty_blocked_sources` | BAC-27 | SIT / Functional | Key present and `{}` | Story 5 reader breaks on a missing key |
 | 4 | `test_blocked_sources_written_to_jobs_raw_and_run_succeeds` | BAC-27, BAC-26 | SIT / Functional | `blocked_sources` in raw JSON; exit 0; `stats` ints unchanged | Run fails or consumers break |
 | 5 | `test_digest_header_lists_blocked_sources` | BAC-27 | CT / Functional | Header line per blocked source with N | Reader unaware of missing boards |
@@ -660,7 +662,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S1 | ✅ merged | #235 |
 | S2 | ✅ merged | #238 |
 | S3 | ✅ merged | #241 |
-| S4 | ⬜ not started | — |
+| S4 | 🔄 in review | #TBD |
 | S5 | ⬜ not started | — |
 | S6 | ⬜ not started | — |
 | S7 | ⬜ not started | — |

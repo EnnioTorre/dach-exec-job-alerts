@@ -554,6 +554,7 @@ class TestTimedOutHostSkipped:
         monkeypatch.setattr(scrape_jobs.time, "sleep", lambda s: None)
         monkeypatch.setattr(scrape_jobs, "_polite_delay", lambda url: None)
         monkeypatch.setattr(scrape_jobs, "_TIMED_OUT_HOSTS", set())
+        monkeypatch.setattr(scrape_jobs, "_FETCH_BLOCK_CAUSE", {})
 
     def _serve(self, monkeypatch, outcomes: list) -> list[str]:
         calls: list[str] = []
@@ -585,6 +586,142 @@ class TestTimedOutHostSkipped:
         scrape_jobs.fetch("https://www.stepstone.at/jobs/head-of-engineering", retries=3)
         scrape_jobs.fetch("https://www.karriere.at/jobs/1", retries=1)
         assert scrape_jobs._TIMED_OUT_HOSTS == set()
+
+    def test_timed_out_source_recorded_as_blocked_with_cause(self, monkeypatch):
+        self._serve(monkeypatch, [scrape_jobs.requests.ReadTimeout()] * 3)
+        url = "https://www.stepstone.at/jobs/cto"
+        assert scrape_jobs.fetch(url) is None
+        assert scrape_jobs._FETCH_BLOCK_CAUSE == {url: "timeout"}
+
+    def test_brand_skipped_source_recorded_as_blocked(self, monkeypatch):
+        self._serve(monkeypatch, [scrape_jobs.requests.ReadTimeout()] * 3)
+        scrape_jobs.fetch("https://www.stepstone.at/jobs/cto")
+        skipped = "https://www.stepstone.de/jobs/head-of-engineering"
+        assert scrape_jobs.fetch(skipped) is None  # skip without a request is asserted by the brand test above
+        assert scrape_jobs._FETCH_BLOCK_CAUSE[skipped] == "timeout"
+
+    def test_http_403_after_retries_recorded_as_blocked(self, monkeypatch):
+        self._serve(monkeypatch, [403] * 3)
+        url = "https://www.stepstone.at/jobs/cto"
+        assert scrape_jobs.fetch(url) is None
+        assert scrape_jobs._FETCH_BLOCK_CAUSE == {url: "HTTP 403"}
+        assert scrape_jobs._TIMED_OUT_HOSTS == set()
+
+    def test_mixed_or_single_failure_not_recorded_as_blocked(self, monkeypatch):
+        timeout = scrape_jobs.requests.ReadTimeout
+        self._serve(monkeypatch, [timeout(), 403, timeout(), 403, 404])
+        scrape_jobs.fetch("https://www.stepstone.at/jobs/a", retries=3)
+        scrape_jobs.fetch("https://www.karriere.at/jobs/1", retries=1)
+        scrape_jobs.fetch("https://jobs.example/x", retries=2)
+        assert scrape_jobs._FETCH_BLOCK_CAUSE == {}
+
+    def test_successful_fetch_clears_stale_block_cause(self, monkeypatch):
+        self._serve(monkeypatch, [403, 403, 403, 200])
+        url = "https://jobs.example/feed"
+        assert scrape_jobs.fetch(url) is None
+        assert url in scrape_jobs._FETCH_BLOCK_CAUSE
+        assert scrape_jobs.fetch(url) == "ok"
+        assert url not in scrape_jobs._FETCH_BLOCK_CAUSE
+
+
+_JOBS_CH_CARD = '<article class="job"><h2>Head of Engineering</h2><a href="/en/vacancies/detail/1/">x</a></article>'
+_FEED_JOB = json.dumps({"data": [{"title": "CTO", "company_name": "Acme", "location": "Wien",
+                                  "url": "https://feed.example/jobs/1"}]})
+
+
+class TestMainBlockedSources:
+    """BAC-27: a blocked source is logged and written to jobs_raw.json with host, cause and N collected."""
+
+    @pytest.fixture
+    def offline_main(self, monkeypatch, tmp_path, capsys):
+        def run(sources: list[dict], fallbacks: dict, outcomes: dict, stale: dict | None = None) -> tuple[dict, str]:
+            out = tmp_path / "jobs_raw.json"
+            monkeypatch.setattr(scrape_jobs, "SOURCES", sources)
+            monkeypatch.setattr(scrape_jobs, "SOURCE_URL_FALLBACKS", fallbacks)
+            monkeypatch.setattr(scrape_jobs, "RAW_OUT_PATH", str(out))
+            monkeypatch.setattr(scrape_jobs.time, "sleep", lambda s: None)
+            monkeypatch.setattr(scrape_jobs, "_polite_delay", lambda url: None)
+            monkeypatch.setattr(scrape_jobs, "_TIMED_OUT_HOSTS", set())
+            monkeypatch.setattr(scrape_jobs, "_FETCH_BLOCK_CAUSE", dict(stale or {}))
+            monkeypatch.setattr(scrape_jobs, "_fetch_job_page_language", lambda url: None)
+            monkeypatch.setattr(scrape_jobs, "_enrich_locations", lambda jobs: None)
+            monkeypatch.setattr(scrape_jobs, "_normalize_locations", lambda jobs: None)
+            monkeypatch.setattr(scrape_jobs, "load_location_cache", lambda: None)
+            monkeypatch.setattr(scrape_jobs, "save_location_cache", lambda: None)
+            monkeypatch.setenv("SCRAPER_FAIL_ON_FETCH_ERROR", "false")
+            monkeypatch.setenv("SCRAPER_SOURCE_BACKFILL", "false")
+            monkeypatch.setenv("SCRAPER_SKIP_SEARCH_PROXIES", "false")
+            queues = {u: list(v) for u, v in outcomes.items()}
+
+            class _Session:
+                headers: dict = {}
+
+                def get(self, url, **_):
+                    res = queues[url].pop(0)
+                    if isinstance(res, Exception):
+                        raise res
+                    status, text = res if isinstance(res, tuple) else (res, "")
+                    return _StatusResp(status, text)
+
+            monkeypatch.setattr(scrape_jobs.requests, "Session", _Session)
+            scrape_jobs.main()
+            return json.loads(out.read_text(encoding="utf-8")), capsys.readouterr().out
+        return run
+
+    def test_blocked_sources_written_to_jobs_raw_and_run_succeeds(self, offline_main):
+        sources = [
+            {"name": "stepstone_at_cto", "url": "https://www.stepstone.at/jobs/cto", "type": "html"},
+            {"name": "stepstone_at_hoe", "url": "https://www.stepstone.at/jobs/hoe", "type": "html"},
+            {"name": "jobs_ch", "url": "https://jobs.example/cto", "type": "html"},
+        ]
+        outcomes = {
+            "https://www.stepstone.at/jobs/cto": [scrape_jobs.requests.ReadTimeout()] * 3,
+            "https://jobs.example/cto": [(200, _JOBS_CH_CARD)],
+        }
+        data, log = offline_main(sources, {}, outcomes)
+        record = {"host": "stepstone.at", "cause": "timeout", "collected_before_block": 0}
+        assert data["blocked_sources"] == {"stepstone_at_cto": record, "stepstone_at_hoe": record}
+        assert list(data)[:3] == ["date", "stats", "blocked_sources"]
+        assert all(isinstance(v, int) for v in data["stats"].values())
+        assert "BLOCKED stepstone_at_cto: stepstone.at, timeout, 0 jobs collected before the block" in log
+        assert "BLOCKED stepstone_at_hoe: stepstone.at, timeout, 0 jobs collected before the block" in log
+        assert "SKIP stepstone_at_cto" not in log
+
+    def test_blocked_source_keeps_rows_collected_before_block(self, offline_main):
+        sources = [{"name": "feed_x", "url": "https://www.feed.example/api", "type": "json_api"}]
+        fallbacks = {"feed_x": ["https://www.feed.example/api2"]}
+        outcomes = {
+            "https://www.feed.example/api": [(200, _FEED_JOB)],
+            "https://www.feed.example/api2": [403, 403],
+        }
+        data, log = offline_main(sources, fallbacks, outcomes)
+        assert data["stats"] == {"feed_x": 1}
+        assert [j["title"] for j in data["jobs"]] == ["CTO"]
+        assert data["blocked_sources"] == {
+            "feed_x": {"host": "feed.example", "cause": "HTTP 403", "collected_before_block": 1}}
+        assert "BLOCKED feed_x: feed.example, HTTP 403, 1 jobs collected before the block" in log
+
+    def test_html_fallback_block_not_reported(self, offline_main):
+        sources = [{"name": "jobs_ch", "url": "https://jobs.example/cto", "type": "html"}]
+        fallbacks = {"jobs_ch": ["https://jobs.example/alt"]}
+        outcomes = {"https://jobs.example/cto": [(200, _JOBS_CH_CARD)], "https://jobs.example/alt": [403, 403]}
+        data, log = offline_main(sources, fallbacks, outcomes)
+        assert data["stats"] == {"jobs_ch": 1}
+        assert data["blocked_sources"] == {}
+        assert "BLOCKED" not in log
+
+    def test_skipped_fallback_with_stale_cause_not_reported(self, offline_main):
+        google = "https://www.google.com/search?q=cto"
+        sources = [{"name": "bing_x", "url": "https://www.bing.com/search?q=cto", "type": "search_proxy"}]
+        outcomes = {"https://www.bing.com/search?q=cto": [404]}
+        data, log = offline_main(sources, {"bing_x": [google]}, outcomes, stale={google: "HTTP 403"})
+        assert data["blocked_sources"] == {}
+        assert "SKIP bing_x: fetch failed" in log
+
+    def test_no_block_writes_empty_blocked_sources(self, offline_main):
+        sources = [{"name": "jobs_ch", "url": "https://jobs.example/cto", "type": "html"}]
+        data, _ = offline_main(sources, {}, {"https://jobs.example/cto": [(200, _JOBS_CH_CARD)]})
+        assert data["blocked_sources"] == {}  # KeyError if the key is missing
 
 
 # ---------------------------------------------------------------------------
