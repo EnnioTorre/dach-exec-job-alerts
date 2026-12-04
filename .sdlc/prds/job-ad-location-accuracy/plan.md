@@ -124,6 +124,8 @@ graph LR
   - `test_parse_karriere_at_prefers_posting_link_over_location_link` (CT / Functional) → BAC-24
   - `test_parse_karriere_at_skips_card_without_posting_link` (CT / Functional) → BAC-24
   - `test_parse_karriere_at_distinct_postings_have_distinct_links` (CT / Functional) → BAC-24
+  - `test_parse_karriere_at_keeps_active_card_fields` (CT / Functional) → BAC-24
+  - `TestParseKarriereAtHrefEdgeCases` (CT / Functional, parametrised) → BAC-24
 
 ### Story 4: Record blocked sources in the log and `jobs_raw.json` (F4)
 
@@ -514,6 +516,8 @@ graph LR
 | 3 | `test_parse_karriere_at_prefers_posting_link_over_location_link` | BAC-24 | CT / Functional | Link is `/jobs/<id>`, not `/jobs/wien` | Rows open a city listing; AI marks them "listing" |
 | 3 | `test_parse_karriere_at_skips_card_without_posting_link` | BAC-24 | CT / Functional | No row without a posting link | Unclickable rows in the digest |
 | 3 | `test_parse_karriere_at_distinct_postings_have_distinct_links` | BAC-24 | CT / Functional | No shared link across postings | Dedup merges distinct jobs |
+| 3 | `test_parse_karriere_at_keeps_active_card_fields` | BAC-24 | CT / Functional | Title, company and link of a live card kept | Normal path broken by the link change |
+| 3 | `TestParseKarriereAtHrefEdgeCases` | BAC-24 | CT / Functional | Link rebuilt as `https://www.karriere.at/jobs/<id>`; other hosts, city links and empty cards give no row | Crafted href injects a link into the digest |
 | 4 | `test_all_attempts_timed_out_skips_brand_across_tlds` | BAC-27 | CT / Functional | The brand-wide breaker is kept (existing) | Wasted 75 s timeouts per StepStone source |
 | 4 | `test_timed_out_source_recorded_as_blocked_with_cause` | BAC-27 | CT / Functional | Host, `timeout`, N recorded | Silent zero rows |
 | 4 | `test_brand_skipped_source_recorded_as_blocked` | BAC-27 | CT / Functional | `stepstone_at_hoe`/`stepstone_de_hoe` marked blocked | Operator thinks the source is broken |
@@ -596,7 +600,7 @@ graph LR
 | BAC-21 | S14 | test_search_result_title_never_decides_between_places | ✓ |
 | BAC-22 | S1 | test_unknown_distance_scores_farthest_band, test_unknown_location_never_outranks_hamburg | ✓ |
 | BAC-23 | S2 | test_pool_contains_only_role_relevant_rows, test_pool_keeps_relaxed_gate_rows_for_shortfall, test_pool_size_and_family_min_unchanged_after_gate, test_pool_from_run_47029610844_fixture_keeps_wegait_and_leiter_fachbereich | ✓ |
-| BAC-24 | S3 | test_parse_karriere_at_prefers_posting_link_over_location_link, test_parse_karriere_at_skips_card_without_posting_link, test_parse_karriere_at_distinct_postings_have_distinct_links | ✓ |
+| BAC-24 | S3 | test_parse_karriere_at_prefers_posting_link_over_location_link, test_parse_karriere_at_skips_card_without_posting_link, test_parse_karriere_at_distinct_postings_have_distinct_links, test_parse_karriere_at_keeps_active_card_fields, TestParseKarriereAtHrefEdgeCases | ✓ |
 | BAC-25 | — | Dropped (user decision 2026-12-04) | n/a |
 | BAC-26 | S4, S5, S6 | test_blocked_sources_written_to_jobs_raw_and_run_succeeds, uat_stepstone_sources_contribute_or_are_reported, spike_findings_answer_questions_1_to_3 | ✓ |
 | BAC-27 | S4, S5 | S4 and S5 test sets | ✓ |
@@ -647,7 +651,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 |-------|--------|----------|
 | S1 | ✅ merged | #235 |
 | S2 | ✅ merged | #238 |
-| S3 | ⬜ not started | — |
+| S3 | 🔄 in review | #241 |
 | S4 | ⬜ not started | — |
 | S5 | ⬜ not started | — |
 | S6 | ⬜ not started | — |

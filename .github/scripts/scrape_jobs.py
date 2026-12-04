@@ -2053,7 +2053,17 @@ def parse_stepstone(html: str, source_name: str) -> list[dict]:
     return jobs
 
 
+_KARRIERE_POSTING_RE = re.compile(r"^(?:https?://(?:www\.)?karriere\.at)?/jobs/(\d+)(?:[/?#]|$)", re.I)
+
+
 def parse_karriere_at(html: str, source_name: str) -> list[dict]:
+    """
+    Parse karriere.at listing cards. A row's link is the card's posting link
+    (``/jobs/<numeric id>``), not its first link: expired cards carry only a
+    city link (``/jobs/wien``), so a card without a posting link yields no row.
+    The link is rebuilt as ``https://www.karriere.at/jobs/<id>`` so nothing from
+    the raw href (scheme case, suffix, query) reaches downstream stages.
+    """
     soup = BeautifulSoup(html, "html.parser")
     jobs: list[dict] = []
     selectors = [
@@ -2069,12 +2079,13 @@ def parse_karriere_at(html: str, source_name: str) -> list[dict]:
         title_el = card.find(["h2", "h3", "h1"])
         company_el = card.find(class_=re.compile(r"company|employer|firm", re.I))
         location_el = card.find(class_=re.compile(r"location|ort|standort|place", re.I))
-        link_el = card.find("a", href=True)
-        if not title_el:
+        posting = next(
+            (m for a in card.find_all("a", href=True) if (m := _KARRIERE_POSTING_RE.match(a["href"].strip()))),
+            None,
+        )
+        if not title_el or posting is None:
             continue
-        href = link_el["href"] if link_el else ""
-        if href and not href.startswith("http"):
-            href = "https://www.karriere.at" + href
+        href = f"https://www.karriere.at/jobs/{posting.group(1)}"
         jobs.append({
             "title": _text(title_el),
             "company": _text(company_el),

@@ -1,6 +1,6 @@
 ---
 id: spec-karriere-posting-link
-status: draft
+status: in-progress
 created: 2026-12-04
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 3"
@@ -87,7 +87,7 @@ if not title_el or link_el is None:
 | `.github/tests/test_scrape_jobs.py` | 4 tests (see Verification Criteria) |
 | `.github/tests/fixtures/karriere_cards.html` | Trimmed card HTML: 1 active card + 1 expired card copied from the live page, plus 1 synthetic card where a city link comes before the posting link |
 
-Docs: if `docs/` describes the karriere parser's link choice, add one line. Otherwise there are no doc changes.
+Docs: `docs/building-blocks.md` parser table, one line on the link choice.
 
 ## Key Patterns to Follow
 
@@ -157,7 +157,13 @@ There is no change to config, env vars or the envelope schema.
 
 ## Deviations
 
-None yet.
+- **Link rebuilt from the id (review on #241).** The link is now `https://www.karriere.at/jobs/<id>` built from the
+  captured id, not the raw href. Reason: the raw href let a suffix (`/jobs/1/x)](https://evil.example)`) reach the
+  digest, and an uppercase scheme was prefixed twice.
+- **Extra tests (review on #241).** `TestParseKarriereAtHrefEdgeCases` covers canonical rebuild (spaces, uppercase,
+  `http`, query, suffix), other hosts and city links giving no row, empty cards, and the URL passed to
+  `_market_lang_hint`.
+- **Docs:** refreshed the stale `parse_*` line anchors in `building-blocks.md`, `INDEX.md` and `patterns.md`.
 
 ## Out of Scope
 
