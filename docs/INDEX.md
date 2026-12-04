@@ -10,7 +10,7 @@ Find the right code fast. Pick the task closest to yours.
 |---|---|---|
 | Add / remove a scrape source | [data-flows.md](data-flows.md#adding-a-new-scrape-source-the-most-common-change) | [.github/config/sources.json](../.github/config/sources.json) |
 | Add a new source *type* / parser | [data-flows.md](data-flows.md#adding-a-new-parser-type) + [patterns.md](patterns.md#file-location-conventions) | [.github/scripts/scrape_jobs.py](../.github/scripts/scrape_jobs.py) (`PARSER_MAP` L2044, router L2063) |
-| Fix how a site is parsed | [building-blocks.md](building-blocks.md#capability-parsing-source-content--job-dicts) | `scrape_jobs.py` `parse_stepstone` L1827 / `parse_karriere_at` L1875 / `parse_jobs_ch` L1921 |
+| Fix how a site is parsed | [building-blocks.md](building-blocks.md#capability-parsing-source-content--job-dicts) | `scrape_jobs.py` `parse_stepstone` L2011 / `parse_karriere_at` L2059 / `parse_jobs_ch` L2103 |
 | Fix wrong language on a job | [patterns.md](patterns.md#language-detection-convention--never-trust-the-title) + [scenarios.md](scenarios.md#scenario-4--correct-mislabeled-language) | `scrape_jobs.py` `detect_job_language` L1572 |
 | Change the ranking score / weights | [data-flows.md](data-flows.md#changing-the-ranking-formula-or-filters) + [scenarios.md](scenarios.md#scenario-2--read-the-ranked-shortlist) | [.github/scripts/scoring.py](../.github/scripts/scoring.py) `score_job` |
 | Change fair access / the merit pool (per-family minimum, pool size) | [building-blocks.md](building-blocks.md#capability-score--pool-merit-pipeline) + [ADR-0003](adrs/ADR-0003-merit-based-ranking-pipeline.md) | [.github/scripts/pool_jobs.py](../.github/scripts/pool_jobs.py) `build_pool` (`POOL_TARGET_SIZE` / `POOL_FAMILY_MIN`) |

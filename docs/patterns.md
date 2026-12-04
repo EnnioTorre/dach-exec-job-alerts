@@ -5,7 +5,7 @@
 | What | Pattern | Examples |
 |---|---|---|
 | Pipeline stage scripts | one script per stage, flat in `.github/scripts/` | [scrape_jobs.py](../.github/scripts/scrape_jobs.py), [rank_jobs.py](../.github/scripts/rank_jobs.py), [create_issue.py](../.github/scripts/create_issue.py) |
-| Site-specific HTML parsers | `parse_<site>(html, source_name)` inside `scrape_jobs.py` | `parse_stepstone` (L1827), `parse_karriere_at` (L1875), `parse_jobs_ch` (L1921) |
+| Site-specific HTML parsers | `parse_<site>(html, source_name)` inside `scrape_jobs.py` | `parse_stepstone` (L2011), `parse_karriere_at` (L2059), `parse_jobs_ch` (L2103) |
 | Universal feed/API parsers | `parse_<format>(...)` inside `scrape_jobs.py` | `parse_rss` (L1053), `parse_json_jobs` (L1097), `parse_linkedin_guest_api` (L1975), `parse_google_jobs` (L1356) |
 | Source→parser mapping | `PARSER_MAP` dict | `scrape_jobs.py` L2044 |
 | Type→router mapping | `_parse_source_content()` | `scrape_jobs.py` L2063 |

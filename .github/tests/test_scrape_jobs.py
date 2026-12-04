@@ -1151,3 +1151,47 @@ class TestParseKarriereAtPostingLink:
         assert {r["title"] for r in cto} == {"CTO - Chief Technology Officer (w/m/d) / Maschinenbau"}
         assert {r["company"] for r in cto} == {"HILL International GmbH"}
         assert {r["source_name"] for r in cto} == {"karriere_at_cto"}
+
+
+class TestParseKarriereAtHrefEdgeCases:
+    @staticmethod
+    def _parse(monkeypatch, card_html: str, seen: list | None = None) -> list[dict]:
+        monkeypatch.setattr(scrape_jobs, "_fetch_job_page_language", lambda url: None)
+        if seen is not None:
+            real = scrape_jobs._market_lang_hint
+            monkeypatch.setattr(scrape_jobs, "_market_lang_hint",
+                                lambda url, *a, **k: seen.append(url) or real(url, *a, **k))
+        return scrape_jobs.parse_karriere_at(f'<div class="m-jobsListItem">{card_html}</div>', "karriere_at_cto")
+
+    @pytest.mark.parametrize("href", [
+        "/jobs/123",
+        "  /jobs/123\n",
+        "https://www.karriere.at/jobs/123",
+        "HTTPS://WWW.KARRIERE.AT/jobs/123",
+        "http://karriere.at/jobs/123",
+        "/jobs/123?utm=x#apply",
+        "/jobs/123/x)](https://evil.example)",
+    ])
+    def test_posting_href_is_rebuilt_canonical(self, monkeypatch, href):
+        rows = self._parse(monkeypatch, f'<h2>CTO</h2><a href="{href}">x</a>')
+        assert [r["application_url"] for r in rows] == ["https://www.karriere.at/jobs/123"]
+        assert rows[0]["source_url"] == "https://www.karriere.at/jobs/123"
+
+    @pytest.mark.parametrize("href", [
+        "https://evil.example/jobs/123",
+        "https://karriere.at.evil.com/jobs/123",
+        "/jobs/123abc",
+        "/jobs/wien",
+        "",
+    ])
+    def test_non_posting_href_yields_no_row(self, monkeypatch, href):
+        assert self._parse(monkeypatch, f'<h2>CTO</h2><a href="{href}">x</a>') == []
+
+    def test_card_without_title_or_links_yields_no_row(self, monkeypatch):
+        assert self._parse(monkeypatch, '<a href="/jobs/123">x</a>') == []
+        assert self._parse(monkeypatch, "<h2>CTO</h2>") == []
+
+    def test_language_hint_gets_posting_url(self, monkeypatch):
+        seen: list[str] = []
+        self._parse(monkeypatch, '<h2>CTO</h2><a href="/jobs/wien">Wien</a><a href="/jobs/123">x</a>', seen)
+        assert seen == ["https://www.karriere.at/jobs/123"]
