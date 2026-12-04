@@ -155,8 +155,12 @@ graph LR
   - `test_timed_out_source_recorded_as_blocked_with_cause` (CT / Functional) → BAC-27
   - `test_brand_skipped_source_recorded_as_blocked` (CT / Functional) → BAC-27
   - `test_http_403_after_retries_recorded_as_blocked` (CT / Functional) → BAC-27
-  - `test_blocked_source_keeps_rows_collected_before_block` (CT / Functional) → BAC-27
+  - `test_mixed_or_single_failure_not_recorded_as_blocked` (CT / Functional) → BAC-27
+  - `test_successful_fetch_clears_stale_block_cause` (CT / Functional) → BAC-27
   - `test_blocked_sources_written_to_jobs_raw_and_run_succeeds` (SIT / Functional) → BAC-27, BAC-26
+  - `test_blocked_source_keeps_rows_collected_before_block` (SIT / Functional) → BAC-27
+  - `test_html_fallback_block_not_reported` (SIT / Functional) → BAC-27
+  - `test_no_block_writes_empty_blocked_sources` (SIT / Functional) → BAC-27
 
 ### Story 5: Digest header lists blocked sources (F4)
 
@@ -522,7 +526,11 @@ graph LR
 | 4 | `test_timed_out_source_recorded_as_blocked_with_cause` | BAC-27 | CT / Functional | Host, `timeout`, N recorded | Silent zero rows |
 | 4 | `test_brand_skipped_source_recorded_as_blocked` | BAC-27 | CT / Functional | `stepstone_at_hoe`/`stepstone_de_hoe` marked blocked | Operator thinks the source is broken |
 | 4 | `test_http_403_after_retries_recorded_as_blocked` | BAC-27 | CT / Functional | Cause `HTTP 403` recorded | 403 blocks hidden as generic failures |
-| 4 | `test_blocked_source_keeps_rows_collected_before_block` | BAC-27 | CT / Functional | N rows kept | Data lost on a partial block |
+| 4 | `test_mixed_or_single_failure_not_recorded_as_blocked` | BAC-27 | CT / Functional | Mixed, single-attempt or 404 failures give no cause | Ordinary failures reported as blocks |
+| 4 | `test_successful_fetch_clears_stale_block_cause` | BAC-27 | CT / Functional | A later 200 clears the cause | A recovered source still shown as blocked |
+| 4 | `test_blocked_source_keeps_rows_collected_before_block` | BAC-27 | SIT / Functional | N rows kept, N recorded | Data lost on a partial block |
+| 4 | `test_html_fallback_block_not_reported` | BAC-27 | SIT / Functional | Unparsed html fallback block not reported | False "blocked" alarm for jobs_ch |
+| 4 | `test_no_block_writes_empty_blocked_sources` | BAC-27 | SIT / Functional | Key present and `{}` | Story 5 reader breaks on a missing key |
 | 4 | `test_blocked_sources_written_to_jobs_raw_and_run_succeeds` | BAC-27, BAC-26 | SIT / Functional | `blocked_sources` in raw JSON; exit 0; `stats` ints unchanged | Run fails or consumers break |
 | 5 | `test_digest_header_lists_blocked_sources` | BAC-27 | CT / Functional | Header line per blocked source with N | Reader unaware of missing boards |
 | 5 | `test_digest_header_omits_blocked_line_when_none` | BAC-27 | CT / Functional | No noise when nothing is blocked | Misleading header |
