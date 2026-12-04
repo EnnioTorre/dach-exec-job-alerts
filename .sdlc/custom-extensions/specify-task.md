@@ -128,3 +128,16 @@ Applies to `specify-task`. Takes precedence over the skill's defaults. Also see
   *Why: on PR #241 the posting-link regex matched only the start of the href and kept the rest, so
   `/jobs/1/x)](https://evil.example)` could reach the unescaped digest, and `re.I` vs a case-sensitive
   `startswith("http")` doubled the prefix for `HTTPS://`. Security and test reviewers caught both.*
+
+## Rules added 2026-12-04 (Story 4 / PR #244)
+
+## Publish the minimum; give every "records nothing" rule a near-miss test
+
+- **When a spec writes a value that a later story publishes (digest, issue, log shared outside the run), reduce it
+  to the minimum needed, even when its source is trusted config (e.g. `urlparse(url).hostname`, not `netloc`).**
+  *Why: the Story 4 spec used `netloc`, which keeps `user:pass@` and the port; Story 5 puts the host in a public
+  issue. The security reviewer flagged it on PR #244.*
+- **Every condition in a "records X / records nothing" list gets a near-miss test row: the value next to the one
+  that triggers it (503 next to 403, a second block after the first, recovery through a fallback, strict mode).**
+  *Why: on PR #244 counting 503 as 403, overwriting the first block record, and skipping strict mode for blocked
+  sources all left the tests green until the test reviewer flagged them.*

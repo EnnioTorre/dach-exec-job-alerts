@@ -1,7 +1,17 @@
 ---
 id: spec-blocked-source-record
-status: in-progress
+status: complete
 created: 2026-12-04
+deviations:
+  - description: "Retry-parse block reported only for re-parsed types (not html); tried-URL lookup; tests folded into test_scrape_jobs.py"
+    reason: "Spec review on #243: an html fallback is fetched but never parsed, so jobs_ch would raise a daily false alarm"
+    spec-update-needed: false
+  - description: "Extra SIT test for a skipped fallback with a stale cause; _log_block helper; main() creates dirname(RAW_OUT_PATH)"
+    reason: "Build on #244: a mutation check showed the tried-URL rule had no test"
+    spec-update-needed: false
+  - description: "host from urlparse().hostname instead of netloc; tests for 403/503 mix, primary with fallbacks, two blocking fallbacks, strict mode; env pinned"
+    reason: "Review on #244: netloc keeps userinfo and port, which Story 5 would publish; several spec boundaries were untested"
+    spec-update-needed: false
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 4"
 ---
