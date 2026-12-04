@@ -458,6 +458,8 @@ def _linkedin_429_blocked() -> bool:
 # Host brands (e.g. "stepstone" for .at and .de) where a multi-attempt fetch timed out on
 # every attempt: the host blocks this runner IP, so later fetches are skipped for the run.
 _TIMED_OUT_HOSTS: set[str] = set()
+# URL -> why the last fetch of it gave up because the host blocks this runner ("timeout" or "HTTP 403").
+_FETCH_BLOCK_CAUSE: dict[str, str] = {}
 
 
 def fetch(url: str, retries: int = 3, accept_language: str | None = None) -> str | None:
@@ -475,10 +477,13 @@ def fetch(url: str, retries: int = 3, accept_language: str | None = None) -> str
     global _linkedin_429_streak, _linkedin_429_retries
     fam = _domain_family(url)
     brand = fam.split(".")[0]
+    _FETCH_BLOCK_CAUSE.pop(url, None)
     if brand in _TIMED_OUT_HOSTS:
         print(f"  Skipping {url}: {brand} timed out on every attempt earlier this run")
+        _FETCH_BLOCK_CAUSE[url] = "timeout"
         return None
     timeouts = 0
+    http_403 = 0
     limiter = _get_rate_limiter(fam)
 
     # APPLY RATE LIMIT: wait if necessary, then consume 1 token
@@ -530,6 +535,7 @@ def fetch(url: str, retries: int = 3, accept_language: str | None = None) -> str
                 print(f"  ⚠️  Unexpected 429 despite rate limiting. Possible per-IP limit on {fam}.")
                 return None
             elif r.status_code in (403, 503):
+                http_403 += r.status_code == 403
                 # Temporary issues — retry with backoff
                 if attempt < retries - 1:
                     backoff_delay = _exponential_backoff_delay(attempt, base=1.0, max_delay=20.0)
@@ -538,6 +544,8 @@ def fetch(url: str, retries: int = 3, accept_language: str | None = None) -> str
                     headers["User-Agent"] = random.choice(_USER_AGENTS)
                     session.headers.update(headers)
                     continue
+                if retries >= 2 and http_403 == retries:
+                    _FETCH_BLOCK_CAUSE[url] = "HTTP 403"
                 return None
             else:
                 # Other error codes: don't retry
@@ -563,6 +571,7 @@ def fetch(url: str, retries: int = 3, accept_language: str | None = None) -> str
             time.sleep(3)
     if retries >= 2 and timeouts == retries:
         _TIMED_OUT_HOSTS.add(brand)
+        _FETCH_BLOCK_CAUSE[url] = "timeout"
         print(f"  {brand}: all {retries} attempts timed out; skipping its remaining fetches this run")
     return None
 
@@ -2412,10 +2421,24 @@ def _drop_expired_linkedin(jobs: list[dict]) -> list[dict]:
     return kept
 
 
+RAW_OUT_PATH = "/tmp/jobs/jobs_raw.json"
+
+
+def _block_record(url: str, cause: str, collected: int) -> dict:
+    host = (urlparse(url).hostname or "").removeprefix("www.")  # no userinfo or port
+    return {"host": host, "cause": cause, "collected_before_block": collected}
+
+
+def _log_block(name: str, record: dict) -> None:
+    print(f"  BLOCKED {name}: {record['host']}, {record['cause']}, "
+          f"{record['collected_before_block']} jobs collected before the block")
+
+
 def main() -> None:
-    os.makedirs("/tmp/jobs", exist_ok=True)
+    os.makedirs(os.path.dirname(RAW_OUT_PATH), exist_ok=True)
     all_jobs: list[dict] = []
     stats: dict[str, int] = {}
+    blocked_sources: dict[str, dict] = {}
     failed_fetch_sources: list[str] = []
     fail_on_fetch_error = os.getenv("SCRAPER_FAIL_ON_FETCH_ERROR", "true").lower() in {"1", "true", "yes"}
     min_per_source = int(os.getenv("SCRAPER_MIN_PER_SOURCE", "2"))
@@ -2472,6 +2495,7 @@ def main() -> None:
         # NOTE: Bing RSS mode (format=rss) is intentionally NOT used here.
         # Testing showed Bing RSS completely ignores the search query and returns
         # unrelated results (e.g. French hardware store pages). Always use HTML mode.
+        tried = [url]
         if not content:
             content = fetch(url)
         if not content and name in SOURCE_URL_FALLBACKS:
@@ -2481,12 +2505,18 @@ def main() -> None:
                     print(f"  Skipping Google fallback URL for {name}")
                     continue
                 print(f"  Retry via alternate URL for {name}")
+                tried.append(alt)
                 content = fetch(alt, retries=2)
                 if content:
                     url = alt
                     break
         if not content:
-            print(f"  SKIP {name}: fetch failed")
+            blocked = next((u for u in tried if u in _FETCH_BLOCK_CAUSE), None)
+            if blocked:
+                blocked_sources[name] = _block_record(blocked, _FETCH_BLOCK_CAUSE[blocked], 0)
+                _log_block(name, blocked_sources[name])
+            else:
+                print(f"  SKIP {name}: fetch failed")
             stats[name] = 0
             failed_fetch_sources.append(name)
             continue
@@ -2524,12 +2554,17 @@ def main() -> None:
                     continue
                 print(f"  Retry parsing via alternate URL for {name}")
                 alt_content = fetch(alt, retries=2)
+                reparsed = src_type in {"google_proxy", "search_proxy", "rss", "json_api", "linkedin_api"}
                 if not alt_content:
+                    # html fallbacks are never parsed, so a block there costs no row: not reported.
+                    if reparsed and alt in _FETCH_BLOCK_CAUSE and name not in blocked_sources:
+                        blocked_sources[name] = _block_record(alt, _FETCH_BLOCK_CAUSE[alt], len(jobs))
+                        _log_block(name, blocked_sources[name])
                     continue
 
                 # Retry parsing only re-parses feed/proxy types; html sources
                 # are intentionally not re-parsed here (kept as before).
-                if src_type in {"google_proxy", "search_proxy", "rss", "json_api", "linkedin_api"}:
+                if reparsed:
                     alt_jobs = _parse_source_content(alt_content, name, src_type)
                 else:
                     alt_jobs = []
@@ -2615,11 +2650,12 @@ def main() -> None:
     output = {
         "date": str(date.today()),
         "stats": stats,
+        "blocked_sources": blocked_sources,
         "family_stats": family_stats,
         "deduped_source_stats": deduped_source_stats,
         "jobs": jobs_out,
     }
-    out_path = "/tmp/jobs/jobs_raw.json"
+    out_path = RAW_OUT_PATH
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)
     print(f"Wrote {out_path}")

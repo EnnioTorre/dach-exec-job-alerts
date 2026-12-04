@@ -5,7 +5,7 @@
 | What | Pattern | Examples |
 |---|---|---|
 | Pipeline stage scripts | one script per stage, flat in `.github/scripts/` | [scrape_jobs.py](../.github/scripts/scrape_jobs.py), [rank_jobs.py](../.github/scripts/rank_jobs.py), [create_issue.py](../.github/scripts/create_issue.py) |
-| Site-specific HTML parsers | `parse_<site>(html, source_name)` inside `scrape_jobs.py` | `parse_stepstone` (L2011), `parse_karriere_at` (L2059), `parse_jobs_ch` (L2103) |
+| Site-specific HTML parsers | `parse_<site>(html, source_name)` inside `scrape_jobs.py` | `parse_stepstone` (L2020), `parse_karriere_at` (L2068), `parse_jobs_ch` (L2112) |
 | Universal feed/API parsers | `parse_<format>(...)` inside `scrape_jobs.py` | `parse_rss` (L1053), `parse_json_jobs` (L1097), `parse_linkedin_guest_api` (L1975), `parse_google_jobs` (L1356) |
 | Source→parser mapping | `PARSER_MAP` dict | `scrape_jobs.py` L2044 |
 | Type→router mapping | `_parse_source_content()` | `scrape_jobs.py` L2063 |
@@ -62,7 +62,7 @@ def parse_stepstone(html, source_name):
     return jobs
 ```
 
-- Network layer: `fetch()` (L467) applies pre-emptive rate limiting and returns `None` on error
+- Network layer: `fetch()` (L465) applies pre-emptive rate limiting and returns `None` on error
   (including after a 429) instead of raising.
 - AI layer: scheduled stages use `complete_json()` from `copilot_client.py`, which retries unreadable
   and transient failures and raises classified errors.

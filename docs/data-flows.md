@@ -23,7 +23,7 @@ sequenceDiagram
             S->>P: _fetch_google_proxy_via_provider() [L743]
             P-->>S: SearXNG → CSE → SerpAPI → Zenserp results
         else html / json_api / linkedin_api
-            S->>S: fetch(url) [L467]
+            S->>S: fetch(url) [L465]
         end
         S->>Parser: _parse_source_content() route [L2063]
         Parser->>Parser: detect_job_language() [L1572]
@@ -31,7 +31,7 @@ sequenceDiagram
     end
     S->>S: backfill from Arbeitnow if source < min_per_source
     S->>S: dedup within source family, cap 200 rows
-    S->>F: write jobs_raw.json {date, stats, family_stats, jobs}
+    S->>F: write jobs_raw.json {date, stats, blocked_sources, family_stats, jobs}
 ```
 
 ## Read path — rank to published digest
