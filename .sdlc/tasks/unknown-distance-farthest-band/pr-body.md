@@ -17,13 +17,13 @@
 
 ## Verification
 
-**Evidence pack:** `.sdlc/tasks/unknown-distance-farthest-band/evidence.md` (revision `445a0cd`)
+**Evidence pack:** `.sdlc/tasks/unknown-distance-farthest-band/evidence.md` (revision `3110df0`)
 
 | Check | Result |
 |---|---|
 | Lint | pass (ruff) |
 | Build | n/a (no build step) |
-| Tests | 502 passed, 0 failed |
+| Tests | 503 passed, 0 failed |
 | Coverage | no threshold enforced |
 | Dependency CVE scan | **not wired** |
 | Secret scan | **not run locally** (gitleaks runs in CI `quality.yml`) |
@@ -34,6 +34,10 @@
 - Coverage: no threshold is enforced.
 - Dependency CVE and SAST: not wired.
 - Live digest ordering: manual UAT on the next scheduled run.
+
+## Deviations from the spec
+
+- Added `test_unresolved_origin_scores_farthest_band` and a direct Hamburg tier check, following review on #235. These are extra tests; behaviour is unchanged.
 
 ## Review notes
 

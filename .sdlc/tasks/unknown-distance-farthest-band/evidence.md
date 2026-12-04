@@ -3,7 +3,7 @@ id: evidence-unknown-distance-farthest-band
 spec: ./spec.md
 status: pass
 created: 2026-12-04
-revision: 445a0cd
+revision: 3110df0
 ---
 
 # Evidence Pack: Unknown distance scores as the farthest band (F1)
@@ -18,14 +18,15 @@ revision: 445a0cd
 |-------|------|--------|--------|
 | Lint | ruff 0.17.4 (`ruff check`, same as `quality.yml`) | pass | 0 violations in `scoring.py`, `test_scoring.py` |
 | Build | n/a (Python scripts, no build step) | n/a | |
-| Tests | pytest (full suite, same as `tests.yml`) | pass | 502 passed, 0 failed, 0 skipped. That is 500 before plus 2 new tests. |
+| Tests | pytest (full suite, same as `tests.yml`) | pass | 503 passed, 0 failed, 0 skipped. That is 500 before, plus the 2 tests from the spec and 1 added in review. |
 | Mutation check | pytest with `return 2.4` temporarily restored | pass | 8 farthest-band tests failed against the old value, so the tests catch a regression. The change was then reverted. |
+| Mutation check (review follow-up) | pytest, bytecode cache off | pass | Hamburg band 2.2 → 2.0 fails `test_unknown_location_never_outranks_hamburg`. Restoring 2.4 fails `test_unresolved_origin_scores_farthest_band`. Both changes reverted. |
 
 ## Not verified
 
 | Lane | Why | Where it would be caught instead |
 |------|-----|--------------------------------|
-| Secret scan | `gitleaks` is not installed locally | CI `quality.yml` (gitleaks-action) on the PR |
+| Secret scan | `gitleaks` is not installed locally | CI `quality.yml` (gitleaks-action) on the PR; it passed on #235 |
 | Coverage | The project enforces no threshold | Nowhere |
 | Dependency CVE | No scan is wired up, and this change adds no dependencies | Nowhere |
 | SAST | Not enabled on this repo | Nowhere |
