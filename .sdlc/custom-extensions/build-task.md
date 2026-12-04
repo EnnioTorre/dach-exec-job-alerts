@@ -132,3 +132,13 @@ Applies to `build-task` (and any fix/commit flow). Takes precedence over the ski
   truth that bypasses the new validation.
   *Why: moving search keywords to `position_filter.json` left several LinkedIn sources with literal
   `keywords` that skipped the new focus cross-check; they had to be converted to set refs on PR #155.*
+
+## Rules added 2026-12-04 (Story 1 / PR #235)
+
+## No bytecode cache during falsifiability checks
+
+- **When running a falsifiability check (edit code, run tests, restore), run pytest with
+  `PYTHONDONTWRITEBYTECODE=1` or delete `.github/scripts/__pycache__` afterwards.** An edit-and-restore within
+  the same second keeps the source mtime, so Python reuses the stale `.pyc` on later runs.
+  *Why: the build-task regression check on PR #235 left `scoring.cpython-312.pyc` holding the old `return 2.4`;
+  the review-fix tests then failed against the correct source until the cache was deleted.*

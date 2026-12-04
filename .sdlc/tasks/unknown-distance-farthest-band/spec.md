@@ -1,7 +1,11 @@
 ---
 id: spec-unknown-distance-farthest-band
-status: in-progress
+status: complete
 created: 2026-12-04
+deviations:
+  - description: "Added test_unresolved_origin_scores_farthest_band and a direct 700-900 km tier assertion in test_unknown_location_never_outranks_hamburg"
+    reason: "Review on #235: the composite 4.0 did not pin the 2.2 tier, and the unresolved-origin path the spec documents was untested"
+    spec-update-needed: false
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 1"
 ---
