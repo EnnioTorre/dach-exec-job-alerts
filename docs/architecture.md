@@ -56,7 +56,7 @@ Communication direction is strictly downstream through files. The only "upstream
 | `scrape_jobs.py` | `sources.json` | reads + validates at load | `_load_source_config()` line 159 |
 | `scrape_jobs.py` | search providers | HTTP via fallback chain | `_fetch_google_proxy_via_provider()` line 743 |
 | `scrape_jobs.py` | `jobs_raw.json` | writes (all deduped rows — order-based cap removed) | `main()` |
-| `pool_jobs.py` | `jobs_raw.json` → `jobs_pool.json` | reads, scores every row, writes the merit-based pool (per-family-min + merit) | `main()` (ADR-0003) |
+| `pool_jobs.py` | `jobs_raw.json` → `jobs_pool.json` | reads, keeps role-relevant rows, scores them, writes the merit-based pool (per-family-min + merit) | `main()` (ADR-0003) |
 | `ai_pre_rank_enrich.py` | `jobs_pool.json` → `jobs_raw_ai.json` | reads the pool (falls back to `jobs_raw.json`) / writes; uses `copilot_client.py` | module header |
 | `rank_jobs.py` | `jobs_raw_ai.json` ?? `jobs_pool.json` ?? `jobs_raw.json` | reads (AI-enriched pool preferred, then the pool, then raw) | `main()` / `_input_path()` |
 | `rank_jobs.py` | `jobs_ranked.json` | writes | `main()` line 720 |

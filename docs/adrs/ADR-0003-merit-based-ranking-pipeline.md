@@ -1,6 +1,6 @@
 # ADR-0003: Merit-based multi-stage ranking pipeline (score → pool → rank)
 
-**Status:** Accepted
+**Status:** Accepted (amended 2026-12-04: role gate before the pool)
 **Date:** 2026-11-11
 **PR:** Story 4 `score-and-pool-stage`
 **Relates to:** [ADR-0001](ADR-0001-nominatim-geocoding.md) (geocoding), [ADR-0002](ADR-0002-no-synthetic-fallback-external-resources.md) (fail-loud)
@@ -52,6 +52,23 @@ geocodes more rows than the old capped set (bounded by `POOL_GEOCODE_MAX` + the 
 cache, which the pool warms for the rank). Lifting the cap can shift the final shortlist size, so the
 validation-loop thresholds (`TEST_MIN_RANKED`, …) may need re-tuning against a real run. The
 per-family minimum sizes (`POOL_FAMILY_MIN`, `POOL_TARGET_SIZE`) are tuning parameters.
+
+## Amendment 2026-12-04 — role gate before the pool (F2)
+
+**Spec:** `.sdlc/tasks/role-gate-before-pool/spec.md` · **PRD:** `.sdlc/prds/job-ad-location-accuracy/prd.md` (BAC-23)
+
+The pool input is now the **role-gated** rows, not every scraped row. `pool_jobs.main()` keeps only rows that
+pass `rank_jobs.is_relevant` **or** `rank_jobs.is_relevant_relaxed`, then scores and pools them as above.
+
+- **Why:** scoring every row let rows that rank later drops take pool seats. On run 47029610844, 129 of 518
+  rows passed the gate, but the 200-row pool held only 90 of them; "CTO bei WeGait — Wiener Neustadt" and
+  "Leiter Fachbereich Software Engineering" were cut before rank.
+- **Role only:** the source-domain, out-of-geo and language filters stay in rank.
+- **No valid row lost:** AI pre-rank never changes the fields the gate reads, and its verdicts can only
+  reject, so a row failing the gate at pool time would fail it in rank too.
+- **Unchanged:** `POOL_TARGET_SIZE`, `POOL_FAMILY_MIN`, `POOL_GEOCODE_MAX`, the merit fill and fail-loud. The
+  pool is smaller when fewer than the target pass the gate; removed rows are never scored (less geocoding).
+  The envelope gains `pool_gate` (`input` / `kept` / `removed`).
 
 ## References
 

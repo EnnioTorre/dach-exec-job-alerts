@@ -106,11 +106,12 @@ between scrape and rank ([ADR-0003](adrs/ADR-0003-merit-based-ranking-pipeline.m
 
 | Symbol | File | Responsibility | Key signature |
 |---|---|---|---|
-| `main` | pool_jobs.py | Load → score all → build pool → write envelope (`GeocodeUnavailable` propagates; cache saved in `finally`) | `() -> None` |
-| `score_all` | pool_jobs.py | Score every scraped row with the shared scorer; tag each with its `pool_family` | `(jobs) -> list[job]` |
+| `main` | pool_jobs.py | Load → role gate → score → build pool → write envelope (`GeocodeUnavailable` propagates; cache saved in `finally`) | `() -> None` |
+| `_role_gate` | pool_jobs.py | Keep rows passing `rank_jobs.is_relevant` **or** `is_relevant_relaxed` (order kept); log the removed count (F2) | `(jobs) -> list[job]` |
+| `score_all` | pool_jobs.py | Score every role-gated row with the shared scorer; tag each with its `pool_family` | `(jobs) -> list[job]` |
 | `build_pool` | pool_jobs.py | Per-family **minimum** from each family's own top-scored rows, remainder by **global score** | `(jobs, target, fam_min) -> (pool, phase_by_index)` |
 | `_pool_family` | pool_jobs.py | Coarse family: `google` (search-proxy prefix) / `linkedin` (host) / `board` | `(job) -> str` |
-| `_build_envelope` / `_pool_stats` | pool_jobs.py | Pool + `pool_contribution` (by_source/by_family) + per-family scored/min/merit counts | `(raw, jobs) -> dict` |
+| `_build_envelope` / `_pool_stats` | pool_jobs.py | Pool + `pool_contribution` (by_source/by_family) + per-family scored/min/merit counts + `pool_gate` (input/kept/removed) | `(raw, jobs, gate) -> dict` |
 | `POOL_TARGET_SIZE` / `POOL_FAMILY_MIN` / `POOL_GEOCODE_MAX` | env | Pool bound / per-family floor / score-all geocoding budget (falls back to `RANK_GEOCODE_MAX`) | env knobs |
 
 ## Capability: Validation loop

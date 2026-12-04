@@ -1,6 +1,6 @@
 ---
 id: spec-role-gate-before-pool
-status: specified
+status: in-progress
 created: 2026-12-04
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 2"
@@ -122,7 +122,7 @@ Docs do not count toward the file limit.
 
 | Test Name | ITPF Test Type | What it verifies | Risk mitigated | BAC |
 |-----------|----------------|------------------|----------------|-----|
-| `test_pool_contains_only_role_relevant_rows` | Functional | `main()` on 3 relevant + 3 irrelevant rows (e.g. "Sales Manager", "Office Assistant", "Head of Engineering and Maintenance") outputs exactly the 3 relevant ones. Every pool row passes the strict or relaxed gate. `pool_gate == {"input": 6, "kept": 3, "removed": 3}` and the log line shows `removed 3`. An all-irrelevant input gives an empty pool, not a crash. | Irrelevant rows crowd out leadership roles | BAC-23 |
+| `test_pool_contains_only_role_relevant_rows` | Functional | `main()` on 3 relevant + 3 irrelevant rows (e.g. "Sales Manager", "Office Assistant", "Head of Sales") outputs exactly the 3 relevant ones. Every pool row passes the strict or relaxed gate. `pool_gate == {"input": 6, "kept": 3, "removed": 3}` and the log line shows `removed 3`. An all-irrelevant input gives an empty pool, not a crash. | Irrelevant rows crowd out leadership roles | BAC-23 |
 | `test_pool_keeps_relaxed_gate_rows_for_shortfall` | Functional | One row with `is_relevant == False` and `is_relevant_relaxed == True` (the run's "Technische Leitung (CTO) (m/w/d)" shape) is in the pool. **Pin both sub-values** in the test before asserting membership, so a fixture that stops being relaxed-only fails loudly. | Rank's shortfall fill starves | BAC-23 |
 | `test_pool_size_and_family_min_unchanged_after_gate` | Non-Functional | With defaults: `pool_target_size == 200`, `pool_family_min == 20`. With 250 relevant rows: pool length is 200 (the bound still applies). With 30 relevant + 50 irrelevant: pool length is 30 (smaller, never padded with gated-out rows). | Pool contract breaks AI cost or the loop minimums | BAC-23 |
 

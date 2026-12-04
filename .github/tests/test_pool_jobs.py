@@ -3,14 +3,20 @@ Component tests for the score-and-pool stage (`pool_jobs.py`).
 
 Covers the five plan-named Story-4 tests: every row scored (no cap), per-family
 minimum from each family's own top rows, merit fill of the remainder, empty-family
-redistribution, and the score-all geocoding budget. Geocoding is kept hermetic by
+redistribution, and the score-all geocoding budget. Story 2 (F2) adds the role
+gate before the pool: only role-relevant rows (strict or relaxed) are pooled,
+the pool bound is unchanged, and the run 47029610844 fixture keeps the named
+near-Vienna roles that the ungated pool cut. Geocoding is kept hermetic by
 the autouse fixture (no live Nominatim), mirroring `test_scoring.py`.
 """
 
+import copy
 import json
+from pathlib import Path
 
 import pool_jobs
 import pytest
+import rank_jobs
 import scoring
 
 _VIENNA_COORDS = (48.2082, 16.3738)
@@ -220,3 +226,111 @@ class TestMain:
         with pytest.raises(scoring.GeocodeUnavailable):
             pool_jobs.main()
         assert saved == [True]  # cache persisted in the finally despite the raise
+
+
+# ---------------------------------------------------------------------------
+# Story 2 (F2): role gate before the pool
+# ---------------------------------------------------------------------------
+
+_GATE_FIXTURE = Path(__file__).parent / "fixtures" / "pool_gate_run_47029610844.json"
+_NAMED = ("CTO bei WeGait", "Leiter Fachbereich Software Engineering")
+
+
+def _passes_gate(job):
+    return rank_jobs.is_relevant(job) or rank_jobs.is_relevant_relaxed(job)
+
+
+def _irrelevant_row(family, i, title):
+    row = _scrape_row(family, i)
+    row["title"] = title
+    return row
+
+
+def _run_main(tmp_path, monkeypatch, jobs):
+    in_path = tmp_path / "jobs_raw.json"
+    out_path = tmp_path / "jobs_pool.json"
+    in_path.write_text(json.dumps({"date": "2026-12-04", "jobs": jobs}), encoding="utf-8")
+    monkeypatch.setattr(pool_jobs, "_INPUT_PATH", str(in_path))
+    monkeypatch.setattr(pool_jobs, "_OUTPUT_PATH", str(out_path))
+    pool_jobs.main()
+    return json.loads(out_path.read_text(encoding="utf-8"))
+
+
+def _fixture_rows():
+    return json.loads(_GATE_FIXTURE.read_text(encoding="utf-8"))
+
+
+class TestRoleGate:
+    def test_pool_contains_only_role_relevant_rows(self, tmp_path, monkeypatch, capsys):
+        relevant = [_scrape_row(f, i) for i, f in enumerate(("board", "linkedin", "google"))]
+        irrelevant = [
+            _irrelevant_row("board", 10, "Sales Manager"),
+            _irrelevant_row("linkedin", 11, "Office Assistant"),
+            _irrelevant_row("google", 12, "Head of Sales"),
+        ]
+        assert all(_passes_gate(j) for j in relevant)
+        assert not any(_passes_gate(j) for j in irrelevant)
+
+        env = _run_main(tmp_path, monkeypatch, irrelevant + relevant)
+
+        assert sorted(j["source_name"] for j in env["jobs"]) == sorted(j["source_name"] for j in relevant)
+        assert all(_passes_gate(j) for j in env["jobs"])
+        assert env["pool_gate"] == {"input": 6, "kept": 3, "removed": 3}
+        assert "Role gate: kept 3 of 6 rows (removed 3)" in capsys.readouterr().out
+
+        env = _run_main(tmp_path, monkeypatch, irrelevant)
+        assert env["jobs"] == []
+        assert env["pool_gate"] == {"input": 3, "kept": 0, "removed": 3}
+
+    def test_pool_keeps_relaxed_gate_rows_for_shortfall(self, tmp_path, monkeypatch):
+        relaxed_only = next(j for j in _fixture_rows() if j["title"] == "Technische Leitung (CTO) (m/w/d)")
+        assert rank_jobs.is_relevant(relaxed_only) is False
+        assert rank_jobs.is_relevant_relaxed(relaxed_only) is True
+
+        env = _run_main(tmp_path, monkeypatch, [relaxed_only, _irrelevant_row("board", 1, "Sales Manager")])
+
+        assert [j["title"] for j in env["jobs"]] == ["Technische Leitung (CTO) (m/w/d)"]
+
+    def test_pool_size_and_family_min_unchanged_after_gate(self, tmp_path, monkeypatch):
+        families = ("board", "linkedin", "google")
+        many = [_scrape_row(families[i % 3], i) for i in range(250)]
+        env = _run_main(tmp_path, monkeypatch, many)
+        assert env["pool_target_size"] == 200 and env["pool_family_min"] == 20
+        assert len(env["jobs"]) == 200
+
+        few = [_scrape_row(families[i % 3], i) for i in range(30)]
+        noise = [_irrelevant_row(families[i % 3], 100 + i, "Sales Manager") for i in range(50)]
+        env = _run_main(tmp_path, monkeypatch, noise + few)
+        assert env["pool_target_size"] == 200 and env["pool_family_min"] == 20
+        assert len(env["jobs"]) == 30
+        assert env["pool_gate"] == {"input": 80, "kept": 30, "removed": 50}
+
+
+class TestRoleGateRunFixture:
+    def test_pool_from_run_47029610844_fixture_keeps_wegait_and_leiter_fachbereich(self, tmp_path, monkeypatch):
+        rows = _fixture_rows()
+        assert len(rows) == 20
+        monkeypatch.setenv("POOL_TARGET_SIZE", "10")
+        monkeypatch.setenv("POOL_FAMILY_MIN", "2")
+
+        def named_in(pool):
+            return sorted(n for n in _NAMED if any(j["title"].startswith(n) for j in pool))
+
+        # Control: without the gate, higher-scored irrelevant rows push both named rows out.
+        ungated = pool_jobs.score_all(copy.deepcopy(rows))
+        scores = {n: next(j["score"] for j in ungated if j["title"].startswith(n)) for n in _NAMED}
+        assert scores == {"CTO bei WeGait": 3.2, "Leiter Fachbereich Software Engineering": 3.3}
+        control, _ = pool_jobs.build_pool(ungated, 10, 2)
+        assert named_in(control) == []
+
+        env = _run_main(tmp_path, monkeypatch, copy.deepcopy(rows))
+        assert named_in(env["jobs"]) == sorted(_NAMED)
+        assert len(env["jobs"]) == 5
+        assert all(_passes_gate(j) for j in env["jobs"])
+        assert env["pool_gate"] == {"input": 20, "kept": 5, "removed": 15}
+
+        monkeypatch.delenv("POOL_TARGET_SIZE")
+        monkeypatch.delenv("POOL_FAMILY_MIN")
+        env = _run_main(tmp_path, monkeypatch, copy.deepcopy(rows))
+        assert len(env["jobs"]) == 5
+        assert env["pool_target_size"] == 200 and env["pool_family_min"] == 20

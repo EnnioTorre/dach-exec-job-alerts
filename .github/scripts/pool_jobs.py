@@ -1,6 +1,7 @@
 """
-Score-and-pool stage: score every scraped row with the shared deterministic
-scorer, then build a bounded candidate pool that guarantees each
+Score-and-pool stage: keep only the scraped rows that pass the role gate
+(``rank_jobs.is_relevant`` or ``is_relevant_relaxed``), score them with the
+shared deterministic scorer, then build a bounded candidate pool that guarantees each
 under-represented family (linkedin / google) a minimum share drawn from its own
 top-scored rows, filling the remainder strictly by global score.
 
@@ -11,6 +12,10 @@ The pool replaces the old order-based ``all_jobs[:200]`` cut (which dropped
 LinkedIn/Google rows by source order before they were ever scored) with a
 merit-based selection that never alters a row's score. See ADR-0003.
 
+The role gate runs first so rows rank would drop anyway cannot take pool seats
+from relevant leadership roles (F2). AI pre-rank never changes the fields the
+gate reads and its verdicts can only reject, so the gate loses no valid row.
+
 Fail-loud (ADR-0002): a Nominatim outage during scoring raises
 ``GeocodeUnavailable``; the run fails rather than shipping a poisoned pool. The
 geocode cache is persisted first (``finally``) so a retry reuses resolved coords.
@@ -20,6 +25,7 @@ import json
 import os
 from collections import Counter, defaultdict
 
+from rank_jobs import is_relevant, is_relevant_relaxed
 from scoring import (
     GeocodeUnavailable,
     _load_geocode_cache,
@@ -72,8 +78,16 @@ def _score(row: dict) -> float:
     return float(s) if isinstance(s, (int, float)) else 0.0
 
 
+def _role_gate(jobs: list[dict]) -> list[dict]:
+    """Keep rows that pass the strict or relaxed role gate, in order, and log
+    how many were removed."""
+    kept = [j for j in jobs if is_relevant(j) or is_relevant_relaxed(j)]
+    print(f"Role gate: kept {len(kept)} of {len(jobs)} rows (removed {len(jobs) - len(kept)})")
+    return kept
+
+
 def score_all(jobs: list[dict]) -> list[dict]:
-    """Score every row in place (adds ``score`` + ``pool_family``). No row is
+    """Score every (role-gated) row in place (adds ``score`` + ``pool_family``). No row is
     dropped by arrival order. Propagates ``GeocodeUnavailable`` (fail-loud)."""
     for job in jobs:
         job["score"] = score_job(job)
@@ -138,7 +152,7 @@ def _pool_stats(jobs: list[dict], phase_by_index: dict[int, str]) -> dict[str, d
     }
 
 
-def _build_envelope(raw: dict, jobs: list[dict]) -> dict:
+def _build_envelope(raw: dict, jobs: list[dict], gate: dict[str, int] | None = None) -> dict:
     target, fam_min = _target_size(), _family_min()
     pool, phase_by_index = build_pool(jobs, target, fam_min)
     return {
@@ -154,6 +168,7 @@ def _build_envelope(raw: dict, jobs: list[dict]) -> dict:
         "pool_stats": _pool_stats(jobs, phase_by_index),
         "pool_target_size": target,
         "pool_family_min": fam_min,
+        "pool_gate": gate or {"input": len(jobs), "kept": len(jobs), "removed": 0},
     }
 
 
@@ -163,10 +178,12 @@ def main() -> None:
     try:
         with open(_INPUT_PATH, encoding="utf-8") as f:
             raw = json.load(f)
-        jobs = raw.get("jobs", [])
+        raw_jobs = raw.get("jobs", [])
+        jobs = _role_gate(raw_jobs)
+        gate = {"input": len(raw_jobs), "kept": len(jobs), "removed": len(raw_jobs) - len(jobs)}
         print(f"Scoring {len(jobs)} rows for the pool")
         score_all(jobs)  # fail-loud: GeocodeUnavailable propagates past the finally
-        envelope = _build_envelope(raw, jobs)
+        envelope = _build_envelope(raw, jobs, gate)
         os.makedirs(os.path.dirname(_OUTPUT_PATH) or ".", exist_ok=True)
         with open(_OUTPUT_PATH, "w", encoding="utf-8") as f:
             json.dump(envelope, f, indent=2, ensure_ascii=False)
