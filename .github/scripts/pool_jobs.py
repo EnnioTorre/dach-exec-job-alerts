@@ -78,12 +78,42 @@ def _score(row: dict) -> float:
     return float(s) if isinstance(s, (int, float)) else 0.0
 
 
-def _role_gate(jobs: list[dict]) -> list[dict]:
-    """Keep rows that pass the strict or relaxed role gate, in order, and log
-    how many were removed."""
-    kept = [j for j in jobs if is_relevant(j) or is_relevant_relaxed(j)]
-    print(f"Role gate: kept {len(kept)} of {len(jobs)} rows (removed {len(jobs) - len(kept)})")
-    return kept
+def _gate_verdict(job: dict) -> str:
+    """``"strict"``, ``"relaxed"`` (relaxed-only), ``""`` (fails) or
+    ``"malformed"`` (a non-string field made a check raise; never aborts)."""
+    try:
+        if is_relevant(job):
+            return "strict"
+        return "relaxed" if is_relevant_relaxed(job) else ""
+    except (AttributeError, TypeError):
+        return "malformed"
+
+
+def _role_gate(jobs: list[dict]) -> tuple[list[dict], set[int], dict[str, int]]:
+    """Keep rows that pass the strict or relaxed role gate, in order. Returns
+    ``(kept, relaxed_only_ids, counts)`` and logs how many were removed."""
+    verdicts = [_gate_verdict(j) for j in jobs]
+    kept = [j for j, v in zip(jobs, verdicts, strict=True) if v in ("strict", "relaxed")]
+    relaxed_ids = {id(j) for j, v in zip(jobs, verdicts, strict=True) if v == "relaxed"}
+    malformed = verdicts.count("malformed")
+    counts = {"input": len(jobs), "kept": len(kept), "removed": len(jobs) - len(kept), "malformed": malformed}
+    print(
+        f"Role gate: kept {len(kept)} of {len(jobs)} rows (removed {counts['removed']}, "
+        f"malformed {malformed})"
+    )
+    return kept, relaxed_ids, counts
+
+
+def _cap_relaxed(jobs: list[dict], relaxed_ids: set[int], target: int) -> list[dict]:
+    """Relaxed-only rows may only fill pool seats strict rows leave free, so
+    they never displace a strict row (rank uses them as a shortfall fill only).
+    Keeps the top-scored relaxed rows and the original row order."""
+    relaxed = [j for j in jobs if id(j) in relaxed_ids]
+    slots = max(0, target - (len(jobs) - len(relaxed)))
+    if len(relaxed) <= slots:
+        return jobs
+    keep = {id(j) for j in sorted(relaxed, key=lambda j: -_score(j))[:slots]}
+    return [j for j in jobs if id(j) not in relaxed_ids or id(j) in keep]
 
 
 def score_all(jobs: list[dict]) -> list[dict]:
@@ -168,7 +198,7 @@ def _build_envelope(raw: dict, jobs: list[dict], gate: dict[str, int] | None = N
         "pool_stats": _pool_stats(jobs, phase_by_index),
         "pool_target_size": target,
         "pool_family_min": fam_min,
-        "pool_gate": gate or {"input": len(jobs), "kept": len(jobs), "removed": 0},
+        "pool_gate": gate or {"input": len(jobs), "kept": len(jobs), "removed": 0, "malformed": 0, "relaxed_dropped": 0},
     }
 
 
@@ -179,10 +209,12 @@ def main() -> None:
         with open(_INPUT_PATH, encoding="utf-8") as f:
             raw = json.load(f)
         raw_jobs = raw.get("jobs", [])
-        jobs = _role_gate(raw_jobs)
-        gate = {"input": len(raw_jobs), "kept": len(jobs), "removed": len(raw_jobs) - len(jobs)}
+        jobs, relaxed_ids, gate = _role_gate(raw_jobs)
         print(f"Scoring {len(jobs)} rows for the pool")
         score_all(jobs)  # fail-loud: GeocodeUnavailable propagates past the finally
+        capped = _cap_relaxed(jobs, relaxed_ids, _target_size())
+        gate["relaxed_dropped"] = len(jobs) - len(capped)
+        jobs = capped
         envelope = _build_envelope(raw, jobs, gate)
         os.makedirs(os.path.dirname(_OUTPUT_PATH) or ".", exist_ok=True)
         with open(_OUTPUT_PATH, "w", encoding="utf-8") as f:

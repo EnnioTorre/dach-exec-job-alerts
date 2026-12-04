@@ -189,6 +189,7 @@ class TestBuildEnvelope:
         assert env["pool_stats"]["linkedin"]["min_filled"] == 1
         assert env["pool_stats"]["board"]["merit_filled"] == 2
         assert env["pool_stats"]["board"]["min_filled"] == 0
+        assert env["pool_gate"] == {"input": 4, "kept": 4, "removed": 0, "malformed": 0, "relaxed_dropped": 0}
 
 
 class TestMain:
@@ -262,6 +263,14 @@ def _fixture_rows():
 
 class TestRoleGate:
     def test_pool_contains_only_role_relevant_rows(self, tmp_path, monkeypatch, capsys):
+        scored_titles = []
+        real_score_job = pool_jobs.score_job
+
+        def spy(job):
+            scored_titles.append(job["title"])
+            return real_score_job(job)
+
+        monkeypatch.setattr(pool_jobs, "score_job", spy)
         relevant = [_scrape_row(f, i) for i, f in enumerate(("board", "linkedin", "google"))]
         irrelevant = [
             _irrelevant_row("board", 10, "Sales Manager"),
@@ -271,16 +280,22 @@ class TestRoleGate:
         assert all(_passes_gate(j) for j in relevant)
         assert not any(_passes_gate(j) for j in irrelevant)
 
-        env = _run_main(tmp_path, monkeypatch, irrelevant + relevant)
+        rows = [irrelevant[0], relevant[0], irrelevant[1], relevant[1], irrelevant[2], relevant[2]]
+        kept, _, _ = pool_jobs._role_gate(copy.deepcopy(rows))
+        assert [j["source_name"] for j in kept] == [j["source_name"] for j in relevant]  # input order kept
+
+        env = _run_main(tmp_path, monkeypatch, rows)
 
         assert sorted(j["source_name"] for j in env["jobs"]) == sorted(j["source_name"] for j in relevant)
         assert all(_passes_gate(j) for j in env["jobs"])
-        assert env["pool_gate"] == {"input": 6, "kept": 3, "removed": 3}
-        assert "Role gate: kept 3 of 6 rows (removed 3)" in capsys.readouterr().out
+        assert sorted(scored_titles) == sorted(j["title"] for j in relevant)  # gate runs before scoring
+        assert env["pool_gate"] == {"input": 6, "kept": 3, "removed": 3, "malformed": 0, "relaxed_dropped": 0}
+        assert {f: st["scored"] for f, st in env["pool_stats"].items()} == {"board": 1, "google": 1, "linkedin": 1}
+        assert "Role gate: kept 3 of 6 rows (removed 3, malformed 0)" in capsys.readouterr().out
 
         env = _run_main(tmp_path, monkeypatch, irrelevant)
         assert env["jobs"] == []
-        assert env["pool_gate"] == {"input": 3, "kept": 0, "removed": 3}
+        assert env["pool_gate"] == {"input": 3, "kept": 0, "removed": 3, "malformed": 0, "relaxed_dropped": 0}
 
     def test_pool_keeps_relaxed_gate_rows_for_shortfall(self, tmp_path, monkeypatch):
         relaxed_only = next(j for j in _fixture_rows() if j["title"] == "Technische Leitung (CTO) (m/w/d)")
@@ -303,7 +318,34 @@ class TestRoleGate:
         env = _run_main(tmp_path, monkeypatch, noise + few)
         assert env["pool_target_size"] == 200 and env["pool_family_min"] == 20
         assert len(env["jobs"]) == 30
-        assert env["pool_gate"] == {"input": 80, "kept": 30, "removed": 50}
+        assert env["pool_gate"] == {"input": 80, "kept": 30, "removed": 50, "malformed": 0, "relaxed_dropped": 0}
+        assert sum(st["scored"] for st in env["pool_stats"].values()) == 30
+
+    def test_malformed_row_is_removed_not_raised(self, tmp_path, monkeypatch):
+        bad_url = _scrape_row("board", 1)
+        bad_url["application_url"] = 5
+        bad_title = _scrape_row("google", 2)
+        bad_title["title"] = ["CTO"]
+        env = _run_main(tmp_path, monkeypatch, [bad_url, bad_title, _scrape_row("linkedin", 3)])
+        assert [j["source_name"] for j in env["jobs"]] == ["linkedin_at_3"]
+        assert env["pool_gate"] == {"input": 3, "kept": 1, "removed": 2, "malformed": 2, "relaxed_dropped": 0}
+
+    def test_relaxed_rows_never_displace_strict_rows(self, tmp_path, monkeypatch):
+        relaxed_only = next(j for j in _fixture_rows() if j["title"] == "Technische Leitung (CTO) (m/w/d)")
+        strict = [_scrape_row("board", i) for i in range(3)]
+        for row in strict:
+            row["coords"] = None  # unknown distance: strict rows score below the relaxed row
+        monkeypatch.setenv("POOL_TARGET_SIZE", "3")
+        monkeypatch.setenv("POOL_FAMILY_MIN", "0")
+        assert pool_jobs.score_all(copy.deepcopy([relaxed_only]))[0]["score"] > pool_jobs.score_all(copy.deepcopy(strict[:1]))[0]["score"]
+
+        env = _run_main(tmp_path, monkeypatch, [relaxed_only] + strict)
+        assert sorted(j["source_name"] for j in env["jobs"]) == ["karriere_0", "karriere_1", "karriere_2"]
+        assert env["pool_gate"]["relaxed_dropped"] == 1
+
+        monkeypatch.setenv("POOL_TARGET_SIZE", "4")
+        env = _run_main(tmp_path, monkeypatch, [relaxed_only] + strict)
+        assert len(env["jobs"]) == 4 and env["pool_gate"]["relaxed_dropped"] == 0
 
 
 class TestRoleGateRunFixture:
@@ -327,7 +369,7 @@ class TestRoleGateRunFixture:
         assert named_in(env["jobs"]) == sorted(_NAMED)
         assert len(env["jobs"]) == 5
         assert all(_passes_gate(j) for j in env["jobs"])
-        assert env["pool_gate"] == {"input": 20, "kept": 5, "removed": 15}
+        assert env["pool_gate"] == {"input": 20, "kept": 5, "removed": 15, "malformed": 0, "relaxed_dropped": 0}
 
         monkeypatch.delenv("POOL_TARGET_SIZE")
         monkeypatch.delenv("POOL_FAMILY_MIN")

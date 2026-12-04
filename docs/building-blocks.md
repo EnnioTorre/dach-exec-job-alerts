@@ -106,12 +106,13 @@ between scrape and rank ([ADR-0003](adrs/ADR-0003-merit-based-ranking-pipeline.m
 
 | Symbol | File | Responsibility | Key signature |
 |---|---|---|---|
-| `main` | pool_jobs.py | Load → role gate → score → build pool → write envelope (`GeocodeUnavailable` propagates; cache saved in `finally`) | `() -> None` |
-| `_role_gate` | pool_jobs.py | Keep rows passing `rank_jobs.is_relevant` **or** `is_relevant_relaxed` (order kept); log the removed count (F2) | `(jobs) -> list[job]` |
+| `main` | pool_jobs.py | Load → role gate → score → cap relaxed rows → build pool → write envelope (`GeocodeUnavailable` propagates; cache saved in `finally`) | `() -> None` |
+| `_role_gate` | pool_jobs.py | Keep rows passing `rank_jobs.is_relevant` **or** `is_relevant_relaxed` (order kept; a row that makes a check raise is removed as malformed); log the counts (F2) | `(jobs) -> (kept, relaxed_ids, counts)` |
+| `_cap_relaxed` | pool_jobs.py | Relaxed-only rows fill only seats strict rows leave free (top-scored first), so they never displace a strict row | `(jobs, relaxed_ids, target) -> list[job]` |
 | `score_all` | pool_jobs.py | Score every role-gated row with the shared scorer; tag each with its `pool_family` | `(jobs) -> list[job]` |
 | `build_pool` | pool_jobs.py | Per-family **minimum** from each family's own top-scored rows, remainder by **global score** | `(jobs, target, fam_min) -> (pool, phase_by_index)` |
 | `_pool_family` | pool_jobs.py | Coarse family: `google` (search-proxy prefix) / `linkedin` (host) / `board` | `(job) -> str` |
-| `_build_envelope` / `_pool_stats` | pool_jobs.py | Pool + `pool_contribution` (by_source/by_family) + per-family scored/min/merit counts + `pool_gate` (input/kept/removed) | `(raw, jobs, gate) -> dict` |
+| `_build_envelope` / `_pool_stats` | pool_jobs.py | Pool + `pool_contribution` (by_source/by_family) + per-family scored/min/merit counts + `pool_gate` (input/kept/removed/malformed/relaxed_dropped) | `(raw, jobs, gate) -> dict` |
 | `POOL_TARGET_SIZE` / `POOL_FAMILY_MIN` / `POOL_GEOCODE_MAX` | env | Pool bound / per-family floor / score-all geocoding budget (falls back to `RANK_GEOCODE_MAX`) | env knobs |
 
 ## Capability: Validation loop

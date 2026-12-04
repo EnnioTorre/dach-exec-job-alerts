@@ -64,11 +64,14 @@ pass `rank_jobs.is_relevant` **or** `rank_jobs.is_relevant_relaxed`, then scores
   rows passed the gate, but the 200-row pool held only 90 of them; "CTO bei WeGait — Wiener Neustadt" and
   "Leiter Fachbereich Software Engineering" were cut before rank.
 - **Role only:** the source-domain, out-of-geo and language filters stay in rank.
+- **Strict rows first:** relaxed-only rows fill only the seats strict rows leave free (top-scored first), so
+  they never displace a strict row — rank uses them only as a shortfall fill.
+- **Malformed rows:** a row whose fields make a gate check raise is removed and counted, never aborting the stage.
 - **No valid row lost:** AI pre-rank never changes the fields the gate reads, and its verdicts can only
   reject, so a row failing the gate at pool time would fail it in rank too.
 - **Unchanged:** `POOL_TARGET_SIZE`, `POOL_FAMILY_MIN`, `POOL_GEOCODE_MAX`, the merit fill and fail-loud. The
   pool is smaller when fewer than the target pass the gate; removed rows are never scored (less geocoding).
-  The envelope gains `pool_gate` (`input` / `kept` / `removed`).
+  The envelope gains `pool_gate` (`input` / `kept` / `removed` / `malformed` / `relaxed_dropped`).
 
 ## References
 
