@@ -1,6 +1,6 @@
 ---
 id: spec-unknown-distance-farthest-band
-status: specified
+status: in-progress
 created: 2026-12-04
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 1"

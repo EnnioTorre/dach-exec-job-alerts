@@ -64,21 +64,26 @@ class TestViennaDistanceScore:
         scoring._GEOCODE_CACHE[location.strip().lower()] = coords
         assert scoring.vienna_distance_score(location) == expected
 
-    def test_empty_location_returns_neutral_default(self):
-        assert scoring.vienna_distance_score("") == 2.4
+    def test_empty_location_returns_farthest_band(self):
+        assert scoring.vienna_distance_score("") == 1.8
 
-    def test_placeholder_location_returns_neutral_default(self):
-        assert scoring.vienna_distance_score("—, —, —") == 2.4
+    def test_placeholder_location_returns_farthest_band(self):
+        assert scoring.vienna_distance_score("—, —, —") == 1.8
 
-    def test_unresolvable_location_returns_neutral_default(self):
-        # No cached geolocation + geocoding disabled → neutral.
-        assert scoring.vienna_distance_score("Atlantis") == 2.4
+    def test_unresolvable_location_returns_farthest_band(self):
+        # No cached geolocation + geocoding disabled → unknown → farthest band.
+        assert scoring.vienna_distance_score("Atlantis") == 1.8
 
-    def test_no_static_table_city_without_geolocation_is_neutral(self):
+    def test_no_static_table_city_without_geolocation_is_farthest_band(self):
         # "Graz" was a hardcoded table entry before the rework; with no
-        # geolocation available it now degrades to neutral — proving the static
-        # coordinate table is gone.
-        assert scoring.vienna_distance_score("Graz") == 2.4
+        # geolocation available it now scores as unknown (farthest band) —
+        # proving the static coordinate table is gone.
+        assert scoring.vienna_distance_score("Graz") == 1.8
+
+    def test_unknown_distance_scores_farthest_band(self):
+        # BAC-22: an unknown distance never scores above a known far place.
+        assert scoring._distance_to_score(None) == 1.8
+        assert scoring._distance_to_score(None) == scoring._distance_to_score(1000)
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +182,28 @@ class TestScoreJob:
         de = {"title": "Head of Engineering", "coords": _VIENNA_COORDS, "language_hint": "de", "company": "Acme"}
         assert scoring.score_job(en) > scoring.score_job(de)
 
+    def test_unknown_location_never_outranks_hamburg(self):
+        # BAC-22: English mgmt+IT role — no location (3.9) ranks below Hamburg
+        # (~743 km → 2.2, total 4.0), so a foreign/unknown posting can't jump DACH.
+        unknown = {"title": "Chief Technology Officer", "language_hint": "en", "company": "Acme"}
+        hamburg = {**unknown, "coords": (53.5511, 9.9937)}
+        hamburg_km = scoring._haversine_km(*_VIENNA_COORDS, *hamburg["coords"])
+        assert 700 < hamburg_km <= 900
+        assert scoring._distance_to_score(hamburg_km) == 2.2
+        assert scoring.score_job(unknown) == 3.9
+        assert scoring.score_job(hamburg) == 4.0
+        assert scoring.score_job(unknown) < scoring.score_job(hamburg)
+
+    def test_unresolved_origin_scores_farthest_band(self, monkeypatch):
+        # Origin cannot be geolocated (cold cache, geocoding off) → every distance
+        # is unknown → farthest band, even for a row carrying real coords.
+        scoring._GEOCODE_CACHE.clear()
+        monkeypatch.setattr(scoring, "_vienna_origin", None)
+        assert scoring._origin() is None
+        job = {"title": "Chief Technology Officer", "coords": _VIENNA_COORDS, "language_hint": "en"}
+        assert scoring._location_distance_score(job) == 1.8
+        assert scoring.vienna_distance_score("Vienna") == 1.8
+
 
 # ---------------------------------------------------------------------------
 # geocoding closure
@@ -204,11 +231,11 @@ class TestGeocoding:
         monkeypatch.setattr(scoring, "_geocode", lambda loc: (48.2000, 15.6250))
         assert scoring.vienna_distance_score("Lower Austria") == 4.7
 
-    def test_geocode_miss_degrades_to_neutral(self, monkeypatch):
+    def test_geocode_miss_degrades_to_farthest_band(self, monkeypatch):
         monkeypatch.setattr(scoring, "_vienna_origin", _VIENNA_COORDS)
         monkeypatch.setattr(scoring, "_geocode", lambda loc: None)
-        # A legitimate miss (resolver responded, no match) → unknown → neutral 2.4.
-        assert scoring.vienna_distance_score("Hintertupfing, Austria") == 2.4
+        # A legitimate miss (resolver responded, no match) → unknown → farthest band 1.8.
+        assert scoring.vienna_distance_score("Hintertupfing, Austria") == 1.8
 
     def test_geocode_outage_raises_rather_than_fabricating(self, monkeypatch):
         # A geolocation OUTAGE must fail the run, never fabricate a value (ADR-0002).
@@ -251,10 +278,10 @@ class TestGeocoding:
         assert second is None           # budget exhausted after one query
         assert calls == ["CityA"]
 
-    def test_geocoding_disabled_degrades_to_neutral(self, monkeypatch):
+    def test_geocoding_disabled_degrades_to_farthest_band(self, monkeypatch):
         monkeypatch.setenv("RANK_GEOCODE", "false")
-        # Origin is cache-seeded, but an uncached city cannot geolocate → neutral.
-        assert scoring.vienna_distance_score("Bregenz") == 2.4
+        # Origin is cache-seeded, but an uncached city cannot geolocate → farthest band.
+        assert scoring.vienna_distance_score("Bregenz") == 1.8
 
     # --- live Nominatim HTTP path (_geocode_query) with mocked requests ---
 
@@ -334,7 +361,7 @@ class TestGeocoding:
     def test_origin_outage_fails_the_run(self, monkeypatch):
         # Cold cache + geocoding enabled + Nominatim down → the Vienna origin
         # itself cannot resolve, so the run fails loudly rather than scoring every
-        # row neutral behind the scenes (ADR-0002; closes the pass-2 cold-cache gap).
+        # row as unknown behind the scenes (ADR-0002; closes the pass-2 cold-cache gap).
         scoring._GEOCODE_CACHE.clear()               # drop the seeded origin
         monkeypatch.setattr(scoring, "_vienna_origin", None)
         monkeypatch.setenv("RANK_GEOCODE", "true")
@@ -416,7 +443,7 @@ class TestScorerGuards:
         cases = [
             ({"title": "Head of Software Engineering", "coords": _VIENNA_COORDS, "language_hint": "en"}, 5.0),
             ({"title": "Head of Engineering", "coords": (47.0707, 15.4395), "language_hint": "de"}, 3.7),
-            ({"title": "Office Assistant", "language_hint": "fr"}, 1.6),
+            ({"title": "Office Assistant", "language_hint": "fr"}, 1.4),
         ]
         for job, expected in cases:
             assert scoring.score_job(job) == expected
