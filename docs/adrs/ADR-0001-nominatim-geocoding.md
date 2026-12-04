@@ -34,7 +34,7 @@ server-side geocoding in the ranking stage, called with the project's existing `
   [ADR-0002](ADR-0002-no-synthetic-fallback-external-resources.md):** a transport failure/outage is
   now retried and then **fails the run** rather than falling back to a country constant (the
   per-country constants are removed); a legitimate miss (`200` + no match) or `RANK_GEOCODE=false`
-  leaves the distance *unknown* (neutral), with no fabricated coordinate.
+  leaves the distance *unknown* (scored as the farthest band), with no fabricated coordinate.
 - **Usage policy & caching:** a descriptive `User-Agent` (with a contact URL) is sent per the OSMF
   Nominatim usage policy; requests are spaced ≥1 req/s; results (including misses) are cached in
   `/tmp/jobs/geocode_cache.json`, reused across the run's rank/validation/re-rank passes, and
@@ -55,7 +55,7 @@ server-side geocoding in the ranking stage, called with the project's existing `
 > ⚠️ **Superseded in part by [ADR-0002](ADR-0002-no-synthetic-fallback-external-resources.md).** The
 > country-constant fallback and the "always ships a digest on a geocoding outage" stance below no
 > longer hold: a Nominatim outage now **fails the run** rather than fabricating a coordinate; a
-> legitimate miss or `RANK_GEOCODE=false` leaves the distance *unknown* (neutral). The static
+> legitimate miss or `RANK_GEOCODE=false` leaves the distance *unknown* (scored as the farthest band). The static
 > per-country constants are removed. The remaining consequences (network dependency, warm-cache
 > reproducibility) still apply.
 
@@ -65,7 +65,7 @@ hand-maintained coordinate list; no new dependency or secret.
 **Negative / trade-offs:** the ranking stage has a network dependency, so scores are reproducible
 *given a warm geocode cache* (persisted across runs via Actions cache). A cold cache, or a location
 that falls past the per-run budget in an early pass, leaves that location's distance *unknown*
-(neutral) until the cache warms — the final re-rank pass that builds the digest uses the most-filled
+(scored as the farthest band) until the cache warms — the final re-rank pass that builds the digest uses the most-filled
 cache. The public Nominatim service has no SLA; if it is **unreachable the run fails loud** (ADR-0002)
 rather than silently reverting to coarser scoring. The project's "deterministic ranking" guideline is
 read as *deterministic given the cache*, not independent of external state.

@@ -7,7 +7,7 @@ focus, clamped to [1, 5]. Location distance is the great-circle distance from a
 geolocated Vienna origin to the row's geolocated coordinates — the row's
 precomputed coords when present, else a Nominatim geocode of the location string
 (bounded, cached, rate-limited). A legitimate miss or disabled geocoding scores
-neutral; a Nominatim outage fails the run rather than fabricating a value (ADR-0002).
+as the farthest band; a Nominatim outage fails the run rather than fabricating a value (ADR-0002).
 """
 
 import json
@@ -54,7 +54,7 @@ def _origin() -> tuple[float, float] | None:
 # honour the OSM usage policy (<=1 req/s). Per ADR-0002 a transport/service
 # failure is retried and then RAISED (the run fails loudly) rather than
 # fabricating a value; a legitimate miss (200 + no match), operator-disable, or an
-# exhausted budget returns None (an honest "unknown", scored neutral).
+# exhausted budget returns None (an honest "unknown", scored as the farthest band).
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _DEFAULT_GEOCODE_UA = (
     "dach-exec-job-alerts/1.0 (+https://github.com/EnnioTorre/dach-exec-job-alerts)"
@@ -226,7 +226,7 @@ def _distance_from_vienna_km(location: str) -> float | None:
 
 def _distance_to_score(d: float | None) -> float:
     if d is None:
-        return 2.4
+        return 1.8  # unknown ranks with the farthest band, never above a known place
     if d <= 25:
         return 5.0
     if d <= 100:
@@ -249,7 +249,7 @@ def vienna_distance_score(location: str) -> float:
 def _location_distance_score(job: dict) -> float:
     """Distance sub-score from the row's geolocated coords when present (so two
     spellings of a place score identically), else by geolocating the location
-    string. Degrades to neutral when coordinates cannot be resolved."""
+    string. Scores as the farthest band when coordinates cannot be resolved."""
     origin = _origin()
     coords = job.get("coords")
     if origin is not None and isinstance(coords, (list, tuple)) and len(coords) == 2:

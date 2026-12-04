@@ -65,7 +65,7 @@ degrade to `None`, and the ranker falls back to the existing deterministic count
 geocoding outage can never fail the run," and the matching Consequences text. Under this ADR a
 geocoding **outage** (transport failure after retries) fails the run; a legitimate **miss**
 (`200` + no match) or **operator-disabled** geocoding degrades the distance dimension to *unknown*
-(neutral), with no fabricated coordinate. The static per-country coordinate constants are removed.
+(scored as the farthest band), with no fabricated coordinate. The static per-country coordinate constants are removed.
 
 ## Scope of application
 

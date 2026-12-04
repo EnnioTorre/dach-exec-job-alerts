@@ -96,7 +96,7 @@ score by one formula.
 | `vienna_distance_score` | scoring.py | Distance score from a **geolocated** Vienna origin (Nominatim); no static coordinate table | `(location) -> float` |
 | `language_score` | scoring.py | en=5.0, de=3.0, other=1.2 | `(hint, company) -> float` |
 | `it_management_focus_score` | scoring.py | Role-fit tiers (mgmt+IT=5.0 … non-IT=1.0) | `(title) -> float` |
-| `_geocode` / `GeocodeUnavailable` | scoring.py | Bounded, cached, retried Nominatim lookup; **raises on outage** (ADR-0002), neutral on miss/disabled | `(location) -> coords \| None` |
+| `_geocode` / `GeocodeUnavailable` | scoring.py | Bounded, cached, retried Nominatim lookup; **raises on outage** (ADR-0002), unknown (scored as the farthest band) on miss/disabled | `(location) -> coords \| None` |
 
 ## Capability: Score + pool (merit pipeline)
 
