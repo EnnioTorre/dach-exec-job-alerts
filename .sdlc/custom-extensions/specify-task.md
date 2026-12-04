@@ -85,3 +85,13 @@ Applies to `specify-task`. Takes precedence over the skill's defaults. Also see
   - **Spikes:** spec only the questions, timebox, probe mechanism and findings path — no
     production-code acceptance tests.
   *Why: user decision 2026-11-30 to adopt INVEST across plan-prd / refine-prd / specify-task.*
+
+## Rules added 2026-12-04 (Story 1 / PR #235)
+
+## Pin the sub-score an ordering test depends on
+
+- **When an acceptance test proves an ordering with a rounded `score_job` total, also add a test row that pins
+  the sub-score driving the ordering (e.g. `_distance_to_score(km) == 2.2`), and give each documented route to a
+  changed shared value (empty location, geocode miss, geocoding disabled, unresolved origin) its own test row.**
+  *Why: the BAC-22 test asserted only Hamburg's rounded 4.0, which a 2.0 tier would also produce, and the
+  unresolved-origin route to `None -> 1.8` had no test; both flagged by the test-reviewer on PR #235.*

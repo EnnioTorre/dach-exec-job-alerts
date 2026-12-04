@@ -630,3 +630,25 @@ graph LR
 | Action | Repository | What to change | Owner/Team | Blocks Story |
 |--------|-----------|----------------|------------|--------------|
 | One-off location-cache warm-up | `EnnioTorre/dach-exec-job-alerts` (Actions UI, no code) | Run `dach-exec-job-alerts` manually with `location_geocode_max=400` once after S10 and S17 merge, before the next scheduled run | Repo maintainer | BAC-20 check (S14 UAT) |
+
+## Delivery Status
+
+| Story | Status | Evidence |
+|-------|--------|----------|
+| S1 | ✅ merged | #235 |
+| S2 | ⬜ not started | — |
+| S3 | ⬜ not started | — |
+| S4 | ⬜ not started | — |
+| S5 | ⬜ not started | — |
+| S6 | ⬜ not started | — |
+| S7 | ⬜ not started | — |
+| S8 | ⬜ not started | — |
+| S9 | ⬜ not started | — |
+| S10 | ⬜ not started | — |
+| S11 | ⬜ not started | — |
+| S12 | ⬜ not started | — |
+| S13 | ⬜ not started | — |
+| S14 | ⬜ not started | — |
+| S15 | ⬜ not started | — |
+| S16 | ⬜ not started | — |
+| S17 | ⬜ not started | — |
