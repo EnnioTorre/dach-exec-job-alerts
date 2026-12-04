@@ -37,7 +37,7 @@ delivered, instead of a silent 0.
 
 - **I:** Story 3 (#241, same file) is merged.
 - **E:** an offline `main()` run with stubbed HTTP was prototyped (see Verification) and needs no network.
-- **S:** about 40 code lines plus tests, within `shared.md` limits.
+- **S:** about 40 code lines plus about 130 test lines (one shared offline fixture), in 2 code files, within `shared.md` limits.
 
 ## Dependencies
 
@@ -61,7 +61,9 @@ returns `str | None`.
 - Any other failure (mixed timeout/403, 404, 429, SSL, a single-attempt fetch) records nothing. It stays a plain
   fetch failure.
 
-A dict keyed by URL is used rather than a changed return type, because `fetch` has about 20 call sites.
+A dict keyed by URL is used rather than a changed return type, because `fetch` has about 20 call sites. No thread
+calls `fetch` (checked), so module state is safe. Tests must reset it (`monkeypatch.setattr(scrape_jobs,
+"_FETCH_BLOCK_CAUSE", {})`), as they already do for `_TIMED_OUT_HOSTS`.
 
 ### 2. `main()` reports blocked sources
 
@@ -73,8 +75,9 @@ def _block_record(url: str, cause: str, collected: int) -> dict:
     return {"host": host, "cause": cause, "collected_before_block": collected}
 ```
 
-- **Primary fetch path (content still `None` after the primary URL and any fallback URLs):** look up the cause
-  for the primary URL first, then for each fallback URL tried. If a cause is found:
+- **Primary fetch path (content still `None` after the primary URL and any fallback URLs):** collect the URLs this
+  source **actually fetched** (the primary, plus fallbacks that were not skipped) in a local list. Look up the cause
+  for each in that order; never look up a skipped URL, because it could hold a stale cause. If a cause is found:
   - record `blocked_sources[name] = _block_record(<that url>, cause, 0)`;
   - print `BLOCKED <name>: <host>, <cause>, 0 jobs collected before the block` **instead of**
     `SKIP <name>: fetch failed`.
@@ -82,12 +85,16 @@ def _block_record(url: str, cause: str, collected: int) -> dict:
   `stats[name] = 0` and `failed_fetch_sources.append(name)` stay as today, so strict mode is unchanged. With no
   cause, the old `SKIP` line stays.
 - **Retry-parse path (primary succeeded with fewer than `min_real_per_source` rows, so alternate URLs are
-  fetched):**
+  fetched), only for re-parsed types** (`google_proxy`, `search_proxy`, `rss`, `json_api`, `linkedin_api`).
+  For `html` sources the alternate page is fetched but never parsed (`alt_jobs = []`), so a block there cannot
+  cost a row. Reporting it would be a false alarm: `jobs_ch` had 2 rows (< 3) in run 47029610844, so its 403-prone
+  fallbacks are fetched every day. For `html`, keep today's silent behaviour. For re-parsed types:
   - If an alternate fetch returns `None` with a recorded cause, and the source has no block record yet, record
     `_block_record(alt, cause, len(jobs))` and print the `BLOCKED` line with that N.
   - The rows already collected are kept, and the loop goes on as today.
 
-  This is the only path where N > 0. Today only `jobs_ch` has fallback URLs.
+  This is the only path where N > 0. Today only `jobs_ch` (html) has fallback URLs, so N > 0 cannot occur with the
+  current config; the path is kept for any future re-parsed source with fallbacks.
 - **N = rows the source had parsed in this run before the failing fetch.** Each StepStone source has one URL, so
   N is 0 for them, and the record says `0` explicitly.
 - `stats[<source>]` stays an `int`, because `create_issue.py` sums it and `test_scraper_loop.py` requires ints.
@@ -109,12 +116,11 @@ about 2×75 s per run, and the breaker-skip route is now reported as `timeout` f
 | File | Change |
 |------|--------|
 | `.github/scripts/scrape_jobs.py` | `_FETCH_BLOCK_CAUSE` set in `fetch`; `_block_record`; `blocked_sources` + `BLOCKED` log in `main`; `RAW_OUT_PATH`; envelope key |
-| `.github/tests/test_scrape_jobs.py` | 4 CT tests in `TestTimedOutHostSkipped`, next to the existing breaker tests |
-| `.github/tests/test_scrape_blocked_sources.py` | 1 SIT test running `scrape_jobs.main()` offline |
+| `.github/tests/test_scrape_jobs.py` | 5 CT tests in `TestTimedOutHostSkipped` (its autouse fixture also resets `_FETCH_BLOCK_CAUSE`), plus a new `TestMainBlockedSources` class with 4 SIT tests sharing one `offline_main` fixture |
 | `docs/scenarios.md` | Error table: the timeout row and a new 403 row say "recorded in `blocked_sources` + `BLOCKED` log line" |
 
-Docs also: `docs/data-flows.md` / `building-blocks.md` if they list the `jobs_raw.json` keys (grep `family_stats`
-during build).
+Docs also: `docs/data-flows.md` L34 lists the raw keys `{date, stats, family_stats, jobs}`; add `blocked_sources`.
+`building-blocks.md` does not list them.
 
 ## Key Patterns to Follow
 
@@ -144,18 +150,21 @@ during build).
 
 ### System / Integration Tests (ST · SIT): `main()` offline
 
-`test_scrape_blocked_sources.py`. It monkeypatches:
+`TestMainBlockedSources` in `test_scrape_jobs.py`. One `offline_main(sources, fallbacks, outcomes)` fixture
+monkeypatches:
 
 - `SOURCES`, `SOURCE_URL_FALLBACKS` and `RAW_OUT_PATH` (to `tmp_path`);
 - `requests.Session` (a URL → outcome map);
-- `time.sleep`, `_polite_delay`, `_TIMED_OUT_HOSTS`, `_fetch_job_page_language`;
+- `time.sleep` (the rate limiter also sleeps), `_polite_delay`, `_TIMED_OUT_HOSTS`, `_FETCH_BLOCK_CAUSE`,
+  `_fetch_job_page_language`;
 - `_enrich_locations`, `_normalize_locations`, `load_location_cache`, `save_location_cache`;
 - env `SCRAPER_FAIL_ON_FETCH_ERROR=false` and `SCRAPER_SOURCE_BACKFILL=false`.
 
 | Test | Route | Expectation | BAC |
 |------|-------|-------------|-----|
 | `test_blocked_sources_written_to_jobs_raw_and_run_succeeds` | Sources `stepstone_at_cto` (3 timeouts), `stepstone_at_hoe` (breaker skip), `jobs_ch` (200 with 1 card) | `main()` returns normally. `blocked_sources == {"stepstone_at_cto": {"host": "stepstone.at", "cause": "timeout", "collected_before_block": 0}, "stepstone_at_hoe": {...same...}}`. `stats` values are all ints. Log contains `BLOCKED stepstone_at_cto: stepstone.at, timeout, 0 jobs collected before the block` and no `SKIP stepstone_at_cto` | BAC-27, BAC-26 |
-| `test_blocked_source_keeps_rows_collected_before_block` | `jobs_ch` gets 200 with 1 card on the primary, then 403×2 on its fallback URL (`fetch(alt, retries=2)`) | Its 1 row is in `jobs`, `stats == 1`, and `blocked_sources["jobs_ch"] == {"host": "jobs.example", "cause": "HTTP 403", "collected_before_block": 1}` | BAC-27 |
+| `test_blocked_source_keeps_rows_collected_before_block` | `json_api` source `feed_x` gets 200 with 1 job (`{"data": [...]}`, parsed by `parse_json_jobs`) on the primary, then 403×2 on its fallback URL | Its 1 row is in `jobs`, `stats == 1`, and `blocked_sources["feed_x"] == {"host": "feed.example", "cause": "HTTP 403", "collected_before_block": 1}` | BAC-27 |
+| `test_html_fallback_block_not_reported` | `jobs_ch` (html) gets 200 with 1 card on the primary, then 403×2 on its fallback URL | Row kept, `stats == 1`, `"jobs_ch" not in blocked_sources` (the fallback page is never parsed) | BAC-27 |
 | `test_no_block_writes_empty_blocked_sources` | All sources 200 | `blocked_sources == {}`, and the key is present | BAC-27 |
 
 Prototype (2026-12-04): the setup above ran `main()` offline on current `main` with no network access. It
@@ -185,13 +194,16 @@ There are no new env vars and no change to config.
 
 Inline only: URL → outcome maps and one jobs.ch-style card string
 `<article class="job"><h2>Head of Engineering</h2><a href="/en/vacancies/detail/1/">x</a></article>`
-(parsed by `parse_jobs_ch`, verified in the prototype). The test source **must be named `jobs_ch`**: html sources
+(parsed by `parse_jobs_ch`, verified in the prototype), and one `parse_json_jobs` payload. Check the JSON shape
+against `parse_json_jobs` before writing the test. The test source **must be named `jobs_ch`**: html sources
 pick their parser by name (`PARSER_MAP`), and any other name parses to `[]`. Its URLs can be any host
 (`https://jobs.example/...`). No fixtures and no personal data.
 
 ## Deviations
 
-None yet.
+None yet. Spec review on #243 (pre-build): the retry-parse report was limited to re-parsed types, test isolation
+and the tried-URL lookup were stated, the `data-flows.md` key list was named, the tests were folded into one file,
+and the plan traceability was updated.
 
 ## Out of Scope
 
