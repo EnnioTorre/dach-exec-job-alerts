@@ -646,7 +646,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | Story | Status | Evidence |
 |-------|--------|----------|
 | S1 | ✅ merged | #235 |
-| S2 | 🔄 in review | #238 |
+| S2 | ✅ merged | #238 |
 | S3 | ⬜ not started | — |
 | S4 | ⬜ not started | — |
 | S5 | ⬜ not started | — |

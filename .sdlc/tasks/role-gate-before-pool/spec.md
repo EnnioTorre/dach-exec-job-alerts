@@ -1,7 +1,17 @@
 ---
 id: spec-role-gate-before-pool
-status: in-progress
+status: complete
 created: 2026-12-04
+deviations:
+  - description: "Irrelevant example row 'Head of Engineering and Maintenance' replaced by 'Head of Sales'"
+    reason: "With the test helper's company 'Acme Software GmbH' the original title passes the gate"
+    spec-update-needed: false
+  - description: "Added _gate_verdict (malformed rows removed and counted) and _cap_relaxed (relaxed-only rows fill only free seats); pool_gate gains malformed and relaxed_dropped; 2 extra tests"
+    reason: "Review on #238: security (non-string field crashes the gate) and gap-critic (relaxed rows could displace strict rows above the cap)"
+    spec-update-needed: false
+  - description: "PR size 277 changed lines, over the 200-line limit"
+    reason: "User asked to fix all review findings in the same PR"
+    spec-update-needed: false
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 2"
 ---
