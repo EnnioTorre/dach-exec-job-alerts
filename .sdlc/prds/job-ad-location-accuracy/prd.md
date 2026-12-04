@@ -2,7 +2,7 @@
 id: prd-job-ad-location-accuracy
 status: refined
 created: 2026-11-12
-updated: 2026-12-03
+updated: 2026-12-04
 phase: start
 author: "EnnioTorre"
 ---
@@ -107,10 +107,12 @@ places. A location-lookup outage fails the run instead of silently hiding cities
   - Baseline: 374 rows (62%) and 260 rows (43%).
   - See the Solution's projection table.
 - **Bug fixes (2026-12-03):**
-  - a posting with no known location never outranks a known DACH posting of the same language and role fit (F1);
+  - a posting with no known location is ranked as the farthest distance band, never above a known DACH posting of
+    the same language and role fit (F1);
   - the pool holds only rows that pass the deterministic role filter (F2);
   - every karriere.at row links to its own posting (F3);
-  - the StepStone sources return postings again (F4).
+  - the StepStone sources return postings again, and a blocked source is reported with the postings it collected
+    before the block (F4).
 
 ## Constraints
 
@@ -237,7 +239,11 @@ search-result text is used and no job-page fetch is added.
      - Investigate why `stepstone.at` reads time out on the GitHub runner (the same URL returns `403 Access Denied`
        from Akamai outside the runner). Fix it if possible.
      - These are the three existing, configured listing fetches; no job-page fetch is added.
-     - If `stepstone.at` cannot be reached from the runner, that is an open decision (see Open Decisions).
+     - **If a StepStone host stays blocked** (user decision 2026-12-04): keep the sources, and make the block
+       visible. The run log and the source stats in `jobs_raw.json` mark the source as **blocked** (not just
+       "fetch failed"). They name the host and the cause (timeout or HTTP 403), and give the number of postings
+       the source collected in this run before the connection was blocked. The digest header lists each blocked
+       source with that number.
 
 **Scope:**
 - Reuses:
@@ -268,7 +274,8 @@ search-result text is used and no job-page fetch is added.
   - `.github/scripts/rank_jobs.py` (re-normalization path; outage mapping);
   - `.github/workflows/dach-exec-job-alerts.yml` (scrape env, cache version);
   - `.github/scripts/scoring.py` (`_distance_to_score`, F1); `.github/scripts/pool_jobs.py` (F2);
-    `scrape_jobs.py` `parse_karriere_at`, `fetch` / `_TIMED_OUT_HOSTS` and `parse_stepstone` (F3, F4);
+    `scrape_jobs.py` `parse_karriere_at`, `fetch` / `_TIMED_OUT_HOSTS`, `parse_stepstone` and the source stats (F3, F4);
+    `.github/scripts/create_issue.py` digest header (blocked sources, F4);
   - `.github/tests/`;
   - `docs/` (building-blocks/scenarios location rules, ADR-0001 addressdetails note, ADR-0002 scope, ADR-0003
     pool input).
@@ -466,8 +473,17 @@ Then it is still requested, and its postings reach `jobs_raw.json`.
 **BAC-26 — StepStone sources return postings (F4):**
 Given a scheduled run after the fix,
 When the scrape completes,
-Then `stepstone_de_hoe`, `stepstone_at_cto` and `stepstone_at_hoe` each contribute at least one posting, or the
-open decision on an unreachable `stepstone.at` has been taken and applied.
+Then `stepstone_de_hoe`, `stepstone_at_cto` and `stepstone_at_hoe` each contribute at least one posting, or a
+source whose host blocked the connection is reported as in BAC-27.
+
+**BAC-27 — A blocked source is reported, not silently empty (F4):**
+Given `stepstone.at` blocks the connection (timeout on every attempt, or HTTP 403) after `stepstone_at_cto` has
+collected N postings in this run (N may be 0),
+When the scrape completes and the digest is produced,
+Then the run log and the source stats in `jobs_raw.json` mark `stepstone_at_cto` and `stepstone_at_hoe` as
+**blocked**, with the host, the cause and the number of postings collected before the block. The digest header
+lists them, e.g. "Blocked: stepstone_at_cto (stepstone.at, timeout, N jobs collected before the block)". The N
+postings are kept, and the run does not fail.
 
 ## Open Decisions
 
@@ -509,10 +525,13 @@ open decision on an unreachable `stepstone.at` has been taken and applied.
   - BAC-20 applies from the first scheduled run after the warm-up (Solution 8).
 - [x] **Jobs with no known location (F1).** Resolved 2026-12-03 (user): demote the unknown-distance score to 1.8.
   The Google result title is **not** used to exclude non-DACH postings, so decision 3 stands unchanged.
+  Confirmed 2026-12-04 (user): postings without a location are ranked accordingly, i.e. as the farthest band. This
+  includes genuine DACH postings whose location stays unknown (accepted; see Risk Analysis).
 - [x] **Failing StepStone sources (F4).** Resolved 2026-12-03 (user): repair, not remove.
-- [ ] **If `stepstone.at` stays unreachable from GitHub runners** (IP block) after the per-host breaker: remove
-  `stepstone_at_cto`/`stepstone_at_hoe`, or keep them with a visible "blocked" log line? Decide in the F4 story
-  spec, using the investigation's evidence.
+- [x] **If `stepstone.at` stays unreachable from GitHub runners.** Resolved 2026-12-04 (user):
+  - keep the sources;
+  - report each blocked source clearly, with how many postings it collected before the block (Solution 9 F4,
+    BAC-27).
 
 ## Dependencies
 
@@ -583,10 +602,10 @@ open decision on an unreachable `stepstone.at` has been taken and applied.
 | Top-15 reordering surprises the reader (Hamburg/Genf down, invented-place rows gone) | H | L | Expected and correct. Mention it in the PR description. |
 | The multi-place title rule (BAC-16) misreads a non-place title fragment as a place | L | M | Applies only when the header place is out of geography and the job's own title comes from fetched content. Listed parts must pass lookup validation. |
 | Google rows with a multi-place title but no fetched job page get no location | M | L | Accepted (decision 2026-11-12). They show `—, —, —` (BAC-21) and score neutral. |
-| F1 demotes genuine DACH postings whose location stays unknown (e.g. WeGait, Wiener Neustadt, named only in the Google title) | M | M | Location recovery (Solution 1–5) shrinks the unknown set. With F2, the pool no longer fills up with filter failures, so demoted rows still reach ranking. Revisit with the Vienna-first ranking PRD. |
+| F1 demotes genuine DACH postings whose location stays unknown (e.g. WeGait, Wiener Neustadt, named only in the Google title) | M | M | Accepted by design (user, 2026-12-04): a posting without a location ranks as the farthest band. Location recovery (Solution 1–5) shrinks the unknown set. With F2, demoted rows still reach ranking. |
 | F2 drops a row the AI step would have rescued | L | M | Measured 0 of 200 rescues on 2026-12-03. The relaxed gate is kept in the pool filter so rank's shortfall fill still has input. |
 | F2 shrinks the pool below the validation-loop minimums (`TEST_MIN_*`) | L | M | 128 of 518 rows passed the deterministic gate on 2026-12-03, still above `RANK_TARGET_COUNT` (20). Check the minimums in the story. |
-| `stepstone.at` blocks GitHub runner IPs and cannot be repaired | M | L | The per-host breaker still recovers `stepstone.de`. The open decision covers the rest. |
+| `stepstone.at` blocks GitHub runner IPs and cannot be repaired | M | L | The per-host breaker still recovers `stepstone.de`. The block is reported in the log, the stats and the digest, with the postings collected before it (BAC-27). |
 
 ## References
 
