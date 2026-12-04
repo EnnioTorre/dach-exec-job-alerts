@@ -15,6 +15,8 @@ Network is never hit: the one function that would fetch a page
 """
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 import scrape_jobs
@@ -1109,3 +1111,43 @@ class TestGermanTitlePostingFetch:
         assert jobs[0]["industries"] == ""
 
 
+
+
+# ---------------------------------------------------------------------------
+# parse_karriere_at — each row links to its own posting (BAC-24)
+# ---------------------------------------------------------------------------
+
+class TestParseKarriereAtPostingLink:
+    FIXTURE = Path(__file__).parent / "fixtures" / "karriere_cards.html"
+
+    @pytest.fixture
+    def rows(self, monkeypatch):
+        monkeypatch.setattr(scrape_jobs, "_fetch_job_page_language", lambda url: None)
+        return scrape_jobs.parse_karriere_at(self.FIXTURE.read_text(encoding="utf-8"), "karriere_at_cto")
+
+    def test_parse_karriere_at_prefers_posting_link_over_location_link(self, rows):
+        ai = [r for r in rows if r["title"] == "AI Adoption Manager (m/w/d)"]
+        assert ai
+        assert {r["application_url"] for r in ai} == {"https://www.karriere.at/jobs/10040815"}
+        assert all(r["source_url"] == r["application_url"] for r in ai)
+
+    def test_parse_karriere_at_skips_card_without_posting_link(self, rows):
+        assert not [r for r in rows if r["title"].startswith("Geschäftsführer")]
+        assert all(re.search(r"/jobs/\d+$", r["application_url"]) for r in rows)
+
+    def test_parse_karriere_at_distinct_postings_have_distinct_links(self, rows):
+        assert {r["application_url"] for r in rows} == {
+            "https://www.karriere.at/jobs/7919825",
+            "https://www.karriere.at/jobs/10040815",
+        }
+        titles_by_link: dict[str, set[str]] = {}
+        for r in rows:
+            titles_by_link.setdefault(r["application_url"], set()).add(r["title"])
+        assert all(len(titles) == 1 for titles in titles_by_link.values())
+
+    def test_parse_karriere_at_keeps_active_card_fields(self, rows):
+        cto = [r for r in rows if r["application_url"] == "https://www.karriere.at/jobs/7919825"]
+        assert cto
+        assert {r["title"] for r in cto} == {"CTO - Chief Technology Officer (w/m/d) / Maschinenbau"}
+        assert {r["company"] for r in cto} == {"HILL International GmbH"}
+        assert {r["source_name"] for r in cto} == {"karriere_at_cto"}

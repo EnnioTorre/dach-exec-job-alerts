@@ -1,6 +1,6 @@
 ---
 id: spec-karriere-posting-link
-status: draft
+status: in-progress
 created: 2026-12-04
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 3"
@@ -87,7 +87,7 @@ if not title_el or link_el is None:
 | `.github/tests/test_scrape_jobs.py` | 4 tests (see Verification Criteria) |
 | `.github/tests/fixtures/karriere_cards.html` | Trimmed card HTML: 1 active card + 1 expired card copied from the live page, plus 1 synthetic card where a city link comes before the posting link |
 
-Docs: if `docs/` describes the karriere parser's link choice, add one line. Otherwise there are no doc changes.
+Docs: `docs/building-blocks.md` parser table, one line on the link choice.
 
 ## Key Patterns to Follow
 
