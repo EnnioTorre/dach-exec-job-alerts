@@ -23,7 +23,7 @@ sequenceDiagram
             S->>P: _fetch_google_proxy_via_provider() [L743]
             P-->>S: SearXNG → CSE → SerpAPI → Zenserp results
         else html / json_api / linkedin_api
-            S->>S: fetch(url) [L467]
+            S->>S: fetch(url) [L465]
         end
         S->>Parser: _parse_source_content() route [L2063]
         Parser->>Parser: detect_job_language() [L1572]

@@ -162,6 +162,7 @@ graph LR
   - `test_html_fallback_block_not_reported` (SIT / Functional) → BAC-27
   - `test_skipped_fallback_with_stale_cause_not_reported` (SIT / Functional) → BAC-27
   - `test_no_block_writes_empty_blocked_sources` (SIT / Functional) → BAC-27
+  - `test_strict_mode_still_exits_on_blocked_source` (SIT / Functional) → BAC-27
 
 ### Story 5: Digest header lists blocked sources (F4)
 
@@ -533,6 +534,7 @@ graph LR
 | 4 | `test_html_fallback_block_not_reported` | BAC-27 | SIT / Functional | Unparsed html fallback block not reported | False "blocked" alarm for jobs_ch |
 | 4 | `test_skipped_fallback_with_stale_cause_not_reported` | BAC-27 | SIT / Functional | A fallback that was not fetched is not looked up | Old cause reported as a new block |
 | 4 | `test_no_block_writes_empty_blocked_sources` | BAC-27 | SIT / Functional | Key present and `{}` | Story 5 reader breaks on a missing key |
+| 4 | `test_strict_mode_still_exits_on_blocked_source` | BAC-27 | SIT / Functional | Strict mode exits 2, nothing written | Block report changes strict-mode semantics |
 | 4 | `test_blocked_sources_written_to_jobs_raw_and_run_succeeds` | BAC-27, BAC-26 | SIT / Functional | `blocked_sources` in raw JSON; exit 0; `stats` ints unchanged | Run fails or consumers break |
 | 5 | `test_digest_header_lists_blocked_sources` | BAC-27 | CT / Functional | Header line per blocked source with N | Reader unaware of missing boards |
 | 5 | `test_digest_header_omits_blocked_line_when_none` | BAC-27 | CT / Functional | No noise when nothing is blocked | Misleading header |

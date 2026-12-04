@@ -62,7 +62,7 @@ def parse_stepstone(html, source_name):
     return jobs
 ```
 
-- Network layer: `fetch()` (L467) applies pre-emptive rate limiting and returns `None` on error
+- Network layer: `fetch()` (L465) applies pre-emptive rate limiting and returns `None` on error
   (including after a 429) instead of raising.
 - AI layer: scheduled stages use `complete_json()` from `copilot_client.py`, which retries unreadable
   and transient failures and raises classified errors.

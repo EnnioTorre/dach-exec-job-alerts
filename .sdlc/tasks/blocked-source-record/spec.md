@@ -214,6 +214,15 @@ Build:
 - Docs: refreshed the `parse_stepstone` / `parse_karriere_at` / `parse_jobs_ch` / `fetch` anchors that moved.
   Other stale `scrape_jobs.py:<line>` anchors in `building-blocks.md` were already stale and are left alone.
 
+Review (#244):
+- `_block_record` uses `urlparse(url).hostname` instead of `netloc`, so userinfo and port never reach the
+  record (Story 5 publishes it). Escaping for Markdown stays with Story 5's renderer.
+- Tests added or extended: 403/503 mix not recorded; blocked primary whose fallback is skipped (record names
+  the primary); blocked primary recovered by a fallback (no record); two blocking fallbacks (first record kept,
+  and its URL has userinfo and port); fixture pins `SCRAPER_MIN_REAL_PER_SOURCE` and
+  `SCRAPER_AVOID_GOOGLE_FALLBACKS`; new SIT `test_strict_mode_still_exits_on_blocked_source`.
+- Fixed the stale `fetch` anchors in `data-flows.md` and `patterns.md`.
+
 ## Out of Scope
 
 - The digest header line (Story 5).

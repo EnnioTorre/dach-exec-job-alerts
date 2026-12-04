@@ -2425,7 +2425,7 @@ RAW_OUT_PATH = "/tmp/jobs/jobs_raw.json"
 
 
 def _block_record(url: str, cause: str, collected: int) -> dict:
-    host = urlparse(url).netloc.lower().removeprefix("www.")
+    host = (urlparse(url).hostname or "").removeprefix("www.")  # no userinfo or port
     return {"host": host, "cause": cause, "collected_before_block": collected}
 
 
