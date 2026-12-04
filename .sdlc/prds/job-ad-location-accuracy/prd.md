@@ -77,7 +77,7 @@ Added at the user's request after tracing all 518 rows of run
 | F1 | **Unknown location scores like a nearby one.** An unknown distance scores 2.4, between the 450–700 km band (2.8) and the 700–900 km band (2.2). | After rank's re-normalization, 43 of 200 pool rows have no location. 22 of them pass the role filter and score **4.1**, including CTO postings in Denver, Chicago, Dublin and San Francisco. 3 reached the top 20. | Postings with no location outrank real DACH postings: Hamburg (4.0), and German Vienna postings once English-first ordering applies. |
 | F2 | **The pool is cut before the role filter.** `pool_jobs.py` keeps the top 200 by score; the role filter runs only at rank. | 111 of the 200 pool places go to rows that then fail the filter. 39 rows that would pass are cut, e.g. "CTO bei WeGait — Wiener Neustadt" (≈50 km from Vienna) and "Leiter Fachbereich Software Engineering". | Relevant postings never reach ranking. |
 | F3 | **karriere.at rows get the search-page link.** The parser takes the card's first link, which is sometimes the location link (`/jobs/wien`). | 4 rows share `https://www.karriere.at/jobs/wien`. The AI step marked "Technische Leitung (CTO)" (BOE) `url_quality=listing` and rejected it. | Wrong digest link; the posting is rejected; different postings collide on one URL. |
-| F4 | **StepStone sources return nothing.** | `stepstone_at_cto` times out 3× on the runner. The brand-wide breaker then skips `stepstone_at_hoe` and `stepstone_de_hoe`. Failing every run since at least 2026-06-30. The parser still reads 25 postings from today's live `stepstone.de` page. | Three configured DACH board sources contribute 0 rows. |
+| F4 | **StepStone sources often return nothing, silently.** | `stepstone_at_cto` times out 3× on the runner. The brand-wide breaker (added on purpose in #186) then skips `stepstone_at_hoe` and `stepstone_de_hoe`. Intermittent: 11 of the last 14 successful runs got 0 rows; 3 got 25 rows per source. On the runner `.at` and `.de` succeed or fail together. The log only says "fetch failed". | Three configured DACH board sources contribute 0 rows on most days, and the reader is not told. |
 
 ## Value Propositions
 
@@ -111,8 +111,8 @@ places. A location-lookup outage fails the run instead of silently hiding cities
     the same language and role fit (F1);
   - the pool holds only rows that pass the deterministic role filter (F2);
   - every karriere.at row links to its own posting (F3);
-  - the StepStone sources return postings again, and a blocked source is reported with the postings it collected
-    before the block (F4).
+  - a blocked source is reported with the postings it collected before the block, and a timeboxed spike finds out
+    whether StepStone can be reached reliably from the runner (F4).
 
 ## Constraints
 
@@ -234,10 +234,12 @@ search-result text is used and no job-page fetch is added.
      - ADR-0003 is amended in the same PR (pool input = role-filtered rows).
    - **F3 — karriere.at posting link.** `parse_karriere_at` takes the card link that points to a posting
      (`/jobs/<id>`), not the first link. A card without a posting link is skipped. The parser never raises.
-   - **F4 — Repair StepStone.**
-     - Make the timeout breaker per host, so a `stepstone.at` block no longer skips `stepstone.de`.
-     - Investigate why `stepstone.at` reads time out on the GitHub runner (the same URL returns `403 Access Denied`
-       from Akamai outside the runner). Fix it if possible.
+   - **F4 — Report blocked StepStone sources; investigate a repair.**
+     - The brand-wide timeout breaker stays (user decision 2026-12-04). On the runner `.at` and `.de` fail
+       together, so a per-host breaker would only add wasted timeouts.
+     - Timeboxed spike: find out why StepStone reads time out on the GitHub runner (outside the runner `.at`
+       returns `403 Access Denied` from Akamai) and whether a reliable route exists. Any repair is a follow-up
+       story fed by the spike's findings.
      - These are the three existing, configured listing fetches; no job-page fetch is added.
      - **If a StepStone host stays blocked** (user decision 2026-12-04): keep the sources, and make the block
        visible. The run log and the source stats in `jobs_raw.json` mark the source as **blocked** (not just
@@ -265,7 +267,7 @@ search-result text is used and no job-page fetch is added.
   - the `LOCATION_GEOCODE_MAX` scrape-step setting with a one-off `workflow_dispatch` override for the warm-up;
   - docs for the location rules;
   - bug fixes F1–F4: the unknown-distance value, a role-gate pass in the pool stage, the karriere.at posting-link
-    choice, and a per-host timeout breaker plus the StepStone repair.
+    choice, and a blocked-source report plus a StepStone reachability spike.
 - Integration points:
   - `.github/scripts/locations.py`;
   - `.github/scripts/scrape_jobs.py` (`_fetch_job_page_location`, `_enrich_locations`,
@@ -274,7 +276,7 @@ search-result text is used and no job-page fetch is added.
   - `.github/scripts/rank_jobs.py` (re-normalization path; outage mapping);
   - `.github/workflows/dach-exec-job-alerts.yml` (scrape env, cache version);
   - `.github/scripts/scoring.py` (`_distance_to_score`, F1); `.github/scripts/pool_jobs.py` (F2);
-    `scrape_jobs.py` `parse_karriere_at`, `fetch` / `_TIMED_OUT_HOSTS`, `parse_stepstone` and the source stats (F3, F4);
+    `scrape_jobs.py` `parse_karriere_at`, `fetch` / `_TIMED_OUT_HOSTS` (report only) and the source stats (F3, F4);
     `.github/scripts/create_issue.py` digest header (blocked sources, F4);
   - `.github/tests/`;
   - `docs/` (building-blocks/scenarios location rules, ADR-0001 addressdetails note, ADR-0002 scope, ADR-0003
@@ -321,7 +323,8 @@ Search-result titles are excluded by decision 3. They would have recovered about
 6. reuse of HTML from the language step;
 7. docs reconciled in-PR along the way.
 
-Plus four independent bug-fix PRs (F1–F4, each S), which can ship before the location work.
+Plus four independent bug-fix PRs (F1–F4, each S; F4 = blocked-source report plus a timeboxed spike), which can
+ship before the location work.
 
 ## Business Acceptance Criteria
 
@@ -465,13 +468,10 @@ When the card is parsed,
 Then the row's link is `https://www.karriere.at/jobs/<id>`, no two different postings share a link, and a card with
 no posting link yields no row.
 
-**BAC-25 — A blocked StepStone host does not silence the other (F4):**
-Given `stepstone.at` times out on every attempt in a run,
-When `stepstone_de_hoe` is fetched,
-Then it is still requested, and its postings reach `jobs_raw.json`.
+**BAC-25 — Dropped (user decision 2026-12-04).** The brand-wide breaker stays; see Solution 9 F4.
 
-**BAC-26 — StepStone sources return postings (F4):**
-Given a scheduled run after the fix,
+**BAC-26 — StepStone sources return postings or are reported (F4):**
+Given a scheduled run after the blocked-source report ships (and after any repair the spike leads to),
 When the scrape completes,
 Then `stepstone_de_hoe`, `stepstone_at_cto` and `stepstone_at_hoe` each contribute at least one posting, or a
 source whose host blocked the connection is reported as in BAC-27.
@@ -527,7 +527,8 @@ postings are kept, and the run does not fail.
   The Google result title is **not** used to exclude non-DACH postings, so decision 3 stands unchanged.
   Confirmed 2026-12-04 (user): postings without a location are ranked accordingly, i.e. as the farthest band. This
   includes genuine DACH postings whose location stays unknown (accepted; see Risk Analysis).
-- [x] **Failing StepStone sources (F4).** Resolved 2026-12-03 (user): repair, not remove.
+- [x] **Failing StepStone sources (F4).** Resolved 2026-12-03 (user): repair, not remove. Refined 2026-12-04
+  (user): keep the brand-wide breaker; ship the blocked-source report and a timeboxed repair spike.
 - [x] **If `stepstone.at` stays unreachable from GitHub runners.** Resolved 2026-12-04 (user):
   - keep the sources;
   - report each blocked source clearly, with how many postings it collected before the block (Solution 9 F4,
@@ -605,7 +606,7 @@ postings are kept, and the run does not fail.
 | F1 demotes genuine DACH postings whose location stays unknown (e.g. WeGait, Wiener Neustadt, named only in the Google title) | M | M | Accepted by design (user, 2026-12-04): a posting without a location ranks as the farthest band. Location recovery (Solution 1–5) shrinks the unknown set. With F2, demoted rows still reach ranking. |
 | F2 drops a row the AI step would have rescued | L | M | Measured 0 of 200 rescues on 2026-12-03. The relaxed gate is kept in the pool filter so rank's shortfall fill still has input. |
 | F2 shrinks the pool below the validation-loop minimums (`TEST_MIN_*`) | L | M | 128 of 518 rows passed the deterministic gate on 2026-12-03, still above `RANK_TARGET_COUNT` (20). Check the minimums in the story. |
-| `stepstone.at` blocks GitHub runner IPs and cannot be repaired | M | L | The per-host breaker still recovers `stepstone.de`. The block is reported in the log, the stats and the digest, with the postings collected before it (BAC-27). |
+| StepStone blocks GitHub runner IPs and cannot be repaired | M | L | Accepted. The block is reported in the log, the stats and the digest, with the postings collected before it (BAC-27). The spike records whether any route works. |
 
 ## References
 
@@ -776,8 +777,18 @@ _Evidence and context gathered:_
 - **Confirmed (run log):** `stepstone.at` "Read timed out (25 s)" on 3 attempts, then "stepstone: all 3 attempts
   timed out; skipping its remaining fetches this run". The breaker is keyed by brand (`_TIMED_OUT_HOSTS`), so
   `stepstone_de_hoe` is skipped too.
-- **Confirmed (run logs):** the same "fetch failed" appears on 2026-06-30.
-- **Confirmed (probe outside the runner, 2026-12-03):**
+- **Confirmed (run logs, 2026-12-04):** StepStone is intermittent, not dead. Of the last 14 successful runs, 3
+  (2026-11-27, 2026-11-30, 2026-12-01 08:10) got 25 rows from each of the three sources; the other 11 got 0. In
+  every run `.at` and `.de` succeed or fail together. The same "fetch failed" appears on 2026-06-30.
+- **Confirmed (`git log`, #186):** the brand-wide breaker and the test
+  `test_all_attempts_timed_out_skips_brand_across_tlds` were added on purpose.
+- **Confirmed (probe from the corporate network, not the runner, 2026-12-03):**
   - `stepstone.at/jobs/cto` → `403 Access Denied` (Akamai);
   - `stepstone.de/jobs/head-of-engineering` → 200, and `parse_stepstone` reads 25 postings.
-- **Assumed:** `stepstone.at` blocks or tarpits GitHub runner IPs. To be confirmed in the F4 investigation.
+- **Assumed:** StepStone blocks or tarpits GitHub runner IPs at times. To be answered by the F4 spike.
+
+## Revision History
+
+| Date | Trigger | Changes |
+|------|---------|---------|
+| 2026-12-04 | factual correction | Claimed: StepStone has failed every run since 2026-06-30, and a per-host breaker would recover `stepstone.de`. Actually, 3 of the last 14 successful runs got 25 rows per StepStone source, and on the runner `.at` and `.de` succeed or fail together; the brand-wide breaker was added on purpose in #186 (source: workflow run logs and `git log`, 2026-12-04). User decision in `plan-prd`: keep the brand-wide breaker; F4 = blocked-source report (BAC-27) plus a timeboxed repair spike. BAC-25 dropped; BAC-26 reworded; Solution 9 F4, Scope, Goals and Risk updated. |
