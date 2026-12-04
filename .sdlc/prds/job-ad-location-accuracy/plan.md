@@ -85,7 +85,7 @@ graph LR
     one the PRD names. Rank still applies its full filter afterwards, including the AI verdicts, geography and
     language.
   - The configured pool target (`POOL_TARGET_SIZE=200`), per-family minimum (`POOL_FAMILY_MIN=20`), merit fill and
-    the AI input bound are unchanged. The pool now holds **fewer rows when fewer pass the gate** (128 of 518 on
+    the AI input bound are unchanged. The pool now holds **fewer rows when fewer pass the gate** (129 of 518 on
     2026-12-03). This stays above `RANK_TARGET_COUNT` (20); check the `TEST_MIN_*` minimums in the spec.
   - Log how many rows the gate removed.
   - `rank_jobs` has no cycle with `pool_jobs` (both already import `scoring` and `scrape_jobs`); check that
@@ -631,12 +631,22 @@ graph LR
 |--------|-----------|----------------|------------|--------------|
 | One-off location-cache warm-up | `EnnioTorre/dach-exec-job-alerts` (Actions UI, no code) | Run `dach-exec-job-alerts` manually with `location_geocode_max=400` once after S10 and S17 merge, before the next scheduled run | Repo maintainer | BAC-20 check (S14 UAT) |
 
+## Follow-ups found during delivery
+
+Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
+
+- **Second-pass rows never reach the published rank** (found by the gap-critic on #238; already true on `main`).
+  The "Re-rank after second pass" step runs `rank_jobs.py`, which prefers `jobs_raw_ai.json`, then
+  `jobs_pool.json`, then `jobs_raw.json`. `scrape_extra.py` merges its rows into `jobs_raw.json` only, so the
+  re-rank reads the first-pass pool and drops them. Fix: re-run `pool_jobs.py` (and AI pre-rank) after the
+  second pass, or merge extra rows through the pool.
+
 ## Delivery Status
 
 | Story | Status | Evidence |
 |-------|--------|----------|
 | S1 | ✅ merged | #235 |
-| S2 | ⬜ not started | — |
+| S2 | 🔄 in review | #238 |
 | S3 | ⬜ not started | — |
 | S4 | ⬜ not started | — |
 | S5 | ⬜ not started | — |

@@ -1,6 +1,6 @@
 ---
 id: spec-role-gate-before-pool
-status: specified
+status: in-progress
 created: 2026-12-04
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 2"
@@ -122,7 +122,7 @@ Docs do not count toward the file limit.
 
 | Test Name | ITPF Test Type | What it verifies | Risk mitigated | BAC |
 |-----------|----------------|------------------|----------------|-----|
-| `test_pool_contains_only_role_relevant_rows` | Functional | `main()` on 3 relevant + 3 irrelevant rows (e.g. "Sales Manager", "Office Assistant", "Head of Engineering and Maintenance") outputs exactly the 3 relevant ones. Every pool row passes the strict or relaxed gate. `pool_gate == {"input": 6, "kept": 3, "removed": 3}` and the log line shows `removed 3`. An all-irrelevant input gives an empty pool, not a crash. | Irrelevant rows crowd out leadership roles | BAC-23 |
+| `test_pool_contains_only_role_relevant_rows` | Functional | `main()` on 3 relevant + 3 irrelevant rows (e.g. "Sales Manager", "Office Assistant", "Head of Sales") outputs exactly the 3 relevant ones. Every pool row passes the strict or relaxed gate. `pool_gate == {"input": 6, "kept": 3, "removed": 3}` and the log line shows `removed 3`. An all-irrelevant input gives an empty pool, not a crash. | Irrelevant rows crowd out leadership roles | BAC-23 |
 | `test_pool_keeps_relaxed_gate_rows_for_shortfall` | Functional | One row with `is_relevant == False` and `is_relevant_relaxed == True` (the run's "Technische Leitung (CTO) (m/w/d)" shape) is in the pool. **Pin both sub-values** in the test before asserting membership, so a fixture that stops being relaxed-only fails loudly. | Rank's shortfall fill starves | BAC-23 |
 | `test_pool_size_and_family_min_unchanged_after_gate` | Non-Functional | With defaults: `pool_target_size == 200`, `pool_family_min == 20`. With 250 relevant rows: pool length is 200 (the bound still applies). With 30 relevant + 50 irrelevant: pool length is 30 (smaller, never padded with gated-out rows). | Pool contract breaks AI cost or the loop minimums | BAC-23 |
 
@@ -187,6 +187,26 @@ Manual and optional. In the next scheduled run, the `Score + pool` log shows `Ro
   - all-irrelevant input → empty pool;
   - 250 relevant rows → bound applies;
   - a relaxed-only row with both sub-values pinned.
+
+## Deviations
+
+- Build (2026-12-04): the third irrelevant row in `test_pool_contains_only_role_relevant_rows` is
+  "Head of Sales", not "Head of Engineering and Maintenance". The test helper's company "Acme Software GmbH"
+  gives the latter an IT signal, so it passes the gate.
+
+- Review fixes on #238 (2026-12-04), all 8 warnings:
+  - **Malformed rows:** `_gate_verdict` catches `AttributeError`/`TypeError` from the gate checks. The row is
+    removed and counted as `malformed`, so the stage never aborts. This also removes the existing crash in
+    `score_job` for a non-string `title`.
+  - **Strict rows first:** new `_cap_relaxed`. Relaxed-only rows fill only the seats strict rows leave free
+    (top-scored first). `pool_gate` gains `malformed` and `relaxed_dropped`.
+  - **Tests:** 2 new tests (`test_malformed_row_is_removed_not_raised`, `test_relaxed_rows_never_displace_strict_rows`).
+    The existing tests now also check: scoring happens only after the gate (via a `score_job` spy), the kept
+    order, the per-family `pool_stats.scored` counts and the default `pool_gate`.
+  - **Docs:** the plan/PRD count is corrected to 129. The second-pass stale-artifact issue (already on `main`)
+    is recorded under "Follow-ups found during delivery" in the plan, not fixed here.
+  - **Size:** the PR grows to 277 changed lines (3 counted files), over the 200-line limit. The user asked to
+    fix all findings in this PR.
 
 ## Out of Scope
 

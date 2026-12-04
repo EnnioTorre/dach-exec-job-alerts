@@ -605,7 +605,7 @@ postings are kept, and the run does not fail.
 | Google rows with a multi-place title but no fetched job page get no location | M | L | Accepted (decision 2026-11-12). They show `—, —, —` (BAC-21) and score neutral. |
 | F1 demotes genuine DACH postings whose location stays unknown (e.g. WeGait, Wiener Neustadt, named only in the Google title) | M | M | Accepted by design (user, 2026-12-04): a posting without a location ranks as the farthest band. Location recovery (Solution 1–5) shrinks the unknown set. With F2, demoted rows still reach ranking. |
 | F2 drops a row the AI step would have rescued | L | M | Measured 0 of 200 rescues on 2026-12-03. The relaxed gate is kept in the pool filter so rank's shortfall fill still has input. |
-| F2 shrinks the pool below the validation-loop minimums (`TEST_MIN_*`) | L | M | 128 of 518 rows passed the deterministic gate on 2026-12-03, still above `RANK_TARGET_COUNT` (20). Check the minimums in the story. |
+| F2 shrinks the pool below the validation-loop minimums (`TEST_MIN_*`) | L | M | 129 of 518 rows (128 strict + 1 relaxed-only) passed the deterministic gate on 2026-12-03, still above `RANK_TARGET_COUNT` (20). Check the minimums in the story. |
 | StepStone blocks GitHub runner IPs and cannot be repaired | M | L | Accepted. The block is reported in the log, the stats and the digest, with the postings collected before it (BAC-27). The spike records whether any route works. |
 
 ## References
