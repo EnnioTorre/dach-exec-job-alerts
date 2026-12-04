@@ -8,6 +8,7 @@
 
 - `pool_jobs._role_gate` (new): keeps rows passing `rank_jobs.is_relevant` **or** `is_relevant_relaxed`, in
   order, and logs `Role gate: kept K of N rows (removed R)`.
+- `pool_jobs._cap_relaxed` (new): relaxed-only rows fill only the seats strict rows leave free.
 - `pool_jobs.main()`: runs the gate **before** `score_all`, so removed rows are not scored or geocoded. The
   envelope gains `pool_gate` (`input` / `kept` / `removed`). Pool target (200), family minimum (20) and geocode
   budget are unchanged.
@@ -23,7 +24,7 @@
 |---|---|
 | Lint | pass (ruff) |
 | Build | n/a (no build step) |
-| Tests | 507 passed, 0 failed |
+| Tests | 509 passed, 0 failed |
 | Coverage | no threshold enforced |
 | Dependency CVE scan | **not wired** |
 | Secret scan | **not run locally** (gitleaks runs in CI `quality.yml`) |
@@ -39,6 +40,14 @@
 
 - The irrelevant test row "Head of Engineering and Maintenance" was replaced by "Head of Sales": with the
   helper's company "Acme Software GmbH" it gets an IT signal and passes the gate. The spec was updated.
+
+- Review fixes (all 8 warnings from the #238 review):
+  - malformed rows are removed and counted, not raised;
+  - relaxed-only rows fill only free seats;
+  - 2 new tests plus tighter asserts;
+  - plan/PRD count corrected to 129;
+  - the second-pass issue is logged as a plan follow-up.
+  The PR is now 277 lines, over the 200-line limit, on the user's instruction.
 
 ## Review notes
 

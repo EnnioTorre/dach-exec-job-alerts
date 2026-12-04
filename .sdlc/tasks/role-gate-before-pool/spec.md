@@ -194,6 +194,20 @@ Manual and optional. In the next scheduled run, the `Score + pool` log shows `Ro
   "Head of Sales", not "Head of Engineering and Maintenance". The test helper's company "Acme Software GmbH"
   gives the latter an IT signal, so it passes the gate.
 
+- Review fixes on #238 (2026-12-04), all 8 warnings:
+  - **Malformed rows:** `_gate_verdict` catches `AttributeError`/`TypeError` from the gate checks. The row is
+    removed and counted as `malformed`, so the stage never aborts. This also removes the existing crash in
+    `score_job` for a non-string `title`.
+  - **Strict rows first:** new `_cap_relaxed`. Relaxed-only rows fill only the seats strict rows leave free
+    (top-scored first). `pool_gate` gains `malformed` and `relaxed_dropped`.
+  - **Tests:** 2 new tests (`test_malformed_row_is_removed_not_raised`, `test_relaxed_rows_never_displace_strict_rows`).
+    The existing tests now also check: scoring happens only after the gate (via a `score_job` spy), the kept
+    order, the per-family `pool_stats.scored` counts and the default `pool_gate`.
+  - **Docs:** the plan/PRD count is corrected to 129. The second-pass stale-artifact issue (already on `main`)
+    is recorded under "Follow-ups found during delivery" in the plan, not fixed here.
+  - **Size:** the PR grows to 277 changed lines (3 counted files), over the 200-line limit. The user asked to
+    fix all findings in this PR.
+
 ## Out of Scope
 
 - The comment in `.github/workflows/dach-exec-job-alerts.yml` L142 ("score every scraped row") is left as-is to
