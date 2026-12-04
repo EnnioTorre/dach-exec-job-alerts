@@ -95,3 +95,23 @@ Applies to `specify-task`. Takes precedence over the skill's defaults. Also see
   changed shared value (empty location, geocode miss, geocoding disabled, unresolved origin) its own test row.**
   *Why: the BAC-22 test asserted only Hamburg's rounded 4.0, which a 2.0 tier would also produce, and the
   unresolved-origin route to `None -> 1.8` had no test; both flagged by the test-reviewer on PR #235.*
+
+## Rules added 2026-12-04 (Story 2 / PR #238)
+
+## Check example rows and moved predicates against the real code
+
+- **Before naming an example row in a spec test ("a row that fails the gate"), run it through the real
+  predicate with the test helper's defaults and write down the result.** When a change moves an existing
+  predicate or helper to an earlier, rawer stage, state its behaviour on malformed input at the new call site.
+  When it merges two filter tiers (e.g. strict and relaxed) into one capped set, state how the downstream
+  priority between them is kept.
+  *Why: on PR #238 "Head of Engineering and Maintenance" passed the gate through the helper's "Acme Software"
+  company. The moved gate could abort the pool on a non-string URL (security review). Relaxed rows could take
+  strict rows' seats above the cap (gap-critic).*
+
+## Every ordering claim gets a test row
+
+- **Every "X runs before Y so that Z" claim in the Architecture Approach, and every derived field the change
+  alters (counts, stats, envelope defaults), gets its own falsifiable test row in Verification Criteria.**
+  *Why: on PR #238, moving the gate after scoring, or corrupting `pool_stats.scored`, the default `pool_gate`
+  or the kept-row order, left every test green; the test-reviewer flagged all four.*
