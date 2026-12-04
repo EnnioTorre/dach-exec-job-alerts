@@ -175,6 +175,10 @@ graph LR
     `Blocked: stepstone_at_cto (stepstone.at, timeout, N jobs collected before the block)`. Add no line when the
     key is missing or empty.
   - A missing or unreadable raw file must not break the digest.
+  - From the #244 review: escape `host` for Markdown when rendering (Story 4 already records `hostname` only, no
+    userinfo or port). A source skipped by the brand breaker is recorded as `timeout` with its own host, although
+    no request went to that host; the line may say so (e.g. "skipped after stepstone.at timed out") if Story 4's
+    record is extended, otherwise keep the wording neutral.
 - **Business Acceptance Criteria covered:** BAC-27 (digest), BAC-26
 - **Complexity:** S
 - **Dependencies:** Story 4
@@ -656,6 +660,13 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
   `jobs_pool.json`, then `jobs_raw.json`. `scrape_extra.py` merges its rows into `jobs_raw.json` only, so the
   re-rank reads the first-pass pool and drops them. Fix: re-run `pool_jobs.py` (and AI pre-rank) after the
   second pass, or merge extra rows through the pool.
+- **Blocked hosts are invisible to AI source suggestions** (found by the gap-critic on #244). With AI on,
+  `ai_suggest_sources.py` reads only `stats`, so a blocked source looks like a broken URL and it may suggest more
+  URLs on the same blocked host. `scrape_extra.py` then fetches them in a new process (breaker reset) and logs only
+  `SKIP`. Fix: pass `blocked_sources` to the suggester and skip blocked hosts.
+- **`blocked_sources` and digest postings can come from different passes** (gap-critic on #244). A validation-loop
+  re-scrape rewrites `jobs_raw.json`, while the rank still prefers `jobs_raw_ai.json`. Same root cause as the
+  second-pass item above.
 
 ## Delivery Status
 
@@ -664,7 +675,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S1 | ✅ merged | #235 |
 | S2 | ✅ merged | #238 |
 | S3 | ✅ merged | #241 |
-| S4 | 🔄 in review | #244 |
+| S4 | ✅ merged | #244 |
 | S5 | ⬜ not started | — |
 | S6 | ⬜ not started | — |
 | S7 | ⬜ not started | — |
