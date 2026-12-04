@@ -115,3 +115,16 @@ Applies to `specify-task`. Takes precedence over the skill's defaults. Also see
   alters (counts, stats, envelope defaults), gets its own falsifiable test row in Verification Criteria.**
   *Why: on PR #238, moving the gate after scoring, or corrupting `pool_stats.scored`, the default `pool_gate`
   or the kept-row order, left every test green; the test-reviewer flagged all four.*
+
+## Rules added 2026-12-04 (Story 3 / PR #241)
+
+## Rebuild untrusted URLs; test every accepted and rejected form
+
+- **When a parser takes a URL (or any field later rendered as Markdown) from untrusted third-party HTML, the spec
+  states the Security Surface and rebuilds the value from validated parts (fixed host + captured id) instead of
+  passing the raw attribute on. Give the validator a parametrised test with one row per accepted form (relative,
+  absolute, uppercase scheme, whitespace, query/suffix) and per rejected form (other host, look-alike host,
+  non-numeric id, empty).**
+  *Why: on PR #241 the posting-link regex matched only the start of the href and kept the rest, so
+  `/jobs/1/x)](https://evil.example)` could reach the unescaped digest, and `re.I` vs a case-sensitive
+  `startswith("http")` doubled the prefix for `HTTPS://`. Security and test reviewers caught both.*

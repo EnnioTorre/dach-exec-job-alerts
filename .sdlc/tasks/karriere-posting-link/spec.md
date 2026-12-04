@@ -1,7 +1,14 @@
 ---
 id: spec-karriere-posting-link
-status: in-progress
+status: complete
 created: 2026-12-04
+deviations:
+  - description: "Link rebuilt as https://www.karriere.at/jobs/<id> from the captured id instead of the raw href"
+    reason: "Review on #241: a suffix after the id reached the digest unescaped, and an uppercase scheme was prefixed twice"
+    spec-update-needed: false
+  - description: "Added TestParseKarriereAtHrefEdgeCases (14 cases + _market_lang_hint spy); refreshed stale parse_* line anchors in 3 docs"
+    reason: "Review on #241: edge routes (whitespace, other hosts, empty cards) were untested; anchors were stale"
+    spec-update-needed: false
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 3"
 ---
