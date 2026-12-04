@@ -187,9 +187,22 @@ class TestScoreJob:
         # (~743 km → 2.2, total 4.0), so a foreign/unknown posting can't jump DACH.
         unknown = {"title": "Chief Technology Officer", "language_hint": "en", "company": "Acme"}
         hamburg = {**unknown, "coords": (53.5511, 9.9937)}
+        hamburg_km = scoring._haversine_km(*_VIENNA_COORDS, *hamburg["coords"])
+        assert 700 < hamburg_km <= 900
+        assert scoring._distance_to_score(hamburg_km) == 2.2
         assert scoring.score_job(unknown) == 3.9
         assert scoring.score_job(hamburg) == 4.0
         assert scoring.score_job(unknown) < scoring.score_job(hamburg)
+
+    def test_unresolved_origin_scores_farthest_band(self, monkeypatch):
+        # Origin cannot be geolocated (cold cache, geocoding off) → every distance
+        # is unknown → farthest band, even for a row carrying real coords.
+        scoring._GEOCODE_CACHE.clear()
+        monkeypatch.setattr(scoring, "_vienna_origin", None)
+        assert scoring._origin() is None
+        job = {"title": "Chief Technology Officer", "coords": _VIENNA_COORDS, "language_hint": "en"}
+        assert scoring._location_distance_score(job) == 1.8
+        assert scoring.vienna_distance_score("Vienna") == 1.8
 
 
 # ---------------------------------------------------------------------------
