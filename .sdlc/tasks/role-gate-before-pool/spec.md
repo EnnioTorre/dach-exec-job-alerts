@@ -188,6 +188,12 @@ Manual and optional. In the next scheduled run, the `Score + pool` log shows `Ro
   - 250 relevant rows → bound applies;
   - a relaxed-only row with both sub-values pinned.
 
+## Deviations
+
+- Build (2026-12-04): the third irrelevant row in `test_pool_contains_only_role_relevant_rows` is
+  "Head of Sales", not "Head of Engineering and Maintenance". The test helper's company "Acme Software GmbH"
+  gives the latter an IT signal, so it passes the gate.
+
 ## Out of Scope
 
 - The comment in `.github/workflows/dach-exec-job-alerts.yml` L142 ("score every scraped row") is left as-is to
