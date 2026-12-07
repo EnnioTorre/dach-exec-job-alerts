@@ -685,7 +685,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S3 | ✅ merged | #241 |
 | S4 | ✅ merged | #244 |
 | S5 | ✅ merged | #250 |
-| S6 | ⬜ not started | — |
+| S6 | ✅ complete | [findings](../../tasks/stepstone-reachability/findings.md) |
 | S7 | ⬜ not started | — |
 | S8 | ⬜ not started | — |
 | S9 | ⬜ not started | — |
