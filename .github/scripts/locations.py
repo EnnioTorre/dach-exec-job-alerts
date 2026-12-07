@@ -150,14 +150,13 @@ def _is_out_of_geo(country: str, region: str | None = None) -> bool:
 # --- Nominatim addressdetails resolver (region/country/coords per place) -------
 # Same public endpoint and usage-policy discipline as scoring._geocode
 # (ADR-0001), plus addressdetails=1 so the response carries address.state /
-# address.country. Bounded per run, cached per place, spaced >=1 req/s, and fully
-# degrading — any failure returns None. Its budget/cache are independent of the
-# ranker's (separate pipeline stages, separate processes).
+# address.country. Bounded per run, cached per place, and spaced >=1 req/s.
+# Persistent failures raise; misses and skipped lookups remain unknown. Its
+# budget/cache are independent of the ranker's (separate pipeline stages, processes).
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _DEFAULT_GEOCODE_UA = (
     "dach-exec-job-alerts/1.0 (+https://github.com/EnnioTorre/dach-exec-job-alerts)"
 )
-_LOCATION_CACHE_VERSION = 2
 _LOCATION_GEOCODE_MAX_ATTEMPTS = 3
 _LOCATION_CACHE: dict[str, dict | None] = {}
 _loc_geocode_used = 0
@@ -390,42 +389,25 @@ def load_location_cache() -> None:
     try:
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
-        if (
-            not isinstance(raw, dict)
-            or type(raw.get("version")) is not int
-            or raw["version"] != _LOCATION_CACHE_VERSION
-            or not isinstance(raw.get("places"), dict)
-        ):
-            return
-        for key, value in raw["places"].items():
-            if value is None:
-                _LOCATION_CACHE[key] = None
-                continue
-            if not isinstance(value, dict) or "lat" not in value or "lon" not in value:
-                continue
-            try:
-                lat, lon = float(value["lat"]), float(value["lon"])
-                if not (
-                    math.isfinite(lat) and math.isfinite(lon)
-                    and -90 <= lat <= 90 and -180 <= lon <= 180
-                ):
-                    continue
-            except (TypeError, ValueError):
-                continue
-            _LOCATION_CACHE[key] = {
-                "place": value.get("place", PLACEHOLDER),
-                "region": value.get("region", PLACEHOLDER),
-                "country": value.get("country", PLACEHOLDER),
-                "coords": (lat, lon),
-                "result_class": value.get("result_class"),
-                "result_type": value.get("result_type"),
-            }
+        for k, v in raw.items():
+            if isinstance(v, dict) and "lat" in v and "lon" in v:
+                _LOCATION_CACHE[k] = {
+                    "place": v.get("place", PLACEHOLDER),
+                    "region": v.get("region", PLACEHOLDER),
+                    "country": v.get("country", PLACEHOLDER),
+                    "coords": (float(v["lat"]), float(v["lon"])),
+                    "result_class": v.get("result_class"),
+                    "result_type": v.get("result_type"),
+                }
+            else:
+                _LOCATION_CACHE[k] = None
     except (OSError, json.JSONDecodeError, ValueError, TypeError, AttributeError):
         pass
 
 
 def save_location_cache() -> None:
-    """Persist the versioned per-place cache; an empty path is a no-op."""
+    """Persist the per-place cache (hits + misses) to LOCATION_CACHE_PATH. Tolerates
+    OSError; empty path is a no-op. Mirrors scoring._save_geocode_cache."""
     path = _location_cache_path()
     if not path:
         return
@@ -447,7 +429,7 @@ def save_location_cache() -> None:
                 serializable[k] = None
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"version": _LOCATION_CACHE_VERSION, "places": serializable}, f)
+            json.dump(serializable, f)
     except OSError:
         pass
 

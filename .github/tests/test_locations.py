@@ -13,8 +13,6 @@ and the Story 2 surface:
 Pure functions need no mocking; the geocode tests mock `locations.requests.get`.
 """
 
-import json
-
 import locations
 import pytest
 import rank_jobs
@@ -26,6 +24,8 @@ class _FakeResp:
         self._payload = payload
 
     def json(self):
+        if isinstance(self._payload, BaseException):
+            raise self._payload
         return self._payload
 
 
@@ -124,6 +124,46 @@ class TestGeocodeAddressDetails:
             locations._geocode_country_classification(["Austin", "TX"])
         assert "country-classification:austin tx" not in locations._LOCATION_CACHE
 
+    @pytest.mark.parametrize("response", [
+        _FakeResp(429, []),
+        _FakeResp(503, []),
+        _FakeResp(200, ValueError("invalid JSON")),
+        _FakeResp(200, {"unexpected": "object"}),
+        _FakeResp(200, [{"address": {"city": "Wien"}}]),
+    ])
+    def test_outage_responses_retry_then_raise_without_caching(self, monkeypatch, response):
+        calls = {"n": 0}
+
+        def get(*args, **kwargs):
+            calls["n"] += 1
+            return response
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        with pytest.raises(locations.GeocodeUnavailable):
+            locations._geocode_address("Failure")
+        assert calls["n"] == locations._LOCATION_GEOCODE_MAX_ATTEMPTS
+        assert "failure" not in locations._LOCATION_CACHE
+
+    def test_legitimate_miss_is_cached(self, monkeypatch):
+        calls = []
+
+        def get(*args, **kwargs):
+            calls.append(kwargs["params"]["q"])
+            return _FakeResp(200 if len(calls) == 1 else 404, [])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        assert locations._geocode_address("Empty") is None
+        assert locations._geocode_address("Empty") is None
+        assert locations._geocode_address("Missing") is None
+        assert locations._geocode_address("Missing") is None
+        assert calls == ["Empty", "Missing"]
+
+    def test_budget_skips_are_not_cached(self, monkeypatch):
+        monkeypatch.setenv("LOCATION_GEOCODE_MAX", "0")
+        assert locations._geocode_address("Skipped") is None
+        assert locations._geocode_country_classification(["Austin", "TX"]) is None
+        assert locations._LOCATION_CACHE == {}
+
     def test_location_cache_round_trip_persists_hits_and_misses(self, monkeypatch, tmp_path):
         path = tmp_path / "location_cache.json"
         monkeypatch.setenv("LOCATION_CACHE_PATH", str(path))
@@ -135,9 +175,6 @@ class TestGeocodeAddressDetails:
         locations._LOCATION_CACHE["graz"] = hit
         locations._LOCATION_CACHE["nowhere"] = None  # negative cache entry
         locations.save_location_cache()
-        stored = json.loads(path.read_text(encoding="utf-8"))
-        assert stored["version"] == 2
-        assert stored["places"]["nowhere"] is None
 
         locations._LOCATION_CACHE.clear()
         locations.load_location_cache()
