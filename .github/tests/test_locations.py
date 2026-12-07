@@ -15,6 +15,7 @@ Pure functions need no mocking; the geocode tests mock `locations.requests.get`.
 
 import locations
 import pytest
+import rank_jobs
 
 
 class _FakeResp:
@@ -186,6 +187,113 @@ class TestGeocodeAddressDetails:
             "coords": (49.24, 6.99), "result_class": "place", "result_type": "city",
         }
         assert locations._geocode_address("remote") is None
+
+    def test_non_dach_place_classified_out_of_geo(self, monkeypatch):
+        requests_seen = []
+
+        def get(*args, **kwargs):
+            params = kwargs["params"]
+            requests_seen.append(params)
+            if "countrycodes" in params:
+                return _FakeResp(200, [])
+            return _FakeResp(200, [{
+                "lat": "51.5072", "lon": "-0.1276", "class": "place", "type": "city",
+                "address": {"city": "London", "state": "England", "country": "Vereinigtes Königreich"},
+            }])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        result = locations.normalize_location("London, England, Vereinigtes Königreich")
+
+        assert result["place"] == locations.PLACEHOLDER
+        assert result["region"] == locations.PLACEHOLDER
+        assert result["country"] == "Vereinigtes Königreich"
+        assert result["coords"] is None
+        assert rank_jobs._row_out_of_geo(result) is True
+        assert len(requests_seen) == 4
+        assert "countrycodes" not in requests_seen[-1]
+
+    def test_us_state_abbreviation_out_of_geo(self, monkeypatch):
+        def get(*args, **kwargs):
+            params = kwargs["params"]
+            if "countrycodes" in params:
+                return _FakeResp(200, [])
+            return _FakeResp(200, [{
+                "lat": "30.2672", "lon": "-97.7431", "class": "place", "type": "city",
+                "address": {"city": "Austin", "state": "Texas", "country": "Vereinigte Staaten"},
+            }])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        result = locations.normalize_location("Austin, TX")
+        assert result["country"] == "Vereinigte Staaten"
+        assert result["place"] == result["region"] == locations.PLACEHOLDER
+        assert result["coords"] is None
+        assert rank_jobs._row_out_of_geo(result) is True
+
+    def test_ambiguous_dach_names_stay_in_dach(self, monkeypatch):
+        responses = {
+            "Linz": ("place", "city", {"city": "Linz", "state": "Oberösterreich", "country": "Österreich"}),
+            "Bergheim": ("place", "town", {"town": "Bergheim", "state": "Nordrhein-Westfalen", "country": "Deutschland"}),
+            "Thüringen": ("boundary", "administrative", {"state": "Thüringen", "country": "Deutschland"}),
+        }
+        calls = []
+
+        def get(*args, **kwargs):
+            query = kwargs["params"]["q"]
+            calls.append(kwargs["params"])
+            category, result_type, address = responses[query]
+            return _FakeResp(200, [{
+                "lat": "50", "lon": "10", "class": category, "type": result_type, "address": address,
+            }])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        results = [locations.normalize_location(name) for name in responses]
+        assert [result["country"] for result in results] == ["Österreich", "Deutschland", "Deutschland"]
+        assert all(result["coords"] is not None for result in results)
+        assert len(calls) == 3
+        assert all("countrycodes" in params for params in calls)
+
+    def test_country_check_counts_against_budget(self, monkeypatch):
+        monkeypatch.setenv("LOCATION_GEOCODE_MAX", "2")
+        calls = []
+
+        def get(*args, **kwargs):
+            calls.append(kwargs["params"])
+            return _FakeResp(200, [])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        result = locations.normalize_location("Austin, TX")
+        assert result == locations._placeholder_location()
+        assert len(calls) == 2
+        assert all("countrycodes" in params for params in calls)
+
+    def test_country_classification_cache_revalidates_without_budget(self):
+        record = {
+            "place": "Austin", "region": "Texas", "country": "Vereinigte Staaten",
+            "coords": (30.2672, -97.7431), "result_class": "place", "result_type": "city",
+        }
+        locations._LOCATION_CACHE["country-classification:austin tx"] = record
+
+        assert locations._geocode_country_classification(["Austin", "TX"]) == record
+        assert locations._loc_geocode_used == 0
+
+    @pytest.mark.parametrize(
+        "result_class, result_type, state",
+        [("place", "city", "Oklahoma"), ("amenity", "restaurant", "Texas")],
+    )
+    def test_unmatched_country_classification_is_rejected(
+        self, monkeypatch, result_class, result_type, state,
+    ):
+        def get(*args, **kwargs):
+            params = kwargs["params"]
+            if "countrycodes" in params:
+                return _FakeResp(200, [])
+            return _FakeResp(200, [{
+                "lat": "30.2672", "lon": "-97.7431", "class": result_class, "type": result_type,
+                "address": {"city": "Austin", "state": state, "country": "Vereinigte Staaten"},
+            }])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        assert locations.normalize_location("Austin, TX") == locations._placeholder_location()
 
 
 class TestNormalizeLocation:
@@ -360,12 +468,32 @@ class TestNormalizeLocation:
         assert a == b
         assert a["display"] == "Wien, Wien, Österreich"
 
-    def test_normalize_out_of_geo_place_flagged(self, monkeypatch):
-        sf = {"place": "San Francisco", "region": "California", "country": "USA", "coords": (37.7749, -122.4194)}
-        monkeypatch.setattr(locations, "_geocode_address", lambda p: sf)
-        result = locations.normalize_location("San Francisco, CA")
-        assert result["country"] == "USA"
+    def test_normalize_foreign_location_keeps_country_only(self, monkeypatch):
+        requests_seen = []
+
+        def get(*args, **kwargs):
+            params = kwargs["params"]
+            requests_seen.append(params)
+            if "countrycodes" in params:
+                return _FakeResp(200, [])
+            return _FakeResp(200, [{
+                "lat": "37.7749", "lon": "-122.4194", "class": "place", "type": "city",
+                "address": {
+                    "city": "San Francisco", "state": "California",
+                    "country": "Vereinigte Staaten",
+                },
+            }])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        result = locations.normalize_location("San Francisco, California")
+
+        assert result["place"] == locations.PLACEHOLDER
+        assert result["region"] == locations.PLACEHOLDER
+        assert result["country"] == "Vereinigte Staaten"
+        assert result["coords"] is None
         assert locations._is_out_of_geo(result["country"], result["region"]) is True
+        assert len(requests_seen) == 3
+        assert "countrycodes" not in requests_seen[-1]
 
     def test_normalize_degrades_to_placeholder_when_nothing_resolves(self, monkeypatch):
         placeholder = {
@@ -375,6 +503,7 @@ class TestNormalizeLocation:
         }
         # Nothing resolves (resolver returns None) -> placeholder, never raises.
         monkeypatch.setattr(locations, "_geocode_address", lambda p: None)
+        monkeypatch.setattr(locations, "_geocode_country_classification", lambda parts: None)
         assert locations.normalize_location("Someplace") == placeholder
         # A filter/facet list (> MAX_LOCATION_PARTS) is rejected by the cleaner first (digest #121 role #4).
         filter_list = (

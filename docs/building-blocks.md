@@ -102,6 +102,9 @@ recognized country text is retained when mixed with a non-place qualifier. Resol
 cache hits are accepted only when their normalized name matches the query and their Nominatim
 category is an inhabited place or administrative area. Older cache entries without validation
 metadata are treated as unresolved.
+If restricted part lookups find no in-geography match, one whole-query lookup may classify a
+validated foreign country only; it is charged to the same budget/cache and never supplies a place
+or coordinates.
 
 | Symbol | File | Responsibility | Key signature |
 |---|---|---|---|
