@@ -1,7 +1,14 @@
 ---
 id: spec-blocked-source-digest
-status: in-progress
+status: complete
 created: 2026-12-07
+deviations:
+  - description: "Normalize U+2028/U+2029 and render blocked records as separate Markdown list items in both issue paths"
+    reason: "Review on #250 found Unicode line separators and Markdown paragraph folding could make public digest output ambiguous"
+    spec-update-needed: false
+  - description: "Added malformed-sidecar, invalid-count, hostile HTML/autolink, and populated-main-branch coverage"
+    reason: "Review on #250 identified error and publication paths that needed explicit regression tests"
+    spec-update-needed: false
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 5"
 ---
