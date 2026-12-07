@@ -1,6 +1,6 @@
 ---
 id: spec-non-place-and-match-validation
-status: specified
+status: complete
 created: 2026-12-07
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 8"
