@@ -41,6 +41,11 @@ _JUNK_PHRASES = (
 # accepted via its region (see _is_out_of_geo).
 _DACH_COUNTRIES = {"österreich", "deutschland", "schweiz"}
 _SOUTH_TYROL_REGION = "südtirol"
+_CITY_STATE_REGIONS = {
+    ("wien", "österreich"): "Wien",
+    ("berlin", "deutschland"): "Berlin",
+    ("hamburg", "deutschland"): "Hamburg",
+}
 
 # Reference point for nearest-place selection in normalize_location.
 _VIENNA = (48.2082, 16.3738)
@@ -282,27 +287,80 @@ def _placeholder_location() -> dict:
     }
 
 
+def _is_settlement(record: dict) -> bool:
+    return bool((record.get("place") or "").strip()) and record.get("place") != PLACEHOLDER
+
+
+def _has_hierarchical_context(resolved: list[tuple[str, dict]]) -> bool:
+    for earlier_index, _, earlier in resolved:
+        context = {
+            value.strip().casefold()
+            for value in (earlier.get("region", ""), earlier.get("country", ""))
+            if value and value != PLACEHOLDER
+        }
+        for later_index, later_part, later in resolved:
+            if later_index <= earlier_index:
+                continue
+            if later_part.strip().casefold() in context:
+                return True
+            if not _is_settlement(later):
+                earlier_region = earlier.get("region", "").strip().casefold()
+                later_region = later.get("region", "").strip().casefold()
+                if (
+                    earlier_region not in {"", PLACEHOLDER.casefold()}
+                    and later_region not in {"", PLACEHOLDER.casefold()}
+                ):
+                    if earlier_region == later_region:
+                        return True
+                    continue
+                earlier_country = earlier.get("country", "").strip().casefold()
+                later_country = later.get("country", "").strip().casefold()
+                if (
+                    earlier_country not in {"", PLACEHOLDER.casefold()}
+                    and earlier_country == later_country
+                ):
+                    return True
+    return False
+
+
 def normalize_location(raw: str) -> dict:
     """
     Turn a raw scraped location string into one standard structured location:
     {place, region, country, coords, display} in German-market local form, with
     PLACEHOLDER for unknown parts. Cleans + splits (clean_location_parts), resolves
-    each candidate via _geocode_address, picks the in-geography candidate closest to
-    Vienna (falling back to the best out-of-geography one so the caller can drop it),
-    and composes `display` = "place, region, country". Never raises; degrades to the
-    placeholder result when nothing resolves.
+    each candidate via _geocode_address, keeps the most-specific place for a
+    hierarchical location, and otherwise picks the in-geography candidate closest
+    to Vienna (falling back to the best out-of-geography one so the caller can drop
+    it). Never raises; degrades to the placeholder result when nothing resolves.
     """
-    resolved = [rec for part in clean_location_parts(raw) if (rec := _geocode_address(part))]
+    resolved = [
+        (index, part, rec)
+        for index, part in enumerate(clean_location_parts(raw))
+        if (rec := _geocode_address(part))
+    ]
     if not resolved:
         return _placeholder_location()
 
-    in_geo = [r for r in resolved if not _is_out_of_geo(r["country"], r["region"])]
-    pool = in_geo or resolved
-    winner = min(pool, key=lambda r: _haversine_km(_VIENNA[0], _VIENNA[1], r["coords"][0], r["coords"][1]))
+    settlements = [record for _, _, record in resolved if _is_settlement(record)]
+    distinct_settlements = {record["place"].strip().casefold() for record in settlements}
+    if len(distinct_settlements) <= 1 and _has_hierarchical_context(resolved):
+        winner = settlements[0] if settlements else resolved[0][2]
+    else:
+        candidates = settlements or [record for _, _, record in resolved]
+        in_geo = [r for r in candidates if not _is_out_of_geo(r["country"], r["region"])]
+        pool = in_geo or candidates
+        winner = min(
+            pool,
+            key=lambda r: _haversine_km(
+                _VIENNA[0], _VIENNA[1], r["coords"][0], r["coords"][1]
+            ),
+        )
 
     place = winner.get("place", PLACEHOLDER)
     region = winner.get("region", PLACEHOLDER)
     country = winner.get("country", PLACEHOLDER)
+    if region == PLACEHOLDER:
+        region = _CITY_STATE_REGIONS.get((place.strip().casefold(), country.strip().casefold()), region)
     return {
         "place": place,
         "region": region,
