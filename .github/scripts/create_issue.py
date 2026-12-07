@@ -19,7 +19,7 @@ from pathlib import Path
 import copilot_client
 
 RAW_JOBS_PATH = "/tmp/jobs/jobs_raw.json"
-_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
 _MARKDOWN_SPECIALS_RE = re.compile(f"([{re.escape(string.punctuation)}])")
 
 
@@ -56,7 +56,7 @@ def _blocked_source_lines(blocked_sources: object) -> list[str]:
         escaped = tuple(_escape_markdown_text(field) for field in fields)
         count = record["collected_before_block"]
         lines.append(
-            f"Blocked: {escaped[0]} ({escaped[1]}, {escaped[2]}, "
+            f"- Blocked: {escaped[0]} ({escaped[1]}, {escaped[2]}, "
             f"{count} jobs collected {collected_text})"
         )
     return lines
@@ -378,7 +378,6 @@ def format_body(data: dict) -> str:
     if blocked_lines:
         lines.extend(blocked_lines)
         lines.append("")
-        lines.append("")
 
     def _is_job_ad_url(url: str) -> bool:
         u = (url or "").lower()
@@ -502,7 +501,10 @@ def main() -> None:
         body_lines.append("**Source diagnostics:**")
         for src, count in stats.items():
             body_lines.append(f"- `{src}`: {count} listings")
-        body_lines.extend(_blocked_source_lines(data.get("blocked_sources")))
+        blocked_lines = _blocked_source_lines(data.get("blocked_sources"))
+        if blocked_lines:
+            body_lines.append("")
+            body_lines.extend(blocked_lines)
         body = "\n".join(body_lines)
     else:
         title = f"[DACH Jobs] Top Exec Roles (weighted-ranked) — {today}"

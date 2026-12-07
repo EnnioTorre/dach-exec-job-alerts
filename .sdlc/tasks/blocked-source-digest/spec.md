@@ -61,7 +61,8 @@ dependency.
    collected before the block.
 6. Treat source name, host, and cause as untrusted text because these values are written into a
    public GitHub issue. Escape Markdown metacharacters and normalize line breaks/control characters
-   so values cannot create links, headings, extra digest lines, or alter surrounding Markdown.
+   (including U+2028/U+2029) so values cannot create links, headings, extra digest lines, or alter
+   surrounding Markdown. Render each blocked source as its own Markdown list item in both issue paths.
    Keep the count numeric and render it as a decimal integer.
 
 The raw file may be from a later validation-loop scrape than the ranked/enriched job artifact.
@@ -113,8 +114,10 @@ No new files are needed; the existing digest script, test module, and data-flow 
 | `test_digest_header_lists_blocked_sources` | Functional | Each valid source appears once with source, host, cause, and N in deterministic order; timeout wording allows for a same-brand breaker skip | Reader unaware of missing boards | BAC-27 |
 | `test_digest_header_omits_blocked_line_when_none` | Functional | Missing, empty, or wholly malformed block metadata adds no blocked-source line | Misleading header | BAC-27 |
 | `test_digest_survives_missing_raw_file` | Non-Functional | Missing or unreadable/malformed raw metadata does not prevent digest data loading or body formatting; an existing ranked/enriched artifact remains usable | Report feature blocks the digest | BAC-27 |
+| `test_digest_survives_malformed_raw_metadata`, `test_raw_read_error_is_ignored` | Non-Functional | Invalid JSON, non-object metadata, wrong field type, and read errors warn and fall back to no blocked-source records | Malformed sidecar blocks issue publication | BAC-27 |
 | `test_digest_header_escapes_untrusted_fields` | Functional | Malicious Markdown metacharacters and newlines in source name, host, or cause cannot create links, headings, or additional lines; malformed records are skipped without losing valid records | Public issue content is altered by malformed metadata | BAC-27 |
-| `test_no_jobs_digest_includes_blocked_sources` | Functional | `main()`'s empty-jobs issue body contains the blocked-source line and still follows the existing no-listings title/body path, without network calls | A fully blocked scrape publishes no explanation | BAC-27 |
+| `test_digest_malformed_records_warn_and_render_no_lines` | Functional | Boolean, string, and negative counts are rejected with warnings and no blocked-source output | Invalid counts are published as trusted metadata | BAC-27 |
+| `test_no_jobs_digest_includes_blocked_sources` | Functional | `main()`'s empty and populated issue bodies contain blocked-source lines and retain their existing title/body paths, without network calls | A blocked scrape publishes no explanation | BAC-27 |
 
 ### Acceptance Verification (UAT)
 
@@ -122,7 +125,7 @@ No new files are needed; the existing digest script, test module, and data-flow 
 |-----------|----------------|------------------|----------------|-----|
 | `uat_stepstone_sources_contribute_or_are_reported` | Acceptance | On the first scheduled run after merge, each StepStone source has at least one posting or appears in the digest's Blocked section; timeout wording may clarify a same-brand breaker skip | Silent board loss continues | BAC-26 |
 
-The three CT test names in the plan are retained verbatim. The two additional CT tests cover the public Markdown surface and the distinct no-jobs `main()` branch; add their rows to the plan's Test Plan and Story 5 test list in the first implementation commit.
+The CT methods above and the Story 5 tests in the plan cover sidecar failures, malformed records, both publication branches, and public Markdown safety. Review refinements extend control normalization to U+2028/U+2029 and use separate Markdown list items in both issue paths.
 
 ## Blast Radius
 

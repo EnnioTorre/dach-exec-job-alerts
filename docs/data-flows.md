@@ -41,7 +41,6 @@ sequenceDiagram
     participant R as rank_jobs.py main() [L637]
     participant IN as jobs_raw_ai.json ?? jobs_raw.json
     participant OUT as jobs_ranked.json
-    participant RAW as jobs_raw.json
     participant CI as create_issue.py main() [L490]
     participant GH as GitHub Issues
 
@@ -52,10 +51,8 @@ sequenceDiagram
     R->>R: scoring.score_job() = 0.35·loc + 0.35·lang + 0.30·relevance
     R->>R: sort desc, English-preference, source diversify, per-source cap
     R->>OUT: write jobs_ranked.json
-    CI->>OUT: load_data() (jobs_enriched.json preferred) [L85]
-    CI->>RAW: load optional blocked_sources sidecar
+    CI->>OUT: load_data() (jobs_enriched.json preferred + raw blocked-source sidecar) [L85]
     CI->>CI: format_body() digest tables + blocked-source lines [L353]
-    Note over CI: The no-jobs issue body also includes blocked-source lines
     CI->>GH: gh issue create --title ... --label job-digest [L467]
 ```
 
