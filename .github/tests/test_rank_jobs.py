@@ -14,6 +14,7 @@ These functions are pure and side-effect free, so no mocking is needed.
 
 import json
 
+import locations
 import position_filter
 import pytest
 import rank_jobs
@@ -840,6 +841,28 @@ class TestStandardizedLocationRanking:
         assert ai_row["display"] == "München, Bayern, Deutschland"
         assert ai_row["country"] == "Deutschland"
         assert untouched["coords"] == (47.0707, 15.4395)   # untouched, not re-normalized
+
+    def test_ai_rewritten_location_follows_same_rules(self, monkeypatch):
+        graz = {
+            "place": "Graz", "region": "Steiermark", "country": "Österreich",
+            "coords": (47.0707, 15.4395), "result_class": "place", "result_type": "city",
+        }
+
+        monkeypatch.setenv("RANK_GEOCODE", "true")
+        monkeypatch.setattr(locations, "_LOCATION_CACHE", {})
+        monkeypatch.setattr(locations, "_loc_geocode_used", 0)
+        monkeypatch.setattr(locations, "_last_loc_geocode_ts", 0.0)
+        monkeypatch.setattr(locations.time, "sleep", lambda *args, **kwargs: None)
+        monkeypatch.setattr(locations, "_geocode_address_query", lambda part: graz if part == "Graz" else None)
+
+        remote_row = {"location": "Remote", "display": "old AI display"}
+        graz_row = {"location": "Graz, Styria, Austria", "display": "old AI display"}
+        rank_jobs._renormalize_rows([remote_row, graz_row])
+
+        assert remote_row["display"] == "—, —, —"
+        assert remote_row["coords"] is None
+        assert graz_row["display"] == "Graz, Steiermark, Österreich"
+        assert graz_row["coords"] == graz["coords"]
 
     def test_rank_preserves_existing_resolved_place_scores(self, monkeypatch):
         def _boom(raw):

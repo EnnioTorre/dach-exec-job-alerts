@@ -76,11 +76,13 @@ class TestGeocodeAddressDetails:
     def test_addressdetails_resolves_region_country_coords_for_place(self, monkeypatch):
         payload = [{
             "lat": "47.0707", "lon": "15.4395",
+            "class": "place", "type": "city",
             "address": {"city": "Graz", "state": "Steiermark", "country": "Österreich"},
         }]
         monkeypatch.setattr(locations.requests, "get", lambda *a, **k: _FakeResp(200, payload))
         assert locations._geocode_address("Graz") == {
             "place": "Graz", "region": "Steiermark", "country": "Österreich", "coords": (47.0707, 15.4395),
+            "result_class": "place", "result_type": "city",
         }
 
     def test_geocode_failure_degrades_to_none(self, monkeypatch):
@@ -100,7 +102,10 @@ class TestGeocodeAddressDetails:
         path = tmp_path / "location_cache.json"
         monkeypatch.setenv("LOCATION_CACHE_PATH", str(path))
         locations._LOCATION_CACHE.clear()
-        hit = {"place": "Graz", "region": "Steiermark", "country": "Österreich", "coords": (47.0707, 15.4395)}
+        hit = {
+            "place": "Graz", "region": "Steiermark", "country": "Österreich",
+            "coords": (47.0707, 15.4395), "result_class": "place", "result_type": "city",
+        }
         locations._LOCATION_CACHE["graz"] = hit
         locations._LOCATION_CACHE["nowhere"] = None  # negative cache entry
         locations.save_location_cache()
@@ -114,18 +119,25 @@ class TestGeocodeAddressDetails:
         def _boom(*a, **k):
             raise AssertionError("network called for a cached place")
 
-        cached = {"region": "Steiermark", "country": "Österreich", "coords": (47.0707, 15.4395)}
+        cached = {
+            "place": "Graz", "region": "Steiermark", "country": "Österreich",
+            "coords": (47.0707, 15.4395), "result_class": "place", "result_type": "city",
+        }
         locations._LOCATION_CACHE["graz"] = cached
         monkeypatch.setattr(locations.requests, "get", _boom)
         assert locations._geocode_address("Graz") == cached
 
     def test_addressdetails_respects_per_run_budget(self, monkeypatch):
         monkeypatch.setenv("LOCATION_GEOCODE_MAX", "1")
-        payload = [{"lat": "48.2082", "lon": "16.3738", "address": {"state": "Wien", "country": "Österreich"}}]
         calls = {"n": 0}
 
         def _get(*a, **k):
             calls["n"] += 1
+            query = k["params"]["q"]
+            payload = [{
+                "lat": "48.2082", "lon": "16.3738", "class": "place", "type": "city",
+                "address": {"city": query, "state": "Wien", "country": "Österreich"},
+            }]
             return _FakeResp(200, payload)
 
         monkeypatch.setattr(locations.requests, "get", _get)
@@ -138,7 +150,11 @@ class TestGeocodeAddressDetails:
     def test_south_tyrol_maps_to_suedtirol(self, monkeypatch):
         payload = [{
             "lat": "46.4983", "lon": "11.3548",
-            "address": {"state": "Trentino-Alto Adige/Südtirol", "country": "Italien", "country_code": "it"},
+            "class": "place", "type": "town",
+            "address": {
+                "city": "Bozen", "state": "Trentino-Alto Adige/Südtirol",
+                "country": "Italien", "country_code": "it",
+            },
         }]
         monkeypatch.setattr(locations.requests, "get", lambda *a, **k: _FakeResp(200, payload))
         rec = locations._geocode_address("Bozen")
@@ -146,8 +162,72 @@ class TestGeocodeAddressDetails:
         assert rec["country"] == "Italien"
         assert locations._is_out_of_geo(rec["country"], rec["region"]) is False
 
+    def test_lookup_result_name_mismatch_rejected(self, monkeypatch):
+        responses = {
+            "Graz": [{
+                "lat": "47.5", "lon": "13.5", "class": "place", "type": "town",
+                "address": {"town": "Guntersblum", "state": "Rheinland-Pfalz", "country": "Deutschland"},
+            }],
+            "Town": [{
+                "lat": "47.5", "lon": "13.5", "class": "amenity", "type": "restaurant",
+                "address": {"city": "Town", "state": "Steiermark", "country": "Österreich"},
+            }],
+        }
+        monkeypatch.setattr(
+            locations.requests, "get",
+            lambda *a, **k: _FakeResp(200, responses[k["params"]["q"]]),
+        )
+
+        assert locations._geocode_address("Graz") is None
+        assert locations._geocode_address("Town") is None
+
+        locations._LOCATION_CACHE["remote"] = {
+            "place": "Saarbrücken", "region": "Saarland", "country": "Deutschland",
+            "coords": (49.24, 6.99), "result_class": "place", "result_type": "city",
+        }
+        assert locations._geocode_address("remote") is None
+
 
 class TestNormalizeLocation:
+    def test_non_place_text_yields_placeholder(self, monkeypatch):
+        calls = []
+
+        def geocode(part):
+            calls.append(part)
+            return {
+                "place": "Graz", "region": "Steiermark", "country": "Österreich",
+                "coords": (47.0707, 15.4395),
+            }
+
+        monkeypatch.setattr(locations, "_geocode_address", geocode)
+        unknown = locations._placeholder_location()
+        for value in ("remote", "Home-Office", "bundesweit", "Europäische Union", "EU", "EEA", "EMEA", "DACH"):
+            assert locations.normalize_location(value) == unknown
+        assert calls == []
+
+        result = locations.normalize_location("Graz (hybrid)")
+        assert result["place"] == "Graz"
+        assert calls == ["Graz"]
+
+    def test_country_kept_from_mixed_text(self, monkeypatch):
+        calls = []
+        payload = [{
+            "lat": "51.2", "lon": "10.4", "class": "boundary", "type": "administrative",
+            "address": {"country": "Deutschland"},
+        }]
+
+        def get(*args, **kwargs):
+            calls.append(kwargs["params"]["q"])
+            return _FakeResp(200, payload)
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        result = locations.normalize_location("Germany (hybrid)")
+
+        assert result["place"] == locations.PLACEHOLDER
+        assert result["region"] == locations.PLACEHOLDER
+        assert result["country"] == "Deutschland"
+        assert calls == ["Germany"]
+
     def test_normalize_builds_place_region_country_display(self, monkeypatch):
         rec = {"place": "Wels", "region": "Oberösterreich", "country": "Österreich", "coords": (48.1575, 14.0289)}
         monkeypatch.setattr(locations, "_geocode_address", lambda p: rec)
