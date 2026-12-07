@@ -157,6 +157,7 @@ _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _DEFAULT_GEOCODE_UA = (
     "dach-exec-job-alerts/1.0 (+https://github.com/EnnioTorre/dach-exec-job-alerts)"
 )
+_LOCATION_CACHE_VERSION = 2
 _LOCATION_GEOCODE_MAX_ATTEMPTS = 3
 _LOCATION_CACHE: dict[str, dict | None] = {}
 _loc_geocode_used = 0
@@ -382,14 +383,21 @@ def _location_cache_path() -> str:
 
 
 def load_location_cache() -> None:
-    """Load the versioned per-place cache; ignore legacy or malformed cache envelopes."""
+    """Load a versioned per-place cache, ignoring legacy or malformed envelopes."""
     path = _location_cache_path()
     if not path:
         return
     try:
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
-        for k, v in raw.items():
+        if (
+            not isinstance(raw, dict)
+            or type(raw.get("version")) is not int
+            or raw["version"] != _LOCATION_CACHE_VERSION
+            or not isinstance(raw.get("places"), dict)
+        ):
+            return
+        for k, v in raw["places"].items():
             if isinstance(v, dict) and "lat" in v and "lon" in v:
                 _LOCATION_CACHE[k] = {
                     "place": v.get("place", PLACEHOLDER),
@@ -406,8 +414,7 @@ def load_location_cache() -> None:
 
 
 def save_location_cache() -> None:
-    """Persist the per-place cache (hits + misses) to LOCATION_CACHE_PATH. Tolerates
-    OSError; empty path is a no-op. Mirrors scoring._save_geocode_cache."""
+    """Persist a versioned per-place cache. Tolerates OSError; empty path is a no-op."""
     path = _location_cache_path()
     if not path:
         return
@@ -429,7 +436,7 @@ def save_location_cache() -> None:
                 serializable[k] = None
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(serializable, f)
+            json.dump({"version": _LOCATION_CACHE_VERSION, "places": serializable}, f)
     except OSError:
         pass
 
