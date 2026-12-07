@@ -61,6 +61,14 @@ _NAME_ALIASES = {
     "austria": "österreich",
     "switzerland": "schweiz",
     "italy": "italien",
+    "united kingdom": "vereinigtes königreich",
+    "uk": "vereinigtes königreich",
+    "great britain": "vereinigtes königreich",
+    "united states": "vereinigte staaten",
+    "united states of america": "vereinigte staaten",
+    "usa": "vereinigte staaten",
+    "us": "vereinigte staaten",
+    "tx": "texas",
 }
 _INHABITED_PLACE_TYPES = {
     "city", "town", "village", "municipality", "suburb",
@@ -196,19 +204,21 @@ def _to_place(address: dict) -> str:
     return PLACEHOLDER
 
 
-def _geocode_address_query(place: str) -> dict | None:
+def _geocode_address_query(place: str, countrycodes: str | None = "at,de,ch,it") -> dict | None:
     """One lookup. Includes private Nominatim category metadata for validation/cache."""
     try:
+        params = {
+            "q": place,
+            "format": "json",
+            "limit": 1,
+            "addressdetails": 1,
+            "accept-language": "de",
+        }
+        if countrycodes:
+            params["countrycodes"] = countrycodes
         resp = requests.get(
             _NOMINATIM_URL,
-            params={
-                "q": place,
-                "format": "json",
-                "limit": 1,
-                "addressdetails": 1,
-                "countrycodes": "at,de,ch,it",
-                "accept-language": "de",
-            },
+            params=params,
             headers={"User-Agent": os.getenv("RANK_GEOCODE_USER_AGENT", _DEFAULT_GEOCODE_UA)},
             timeout=(3.05, 10),
         )
@@ -234,18 +244,65 @@ def _geocode_address_query(place: str) -> dict | None:
 
 
 def _record_matches_query(place: str, record: dict) -> bool:
-    result_class = record.get("result_class")
-    result_type = record.get("result_type")
-    if not (
-        (result_class == "place" and result_type in _INHABITED_PLACE_TYPES)
-        or (result_class == "boundary" and result_type == "administrative")
-    ):
+    if not _record_matches_category(record):
         return False
-    names = (record.get("place", ""),) if result_class == "place" else (
-        record.get("place", ""), record.get("region", ""), record.get("country", ""),
-    )
+    result_class = record.get("result_class")
+    if result_class == "place":
+        names = (record.get("place", ""),)
+    else:
+        names = (record.get("place", ""), record.get("region", ""), record.get("country", ""))
     query = _match_name_alias(place)
     return any(name and name != PLACEHOLDER and _match_name_alias(name) == query for name in names)
+
+
+def _record_matches_category(record: dict) -> bool:
+    result_class = record.get("result_class")
+    result_type = record.get("result_type")
+    return (
+        (result_class == "place" and result_type in _INHABITED_PLACE_TYPES)
+        or (result_class == "boundary" and result_type == "administrative")
+    )
+
+
+def _record_matches_components(parts: list[str], record: dict) -> bool:
+    if not parts or not _record_matches_category(record):
+        return False
+    fields = (
+        record.get("place", ""),
+        record.get("region", ""),
+        record.get("country", ""),
+    )
+    used = set()
+    for index, part in enumerate(parts):
+        query = _match_name_alias(part)
+        candidates = range(3) if index == 0 else (1, 2)
+        match = next(
+            (
+                field_index for field_index in candidates
+                if field_index not in used
+                and fields[field_index]
+                and fields[field_index] != PLACEHOLDER
+                and _match_name_alias(fields[field_index]) == query
+            ),
+            None,
+        )
+        if match is None:
+            return False
+        used.add(match)
+    return True
+
+
+def _geocode_lookup(place: str, countrycodes: str | None) -> dict | None:
+    global _loc_geocode_used, _last_loc_geocode_ts
+    if _loc_geocode_used >= _location_geocode_budget():
+        return None
+
+    elapsed = time.monotonic() - _last_loc_geocode_ts
+    if elapsed < 1.0:
+        time.sleep(1.0 - elapsed)
+    _loc_geocode_used += 1
+    _last_loc_geocode_ts = time.monotonic()
+    return _geocode_address_query(place, countrycodes=countrycodes)
 
 
 def _geocode_address(place: str) -> dict | None:
@@ -263,19 +320,26 @@ def _geocode_address(place: str) -> dict | None:
     if not _location_geocoding_enabled():
         return None
 
-    global _loc_geocode_used, _last_loc_geocode_ts
+    record = _geocode_lookup(place, countrycodes="at,de,ch,it")
+    if record and not _record_matches_query(place, record):
+        record = None
+    _LOCATION_CACHE[key] = record
+    return record
+
+
+def _geocode_country_classification(parts: list[str]) -> dict | None:
+    if not _location_geocoding_enabled():
+        return None
+    query = ", ".join(parts)
+    key = f"country-classification:{_normalize_match_name(query)}"
+    if key in _LOCATION_CACHE:
+        cached = _LOCATION_CACHE[key]
+        return cached if cached and _record_matches_components(parts, cached) else None
     if _loc_geocode_used >= _location_geocode_budget():
         return None
 
-    # Honour Nominatim's <=1 req/s usage policy.
-    elapsed = time.monotonic() - _last_loc_geocode_ts
-    if elapsed < 1.0:
-        time.sleep(1.0 - elapsed)
-
-    _loc_geocode_used += 1
-    _last_loc_geocode_ts = time.monotonic()
-    record = _geocode_address_query(place)
-    if record and not _record_matches_query(place, record):
+    record = _geocode_lookup(query, countrycodes=None)
+    if record and not _record_matches_components(parts, record):
         record = None
     _LOCATION_CACHE[key] = record
     return record
@@ -391,27 +455,46 @@ def normalize_location(raw: str) -> dict:
     Turn a raw scraped location string into one standard structured location:
     {place, region, country, coords, display} in German-market local form, with
     PLACEHOLDER for unknown parts. Cleans + splits (clean_location_parts), resolves
-    each candidate via _geocode_address, keeps the most-specific place for a
-    hierarchical location, and otherwise picks the in-geography candidate closest
-    to Vienna (falling back to the best out-of-geography one so the caller can drop
-    it). Never raises; degrades to the placeholder result when nothing resolves.
+    each candidate via _geocode_address, keeps the most-specific in-geography place
+    for a hierarchical location, or the in-geography candidate closest to Vienna.
+    When no in-geography result exists, it may retain a validated foreign country
+    without its place or coordinates. Never raises; degrades to the placeholder
+    result when nothing resolves.
     """
     resolved = []
     for index, part in enumerate(clean_location_parts(raw)):
         query = _strip_non_place_qualifier(part)
         if query and (record := _geocode_address(query)):
             resolved.append((index, query, record))
-    if not resolved:
+
+    in_geo = [
+        record for _, _, record in resolved
+        if not _is_out_of_geo(record["country"], record["region"])
+    ]
+    if not in_geo:
+        parts = [part for part in (_strip_non_place_qualifier(part) for part in clean_location_parts(raw)) if part]
+        classification = _geocode_country_classification(parts) if parts else None
+        if classification and _is_out_of_geo(classification["country"], classification["region"]):
+            country = classification["country"]
+            return {
+                "place": PLACEHOLDER,
+                "region": PLACEHOLDER,
+                "country": country,
+                "coords": None,
+                "display": f"{PLACEHOLDER}, {PLACEHOLDER}, {country}",
+            }
         return _placeholder_location()
 
-    settlements = [record for _, _, record in resolved if _is_settlement(record)]
+    settlements = [record for record in in_geo if _is_settlement(record)]
     distinct_settlements = {record["place"].strip().casefold() for record in settlements}
-    if len(distinct_settlements) <= 1 and _has_hierarchical_context(resolved):
-        winner = settlements[0] if settlements else resolved[0][2]
+    in_geo_resolved = [
+        item for item in resolved
+        if not _is_out_of_geo(item[2]["country"], item[2]["region"])
+    ]
+    if len(distinct_settlements) <= 1 and _has_hierarchical_context(in_geo_resolved):
+        winner = settlements[0] if settlements else in_geo_resolved[0][2]
     else:
-        candidates = settlements or [record for _, _, record in resolved]
-        in_geo = [r for r in candidates if not _is_out_of_geo(r["country"], r["region"])]
-        pool = in_geo or candidates
+        pool = settlements or in_geo
         winner = min(
             pool,
             key=lambda r: _haversine_km(

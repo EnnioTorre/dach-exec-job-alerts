@@ -853,7 +853,10 @@ class TestStandardizedLocationRanking:
         monkeypatch.setattr(locations, "_loc_geocode_used", 0)
         monkeypatch.setattr(locations, "_last_loc_geocode_ts", 0.0)
         monkeypatch.setattr(locations.time, "sleep", lambda *args, **kwargs: None)
-        monkeypatch.setattr(locations, "_geocode_address_query", lambda part: graz if part == "Graz" else None)
+        monkeypatch.setattr(
+            locations, "_geocode_address_query",
+            lambda part, **kwargs: graz if part == "Graz" else None,
+        )
 
         remote_row = {"location": "Remote", "display": "old AI display"}
         graz_row = {"location": "Graz, Styria, Austria", "display": "old AI display"}

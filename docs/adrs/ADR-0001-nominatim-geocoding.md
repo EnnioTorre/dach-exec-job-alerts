@@ -48,7 +48,10 @@ server-side geocoding in the ranking stage, called with the project's existing `
   also called with `addressdetails=1` by `locations._geocode_address` to read `address.state` /
   `address.country` (region/country), under the identical policy — descriptive User-Agent, ≥1 req/s,
   bounded by its own `LOCATION_GEOCODE_MAX` knob (falls back to `RANK_GEOCODE_MAX`), cached per place,
-  degrading to `None`. One extra request parameter; no new endpoint, service, dependency, or secret.
+  degrading to `None`. Ordinary lookups stay restricted to AT/DE/CH/IT. If no validated in-geography
+  result exists, one whole-query lookup may omit `countrycodes` solely to validate the foreign country;
+  it shares the same rate limit, cache and budget, and never supplies a place or coordinates. No new
+  endpoint, service, dependency, or secret.
 
 ## Consequences
 
