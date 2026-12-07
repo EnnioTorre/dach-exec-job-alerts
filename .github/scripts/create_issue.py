@@ -10,6 +10,7 @@ Exits 0 on success, 1 on failure.
 import json
 import os
 import re
+import string
 import subprocess
 import sys
 from datetime import date
@@ -17,12 +18,77 @@ from pathlib import Path
 
 import copilot_client
 
+RAW_JOBS_PATH = "/tmp/jobs/jobs_raw.json"
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+_MARKDOWN_SPECIALS_RE = re.compile(f"([{re.escape(string.punctuation)}])")
+
+
+def _escape_markdown_text(value: str) -> str:
+    text = _CONTROL_CHARS_RE.sub(" ", value).strip()
+    return _MARKDOWN_SPECIALS_RE.sub(lambda match: "\\" + match.group(0), text)
+
+
+def _blocked_source_lines(blocked_sources: object) -> list[str]:
+    if not isinstance(blocked_sources, dict):
+        if blocked_sources not in (None, {}):
+            print("Warning: ignoring malformed blocked_sources metadata", file=sys.stderr)
+        return []
+
+    lines = []
+    for source, record in sorted(blocked_sources.items(), key=lambda item: str(item[0])):
+        if (
+            not isinstance(source, str) or not source.strip()
+            or not isinstance(record, dict)
+            or not isinstance(record.get("host"), str) or not record["host"].strip()
+            or not isinstance(record.get("cause"), str) or not record["cause"].strip()
+            or isinstance(record.get("collected_before_block"), bool)
+            or not isinstance(record.get("collected_before_block"), int)
+            or record["collected_before_block"] < 0
+        ):
+            print("Warning: skipping malformed blocked-source record", file=sys.stderr)
+            continue
+
+        cause = record["cause"]
+        timeout = cause == "timeout"
+        cause_text = "timeout or same-brand breaker skip" if timeout else cause
+        collected_text = "before unavailable" if timeout else "before the block"
+        fields = (source, record["host"], cause_text)
+        escaped = tuple(_escape_markdown_text(field) for field in fields)
+        count = record["collected_before_block"]
+        lines.append(
+            f"Blocked: {escaped[0]} ({escaped[1]}, {escaped[2]}, "
+            f"{count} jobs collected {collected_text})"
+        )
+    return lines
+
+
+def _load_blocked_sources() -> dict:
+    try:
+        with open(RAW_JOBS_PATH, encoding="utf-8") as f:
+            raw_data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        print(f"Warning: could not read blocked-source metadata: {exc}", file=sys.stderr)
+        return {}
+
+    if not isinstance(raw_data, dict):
+        print("Warning: ignoring malformed raw jobs metadata", file=sys.stderr)
+        return {}
+    blocked_sources = raw_data.get("blocked_sources", {})
+    if not isinstance(blocked_sources, dict):
+        print("Warning: ignoring malformed blocked_sources metadata", file=sys.stderr)
+        return {}
+    return blocked_sources
+
 
 def load_data() -> dict:
     for path in ("/tmp/jobs/jobs_enriched.json", "/tmp/jobs/jobs_ranked.json"):
         if Path(path).exists():
             with open(path, encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+            data["blocked_sources"] = _load_blocked_sources()
+            return data
     raise FileNotFoundError("No job data file found in /tmp/jobs/")
 
 
@@ -308,6 +374,11 @@ def format_body(data: dict) -> str:
         ai_status,
         "",
     ]
+    blocked_lines = _blocked_source_lines(data.get("blocked_sources"))
+    if blocked_lines:
+        lines.extend(blocked_lines)
+        lines.append("")
+        lines.append("")
 
     def _is_job_ad_url(url: str) -> bool:
         u = (url or "").lower()
@@ -431,6 +502,7 @@ def main() -> None:
         body_lines.append("**Source diagnostics:**")
         for src, count in stats.items():
             body_lines.append(f"- `{src}`: {count} listings")
+        body_lines.extend(_blocked_source_lines(data.get("blocked_sources")))
         body = "\n".join(body_lines)
     else:
         title = f"[DACH Jobs] Top Exec Roles (weighted-ranked) — {today}"

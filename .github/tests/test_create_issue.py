@@ -11,7 +11,12 @@ recent fixes:
 so no gh CLI / network calls are triggered.
 """
 
+import builtins
+import io
+import json
+
 import create_issue
+import pytest
 
 
 def _sample_data():
@@ -144,6 +149,106 @@ class TestFormatBody:
         }
         body = create_issue.format_body(data)
         assert "Wien, Österreich" in body
+
+
+class TestBlockedSourceDigest:
+    def test_digest_header_lists_blocked_sources(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: False)
+        data = _sample_data()
+        data["blocked_sources"] = {
+            "stepstone_at_hoe": {
+                "host": "stepstone.at", "cause": "timeout", "collected_before_block": 0,
+            },
+            "stepstone_at_cto": {
+                "host": "stepstone.at", "cause": "HTTP 403", "collected_before_block": 2,
+            },
+        }
+
+        body = create_issue.format_body(data)
+        lines = [line for line in body.splitlines() if line.startswith("Blocked:")]
+
+        assert lines == [
+            r"Blocked: stepstone\_at\_cto (stepstone\.at, HTTP 403, 2 jobs collected before the block)",
+            r"Blocked: stepstone\_at\_hoe (stepstone\.at, timeout or same\-brand breaker skip, "
+            "0 jobs collected before unavailable)",
+        ]
+
+    def test_digest_header_omits_blocked_line_when_none(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: False)
+        data = _sample_data()
+        body = create_issue.format_body(data)
+        assert "Blocked:" not in body
+
+        data["blocked_sources"] = {}
+        assert "Blocked:" not in create_issue.format_body(data)
+
+    def test_digest_survives_missing_raw_file(self, monkeypatch, tmp_path, capsys):
+        base_path = "/tmp/jobs/jobs_enriched.json"
+        base_json = json.dumps({
+            "date": "2026-12-07", "jobs": [], "source_stats": {},
+            "blocked_sources": {"stale": {"host": "old.example"}},
+        })
+        raw_path = tmp_path / "jobs_raw.json"
+        real_open = builtins.open
+        monkeypatch.setattr(create_issue, "RAW_JOBS_PATH", str(raw_path), raising=False)
+        monkeypatch.setattr(create_issue.Path, "exists", lambda path: str(path) == base_path)
+        monkeypatch.setattr(
+            create_issue, "open",
+            lambda path, *args, **kwargs: io.StringIO(base_json) if path == base_path else real_open(path, *args, **kwargs),
+            raising=False,
+        )
+
+        data = create_issue.load_data()
+
+        assert data["jobs"] == []
+        assert data["blocked_sources"] == {}
+        blocked = {"source_x": {
+            "host": "jobs.example", "cause": "HTTP 403", "collected_before_block": 1,
+        }}
+        raw_path.write_text(json.dumps({"blocked_sources": blocked}), encoding="utf-8")
+        assert create_issue.load_data()["blocked_sources"] == blocked
+        raw_path.write_bytes(b"\xff")
+        assert create_issue.load_data()["blocked_sources"] == {}
+        assert "could not read blocked-source metadata" in capsys.readouterr().err
+
+    def test_digest_header_escapes_untrusted_fields(self, monkeypatch):
+        monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: False)
+        data = _sample_data()
+        data["blocked_sources"] = {
+            "evil](https://attacker.example)\n#heading": {
+                "host": "safe.example`[x]",
+                "cause": "HTTP 403\n**forged**",
+                "collected_before_block": 1,
+            },
+            "malformed": {"host": "", "cause": "timeout", "collected_before_block": 0},
+        }
+
+        body = create_issue.format_body(data)
+        lines = [line for line in body.splitlines() if line.startswith("Blocked:")]
+
+        assert len(lines) == 1
+        assert r"evil\]\(https\:\/\/attacker\.example\) \#heading" in lines[0]
+        assert r"safe\.example\`\[x\]" in lines[0]
+        assert r"HTTP 403 \*\*forged\*\*" in lines[0]
+        assert "](" not in lines[0]
+
+    def test_no_jobs_digest_includes_blocked_sources(self, monkeypatch):
+        published = []
+        monkeypatch.setattr(create_issue, "load_data", lambda: {
+            "date": "2026-12-07", "jobs": [], "source_stats": {},
+            "blocked_sources": {"stepstone_at_cto": {
+                "host": "stepstone.at", "cause": "timeout", "collected_before_block": 0,
+            }},
+        })
+        monkeypatch.setattr(create_issue, "ensure_label", lambda *args: True)
+        monkeypatch.setattr(create_issue, "create_issue", lambda title, body, labels: published.append((title, body)) or True)
+
+        with pytest.raises(SystemExit) as exc:
+            create_issue.main()
+
+        assert exc.value.code == 0
+        assert "No Listings Retrieved" in published[0][0]
+        assert r"Blocked: stepstone\_at\_cto" in published[0][1]
 
 
 def _funnel_data():

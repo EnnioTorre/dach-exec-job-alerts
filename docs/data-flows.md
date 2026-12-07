@@ -41,7 +41,8 @@ sequenceDiagram
     participant R as rank_jobs.py main() [L637]
     participant IN as jobs_raw_ai.json ?? jobs_raw.json
     participant OUT as jobs_ranked.json
-    participant CI as create_issue.py main() [L258]
+    participant RAW as jobs_raw.json
+    participant CI as create_issue.py main() [L490]
     participant GH as GitHub Issues
 
     R->>IN: load (AI file preferred)
@@ -51,9 +52,11 @@ sequenceDiagram
     R->>R: scoring.score_job() = 0.35·loc + 0.35·lang + 0.30·relevance
     R->>R: sort desc, English-preference, source diversify, per-source cap
     R->>OUT: write jobs_ranked.json
-    CI->>OUT: load_data() (jobs_enriched.json preferred) [L13]
-    CI->>CI: format_body() digest tables [L143]
-    CI->>GH: gh issue create --title ... --label job-digest [L40]
+    CI->>OUT: load_data() (jobs_enriched.json preferred) [L85]
+    CI->>RAW: load optional blocked_sources sidecar
+    CI->>CI: format_body() digest tables + blocked-source lines [L353]
+    Note over CI: The no-jobs issue body also includes blocked-source lines
+    CI->>GH: gh issue create --title ... --label job-digest [L467]
 ```
 
 ## Second-pass / AI augmentation path
@@ -123,7 +126,7 @@ that reads/writes it:
    [ai_pre_rank_enrich.py](../.github/scripts/ai_pre_rank_enrich.py).
 3. **Consume it** in `rank_jobs.py` (filters, e.g. `is_relevant`) or `scoring.py` (`score_job`) if it
    affects filtering/scoring.
-4. **Display it** in `create_issue.py` `format_body()` (line 143) if it belongs in the digest.
+4. **Display it** in `create_issue.py` `format_body()` (line 353) if it belongs in the digest.
 5. Update fixtures/assertions in the relevant tests.
 
 ### Changing the ranking formula or filters
