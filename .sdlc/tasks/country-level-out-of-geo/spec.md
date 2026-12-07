@@ -1,9 +1,16 @@
 ---
 id: spec-country-level-out-of-geo
-status: specified
+status: complete
 created: 2026-12-07
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 9"
+deviations:
+  - description: "Budget-exhausted restricted and classification lookups can be persisted as negative cache entries."
+    reason: "PR #261 review found that a skipped request is indistinguishable from a genuine miss in the cache."
+    spec-update-needed: false
+  - description: "The finite state alias map currently includes TX but not other common abbreviations such as CA."
+    reason: "PR #261 review found that strict validation leaves some foreign locations with unknown country."
+    spec-update-needed: true
 ---
 
 # Specification: Non-DACH places are out of geography

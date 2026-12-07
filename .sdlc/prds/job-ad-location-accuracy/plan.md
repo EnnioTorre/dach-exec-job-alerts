@@ -313,7 +313,7 @@ graph LR
     `normalize_location` inside `main` (`_renormalize_rows`), so its existing `_cli` maps the error to
     `EXIT_GEOCODE_UNAVAILABLE` (3) with no rank change;
   - a `200` with no match, or another 4xx, stays a legitimate miss (`None`, cached);
-  - never cache a failure;
+  - never cache a failure, including when a lookup is skipped because the per-run budget is exhausted;
   - add a version to `location_cache.json`. Today it is a flat `{place: record | null}` map with no version;
     write `{"version": 2, "places": {...}}` and ignore any file without the current version, so stored invented
     places and failure entries are dropped.
@@ -330,6 +330,7 @@ graph LR
 - **Test names:**
   - `test_lookup_retried_then_succeeds_hoexter` (CT / Functional) → BAC-17
   - `test_failed_lookup_not_cached` (CT / Functional) → BAC-17
+  - `test_budget_exhaustion_not_cached` (CT / Functional; restricted and classification lookups) → BAC-17
   - `test_lookup_outage_raises_geocode_unavailable` (CT / Functional) → BAC-18
   - `test_legitimate_miss_cached_as_none` (CT / Functional) → BAC-17
   - `test_old_cache_version_ignored` (CT / Functional) → BAC-17
@@ -688,7 +689,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S6 | ✅ complete | [findings](../../tasks/stepstone-reachability/findings.md) |
 | S7 | ✅ merged | #255 |
 | S8 | ✅ merged | #258 |
-| S9 | ⬜ not started | — |
+| S9 | ⚠ merged; follow-up required | #261 — see [finalisation](../../tasks/country-level-out-of-geo/finalisation.md) |
 | S10 | ⬜ not started | — |
 | S11 | ⬜ not started | — |
 | S12 | ⬜ not started | — |
