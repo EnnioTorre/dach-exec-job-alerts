@@ -322,7 +322,8 @@ def is_relevant_relaxed(job: dict) -> bool:
 def _renormalize_rows(jobs: list[dict]) -> None:
     """Re-standardize rows the AI stage rewrote or scrape_extra appended (detected
     by display != location); scrape-normalized rows (display == location) are left
-    untouched so their coords and score are preserved. Never raises."""
+    untouched so their coords and score are preserved. Geocoder outages propagate
+    to the CLI's fail-loud handler."""
     for j in jobs:
         if j.get("display") != j.get("location"):
             norm = normalize_location(j.get("location", ""))

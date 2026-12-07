@@ -26,6 +26,8 @@ class _FakeResp:
         self._payload = payload
 
     def json(self):
+        if isinstance(self._payload, BaseException):
+            raise self._payload
         return self._payload
 
 
@@ -124,6 +126,39 @@ class TestGeocodeAddressDetails:
             locations._geocode_country_classification(["Austin", "TX"])
         assert "country-classification:austin tx" not in locations._LOCATION_CACHE
 
+    def test_budget_exhaustion_not_cached(self, monkeypatch):
+        monkeypatch.setenv("LOCATION_GEOCODE_MAX", "1")
+        locations._loc_geocode_used = 1
+        assert locations._geocode_address("Skipped") is None
+        assert locations._geocode_country_classification(["Austin", "TX"]) is None
+        assert "skipped" not in locations._LOCATION_CACHE
+        assert "country-classification:austin tx" not in locations._LOCATION_CACHE
+
+        def get(*args, **kwargs):
+            query = kwargs["params"]["q"]
+            address = (
+                {"city": query, "state": "Wien", "country": "Österreich"}
+                if query == "Skipped"
+                else {"city": "Austin", "state": "Texas", "country": "Vereinigte Staaten"}
+            )
+            return _FakeResp(200, [{
+                "lat": "30.2672", "lon": "-97.7431", "class": "place", "type": "city",
+                "address": address,
+            }])
+
+        calls = []
+
+        def tracked_get(*args, **kwargs):
+            calls.append(kwargs["params"])
+            return get(*args, **kwargs)
+
+        monkeypatch.setattr(locations.requests, "get", tracked_get)
+        locations._loc_geocode_used = 0
+        assert locations._geocode_address("Skipped") is not None
+        locations._loc_geocode_used = 0
+        assert locations._geocode_country_classification(["Austin", "TX"]) is not None
+        assert len(calls) == 2
+
     def test_location_cache_round_trip_persists_hits_and_misses(self, monkeypatch, tmp_path):
         path = tmp_path / "location_cache.json"
         monkeypatch.setenv("LOCATION_CACHE_PATH", str(path))
@@ -143,6 +178,69 @@ class TestGeocodeAddressDetails:
         locations.load_location_cache()
         assert locations._LOCATION_CACHE["graz"] == hit
         assert locations._LOCATION_CACHE["nowhere"] is None  # miss survives the round-trip
+
+    @pytest.mark.parametrize("failure", [
+        locations.requests.RequestException("offline"),
+        _FakeResp(429, []),
+        _FakeResp(503, []),
+        _FakeResp(200, ValueError("invalid JSON")),
+        _FakeResp(200, {"unexpected": "object"}),
+        _FakeResp(200, [{"address": {"city": "Wien"}}]),
+    ])
+    def test_lookup_outage_raises_geocode_unavailable(self, monkeypatch, failure):
+        calls = {"n": 0}
+
+        def get(*args, **kwargs):
+            calls["n"] += 1
+            if isinstance(failure, locations.requests.RequestException):
+                raise failure
+            return failure
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        with pytest.raises(locations.GeocodeUnavailable):
+            locations._geocode_address("Failure")
+        assert calls["n"] == locations._LOCATION_GEOCODE_MAX_ATTEMPTS
+        assert "failure" not in locations._LOCATION_CACHE
+
+    def test_legitimate_miss_cached_as_none(self, monkeypatch):
+        calls = []
+
+        def get(*args, **kwargs):
+            calls.append(kwargs["params"]["q"])
+            return _FakeResp(200 if len(calls) == 1 else 404, [])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        for place in ("Empty", "Empty", "NotFound", "NotFound"):
+            assert locations._geocode_address(place) is None
+        assert calls == ["Empty", "NotFound"]
+
+    def test_old_cache_version_ignored(self, monkeypatch, tmp_path):
+        path = tmp_path / "location_cache.json"
+        monkeypatch.setenv("LOCATION_CACHE_PATH", str(path))
+        invalid_envelopes = [
+            {"legacy": None},
+            {"version": 1, "places": {"stale": None}},
+            {"version": 2, "places": []},
+        ]
+        for envelope in invalid_envelopes:
+            locations._LOCATION_CACHE.clear()
+            path.write_text(json.dumps(envelope), encoding="utf-8")
+            locations.load_location_cache()
+            assert locations._LOCATION_CACHE == {}
+
+        path.write_text(json.dumps({
+            "version": 2,
+            "places": {
+                "graz": {
+                    "place": "Graz", "region": "Steiermark", "country": "Österreich",
+                    "lat": 47.0707, "lon": 15.4395, "result_class": "place", "result_type": "city",
+                },
+                "miss": None,
+            },
+        }), encoding="utf-8")
+        locations.load_location_cache()
+        assert locations._LOCATION_CACHE["graz"]["coords"] == (47.0707, 15.4395)
+        assert locations._LOCATION_CACHE["miss"] is None
 
     def test_addressdetails_cached_place_makes_no_second_call(self, monkeypatch):
         def _boom(*a, **k):
