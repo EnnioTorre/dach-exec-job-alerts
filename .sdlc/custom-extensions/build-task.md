@@ -142,3 +142,13 @@ Applies to `build-task` (and any fix/commit flow). Takes precedence over the ski
   the same second keeps the source mtime, so Python reuses the stale `.pyc` on later runs.
   *Why: the build-task regression check on PR #235 left `scoring.cpython-312.pyc` holding the old `return 2.4`;
   the review-fix tests then failed against the correct source until the cache was deleted.*
+
+## Rules added 2026-12-04 (Story 4 / PR #244)
+
+## Pin every env var in an offline main() fixture
+
+- **When a test runs a stage's `main()` offline, the fixture sets every env var the tested path reads, not only
+  the ones the test is about.** A developer env with a different value changes which branches run.
+  *Why: the PR #244 fixture pinned `SCRAPER_FAIL_ON_FETCH_ERROR` and `SCRAPER_SOURCE_BACKFILL` but not
+  `SCRAPER_MIN_REAL_PER_SOURCE` or `SCRAPER_AVOID_GOOGLE_FALLBACKS`, which decide whether fallbacks run; the test
+  reviewer flagged it.*
