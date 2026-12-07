@@ -176,6 +176,102 @@ class TestNormalizeLocation:
         assert result["coords"] == (48.2082, 16.3738)
         assert result["display"] == "Wien, Wien, Österreich"
 
+    def test_hierarchical_location_keeps_stated_city(self, monkeypatch):
+        graz = {"place": "Graz", "region": "Steiermark", "country": "Österreich", "coords": (47.0707, 15.4395)}
+        region = {"place": locations.PLACEHOLDER, "region": "Steiermark", "country": "Österreich", "coords": (47.2, 15.3)}
+        country = {"place": locations.PLACEHOLDER, "region": locations.PLACEHOLDER, "country": "Österreich", "coords": (47.6, 14.1)}
+        records = {"Graz": graz, "Steiermark": region, "Österreich": country}
+        monkeypatch.setattr(locations, "_geocode_address", lambda part: records[part])
+
+        result = locations.normalize_location("Graz, Steiermark, Österreich")
+
+        assert result == {
+            "place": "Graz",
+            "region": "Steiermark",
+            "country": "Österreich",
+            "coords": (47.0707, 15.4395),
+            "display": "Graz, Steiermark, Österreich",
+        }
+
+    def test_distance_measured_from_stated_city_hamburg(self, monkeypatch):
+        hamburg = {"place": "Hamburg", "region": "Hamburg", "country": "Deutschland", "coords": (53.5511, 9.9937)}
+        country = {"place": locations.PLACEHOLDER, "region": locations.PLACEHOLDER, "country": "Deutschland", "coords": (51.2, 10.4)}
+        records = {"Hamburg": hamburg, "Deutschland": country}
+        monkeypatch.setattr(locations, "_geocode_address", lambda part: records[part])
+
+        result = locations.normalize_location("Hamburg, Deutschland")
+
+        assert result["coords"] == hamburg["coords"]
+        distance = locations._haversine_km(48.2082, 16.3738, *result["coords"])
+        assert distance == pytest.approx(744, abs=5)
+
+    def test_hierarchical_selection_uses_first_resolved_place(self, monkeypatch):
+        region = {"place": locations.PLACEHOLDER, "region": "Steiermark", "country": "Österreich", "coords": (47.2, 15.3)}
+        country = {"place": locations.PLACEHOLDER, "region": locations.PLACEHOLDER, "country": "Österreich", "coords": (48.2, 16.3)}
+        records = {"Graz": None, "Steiermark": region, "Österreich": country}
+        monkeypatch.setattr(locations, "_geocode_address", lambda part: records[part])
+
+        result = locations.normalize_location("Graz, Steiermark, Österreich")
+
+        assert result["region"] == "Steiermark"
+        assert result["coords"] == region["coords"]
+
+    def test_hierarchy_uses_no_extra_geocode_calls(self, monkeypatch):
+        record = {"place": "Graz", "region": "Steiermark", "country": "Österreich", "coords": (47.0707, 15.4395)}
+        calls = []
+
+        def geocode(part):
+            calls.append(part)
+            return record
+
+        monkeypatch.setattr(locations, "_geocode_address", geocode)
+        locations.normalize_location(" Graz , Steiermark, Österreich ")
+
+        assert calls == ["Graz", "Steiermark", "Österreich"]
+
+    def test_city_state_region_is_city_name(self, monkeypatch):
+        records = {
+            "Wien": {"place": "Wien", "region": locations.PLACEHOLDER, "country": "Österreich", "coords": (48.2082, 16.3738)},
+            "Berlin": {"place": "Berlin", "region": locations.PLACEHOLDER, "country": "Deutschland", "coords": (52.52, 13.405)},
+            "Hamburg": {"place": "Hamburg", "region": locations.PLACEHOLDER, "country": "Deutschland", "coords": (53.5511, 9.9937)},
+            "Bremen": {"place": "Bremen", "region": "Bremen", "country": "Deutschland", "coords": (53.0793, 8.8017)},
+            "Basel": {"place": "Basel", "region": "Basel-Stadt", "country": "Schweiz", "coords": (47.5596, 7.5886)},
+            "Linz": {"place": "Linz", "region": locations.PLACEHOLDER, "country": "Österreich", "coords": (48.3069, 14.2858)},
+        }
+        monkeypatch.setattr(locations, "_geocode_address", lambda part: records[part])
+
+        assert locations.normalize_location("Wien")["region"] == "Wien"
+        assert locations.normalize_location("Berlin")["region"] == "Berlin"
+        assert locations.normalize_location("Hamburg")["region"] == "Hamburg"
+        assert locations.normalize_location("Bremen")["region"] == "Bremen"
+        assert locations.normalize_location("Basel")["region"] == "Basel-Stadt"
+        assert locations.normalize_location("Linz")["region"] == locations.PLACEHOLDER
+
+    def test_genuine_alternatives_pick_closest_to_vienna(self, monkeypatch):
+        records = {
+            "graz": {"place": "Graz", "region": "Steiermark", "country": "Österreich", "coords": (47.0707, 15.4395)},
+            "wien": {"place": "Wien", "region": "Wien", "country": "Österreich", "coords": (48.2082, 16.3738)},
+            "österreich": {"place": locations.PLACEHOLDER, "region": locations.PLACEHOLDER, "country": "Österreich", "coords": (48.2, 16.3)},
+        }
+        monkeypatch.setattr(locations, "_geocode_address", lambda part: records[part.strip().lower()])
+
+        result = locations.normalize_location("Graz, Wien, Österreich")
+
+        assert result["place"] == "Wien"
+        assert result["coords"] == records["wien"]["coords"]
+
+    def test_already_correct_locations_unchanged(self, monkeypatch):
+        records = {
+            "München": {"place": "München", "region": "Bayern", "country": "Deutschland", "coords": (48.1351, 11.582)},
+            "Zürich": {"place": "Zürich", "region": "Zürich", "country": "Schweiz", "coords": (47.3769, 8.5417)},
+        }
+        monkeypatch.setattr(locations, "_geocode_address", lambda part: records[part])
+
+        assert locations.normalize_location("München")["display"] == "München, Bayern, Deutschland"
+        assert locations.normalize_location("München")["coords"] == records["München"]["coords"]
+        assert locations.normalize_location("Zürich")["display"] == "Zürich, Zürich, Schweiz"
+        assert locations.normalize_location("Zürich")["coords"] == records["Zürich"]["coords"]
+
     def test_normalize_two_spellings_same_place_identical_output(self, monkeypatch):
         vienna = {"place": "Wien", "region": "Wien", "country": "Österreich", "coords": (48.2082, 16.3738)}
         monkeypatch.setattr(locations, "_geocode_address", lambda p: vienna)
@@ -217,4 +313,3 @@ class TestNormalizeLocation:
         result = locations.normalize_location("Bratislava, Graz")
         assert result["place"] == "Graz"
         assert result["country"] == "Österreich"
-

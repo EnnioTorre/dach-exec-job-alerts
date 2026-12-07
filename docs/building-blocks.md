@@ -90,8 +90,17 @@ Grouped by pipeline capability. Line numbers are approximate anchors into the so
 `_contains_keyword` matchers). Extracted from `rank_jobs.py` so the final rank and future stages
 score by one formula.
 
+Location normalization lives in [.github/scripts/locations.py](../.github/scripts/locations.py).
+For a hierarchical value such as `Graz, Steiermark, Österreich`, it keeps the most-specific
+resolved city; administrative components do not replace that city. Genuine multiple-place
+alternatives still prefer an in-geography result and then the one closest to Vienna. This narrows
+standardized-job-location BAC-5: nearest-to-Vienna selection applies only to genuine alternatives,
+not to a city followed by its region and country. If the region is missing, Wien, Berlin, and
+Hamburg use their city name as the region; other locations retain the unknown-region placeholder.
+
 | Symbol | File | Responsibility | Key signature |
 |---|---|---|---|
+| `normalize_location` | locations.py | Resolve hierarchical locations to their stated city; choose nearest-to-Vienna only for genuine alternatives; preserve the `{place, region, country, coords, display}` output | `(raw) -> location` |
 | `score_job` | scoring.py | `0.35·loc + 0.35·lang + 0.30·relevance`, clamp [1,5] | `(job) -> float` |
 | `vienna_distance_score` | scoring.py | Distance score from a **geolocated** Vienna origin (Nominatim); no static coordinate table | `(location) -> float` |
 | `language_score` | scoring.py | en=5.0, de=3.0, other=1.2 | `(hint, company) -> float` |
