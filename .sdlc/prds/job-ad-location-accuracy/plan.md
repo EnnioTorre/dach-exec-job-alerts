@@ -680,7 +680,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S2 | ✅ merged | #238 |
 | S3 | ✅ merged | #241 |
 | S4 | ✅ merged | #244 |
-| S5 | 🔄 in review | #TBD |
+| S5 | 🔄 in review | #250 |
 | S6 | ⬜ not started | — |
 | S7 | ⬜ not started | — |
 | S8 | ⬜ not started | — |
