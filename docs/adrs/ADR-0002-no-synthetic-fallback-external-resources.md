@@ -71,10 +71,8 @@ geocoding **outage** (transport failure after retries) fails the run; a legitima
 
 - **Now (PR #140):** geolocation in `scoring.py` — retry the Nominatim call, raise on persistent
   failure, keep "miss"/"disabled" as honest *unknown*; the per-country coordinate fallback is gone.
-- **Location resolver (Story 10):** `locations.py` applies the same retry-then-raise rule to
-  address-details lookups. A 200-empty result or non-429 4xx is a cacheable legitimate miss;
-  operator-disabled or budget-exhausted lookups return unknown without being cached. A persistent
-  failure raises `scoring.GeocodeUnavailable` and is not cached.
+- **Location resolver (Story 10):** `locations.py` applies retry-then-raise to address-details lookups.
+  Persistent failures raise uncached `scoring.GeocodeUnavailable`.
 - **AI stages aligned (S2–S9):** the shared client in `copilot_client.py` distinguishes transient
   failures from legitimate empty answers and implements retry → raise. All three stages use that
   client, and the workflow fails when an enabled AI stage exhausts retries. The default-off switch
