@@ -1,6 +1,6 @@
 ---
 id: spec-stepstone-reachability
-status: specified
+status: complete
 created: 2026-12-07
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 6"
