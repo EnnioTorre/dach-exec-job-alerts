@@ -18,7 +18,8 @@ and verify Markdown structure in every publication branch that constructs its ow
 
 ### Spec Deviations
 
-Two intentional deviations are recorded in the spec frontmatter:
+Two intentional behavior deviations and the review-driven test additions are recorded in the spec
+frontmatter:
 
 - Unicode line/paragraph separators are normalized to preserve the single-line rendering contract.
 - Blocked-source entries use Markdown bullets so each source remains distinct in GitHub's renderer.
