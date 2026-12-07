@@ -97,10 +97,15 @@ alternatives still prefer an in-geography result and then the one closest to Vie
 standardized-job-location BAC-5: nearest-to-Vienna selection applies only to genuine alternatives,
 not to a city followed by its region and country. If the region is missing, Wien, Berlin, and
 Hamburg use their city name as the region; other locations retain the unknown-region placeholder.
+Known non-place terms such as `Remote`, `hybrid`, `Home-Office`, `bundesweit`, and `EU` are skipped;
+recognized country text is retained when mixed with a non-place qualifier. Resolver results and
+cache hits are accepted only when their normalized name matches the query and their Nominatim
+category is an inhabited place or administrative area. Older cache entries without validation
+metadata are treated as unresolved.
 
 | Symbol | File | Responsibility | Key signature |
 |---|---|---|---|
-| `normalize_location` | locations.py | Resolve hierarchical locations to their stated city; choose nearest-to-Vienna only for genuine alternatives; preserve the `{place, region, country, coords, display}` output | `(raw) -> location` |
+| `normalize_location` | locations.py | Skip known non-place text, validate geocoder/cache matches, resolve hierarchical locations to their stated city, and choose nearest-to-Vienna only for genuine alternatives; preserve `{place, region, country, coords, display}` | `(raw) -> location` |
 | `score_job` | scoring.py | `0.35·loc + 0.35·lang + 0.30·relevance`, clamp [1,5] | `(job) -> float` |
 | `vienna_distance_score` | scoring.py | Distance score from a **geolocated** Vienna origin (Nominatim); no static coordinate table | `(location) -> float` |
 | `language_score` | scoring.py | en=5.0, de=3.0, other=1.2 | `(hint, company) -> float` |

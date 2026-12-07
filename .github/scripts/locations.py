@@ -13,7 +13,9 @@ See .sdlc/tasks/locations-gazetteer-cleaner/spec.md and
 import json
 import math
 import os
+import re
 import time
+import unicodedata
 
 import requests
 
@@ -46,6 +48,24 @@ _CITY_STATE_REGIONS = {
     ("berlin", "deutschland"): "Berlin",
     ("hamburg", "deutschland"): "Hamburg",
 }
+_NON_PLACE_TERMS = {
+    "remote", "hybrid", "home office", "bundesweit",
+    "europäische union", "eu", "eea", "emea", "dach",
+}
+_NON_PLACE_QUALIFIER = re.compile(
+    r"\s*[\(\[]\s*(?:remote|hybrid|home[\s-]+office|bundesweit)\s*[\)\]]\s*$",
+    re.IGNORECASE,
+)
+_NAME_ALIASES = {
+    "germany": "deutschland",
+    "austria": "österreich",
+    "switzerland": "schweiz",
+    "italy": "italien",
+}
+_INHABITED_PLACE_TYPES = {
+    "city", "town", "village", "municipality", "suburb",
+    "hamlet", "isolated_dwelling", "quarter", "neighbourhood",
+}
 
 # Reference point for nearest-place selection in normalize_location.
 _VIENNA = (48.2082, 16.3738)
@@ -74,6 +94,25 @@ def clean_location_parts(raw: str) -> list[str]:
     if len(parts) > MAX_LOCATION_PARTS:
         return []
     return parts
+
+
+def _strip_non_place_qualifier(part: str) -> str | None:
+    text = unicodedata.normalize("NFKC", part).strip()
+    text = _NON_PLACE_QUALIFIER.sub("", text).strip(" \t,;-/–—()[]")
+    if not text or _normalize_match_name(text) in _NON_PLACE_TERMS:
+        return None
+    return text
+
+
+def _normalize_match_name(value: str) -> str:
+    text = unicodedata.normalize("NFKC", value).casefold()
+    text = re.sub(r"[^\w\s]", " ", text, flags=re.UNICODE)
+    return " ".join(text.split())
+
+
+def _match_name_alias(value: str) -> str:
+    normalized = _normalize_match_name(value)
+    return _NAME_ALIASES.get(normalized, normalized)
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -158,7 +197,7 @@ def _to_place(address: dict) -> str:
 
 
 def _geocode_address_query(place: str) -> dict | None:
-    """One Nominatim addressdetails lookup. Returns {place, region, country, coords} or None."""
+    """One lookup. Includes private Nominatim category metadata for validation/cache."""
     try:
         resp = requests.get(
             _NOMINATIM_URL,
@@ -186,10 +225,27 @@ def _geocode_address_query(place: str) -> dict | None:
             "region": region,
             "country": country,
             "coords": (float(top["lat"]), float(top["lon"])),
+            "result_class": top.get("class"),
+            "result_type": top.get("type"),
         }
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
         print(f"  address geocode failed for {place!r}: {exc}")
         return None
+
+
+def _record_matches_query(place: str, record: dict) -> bool:
+    result_class = record.get("result_class")
+    result_type = record.get("result_type")
+    if not (
+        (result_class == "place" and result_type in _INHABITED_PLACE_TYPES)
+        or (result_class == "boundary" and result_type == "administrative")
+    ):
+        return False
+    names = (record.get("place", ""),) if result_class == "place" else (
+        record.get("place", ""), record.get("region", ""), record.get("country", ""),
+    )
+    query = _match_name_alias(place)
+    return any(name and name != PLACEHOLDER and _match_name_alias(name) == query for name in names)
 
 
 def _geocode_address(place: str) -> dict | None:
@@ -202,7 +258,8 @@ def _geocode_address(place: str) -> dict | None:
     if not key:
         return None
     if key in _LOCATION_CACHE:
-        return _LOCATION_CACHE[key]
+        cached = _LOCATION_CACHE[key]
+        return cached if cached and _record_matches_query(place, cached) else None
     if not _location_geocoding_enabled():
         return None
 
@@ -218,6 +275,8 @@ def _geocode_address(place: str) -> dict | None:
     _loc_geocode_used += 1
     _last_loc_geocode_ts = time.monotonic()
     record = _geocode_address_query(place)
+    if record and not _record_matches_query(place, record):
+        record = None
     _LOCATION_CACHE[key] = record
     return record
 
@@ -227,7 +286,7 @@ def _location_cache_path() -> str:
 
 
 def load_location_cache() -> None:
-    """Load the persisted per-place cache ({place: {region,country,lat,lon} | null})
+    """Load the persisted per-place cache ({place: {region,country,lat,lon,result_class,result_type} | null})
     so repeated places cost no new Nominatim request across passes/runs. Tolerates a
     missing/malformed file (never raises); empty path disables disk I/O."""
     path = _location_cache_path()
@@ -243,6 +302,8 @@ def load_location_cache() -> None:
                     "region": v.get("region", PLACEHOLDER),
                     "country": v.get("country", PLACEHOLDER),
                     "coords": (float(v["lat"]), float(v["lon"])),
+                    "result_class": v.get("result_class"),
+                    "result_type": v.get("result_type"),
                 }
             else:
                 _LOCATION_CACHE[k] = None
@@ -267,6 +328,8 @@ def save_location_cache() -> None:
                     "country": v["country"],
                     "lat": lat,
                     "lon": lon,
+                    "result_class": v.get("result_class"),
+                    "result_type": v.get("result_type"),
                 }
             else:
                 serializable[k] = None
@@ -333,11 +396,11 @@ def normalize_location(raw: str) -> dict:
     to Vienna (falling back to the best out-of-geography one so the caller can drop
     it). Never raises; degrades to the placeholder result when nothing resolves.
     """
-    resolved = [
-        (index, part, rec)
-        for index, part in enumerate(clean_location_parts(raw))
-        if (rec := _geocode_address(part))
-    ]
+    resolved = []
+    for index, part in enumerate(clean_location_parts(raw)):
+        query = _strip_non_place_qualifier(part)
+        if query and (record := _geocode_address(query)):
+            resolved.append((index, query, record))
     if not resolved:
         return _placeholder_location()
 
