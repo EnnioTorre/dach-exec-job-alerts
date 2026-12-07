@@ -200,19 +200,24 @@ class TestBlockedSourceDigest:
             ("not-json", "could not read blocked-source metadata"),
             ("[]", "ignoring malformed raw jobs metadata"),
             ('{"blocked_sources":[]}', "ignoring malformed blocked_sources metadata"),
+            (PermissionError("denied"), "could not read blocked-source metadata"),
         ],
     )
     def test_digest_survives_malformed_raw_metadata(self, monkeypatch, capsys, content, message):
-        monkeypatch.setattr(create_issue, "open", lambda *a, **k: io.StringIO(content), raising=False)
-        assert create_issue._load_blocked_sources() == {}
-        assert message in capsys.readouterr().err
+        base_path = "/tmp/jobs/jobs_enriched.json"
+        monkeypatch.setattr(create_issue, "RAW_JOBS_PATH", "/tmp/jobs/jobs_raw.json", raising=False)
+        monkeypatch.setattr(create_issue.Path, "exists", lambda path: str(path) == base_path)
 
-    def test_raw_read_error_is_ignored(self, monkeypatch, capsys):
-        def fail(*args, **kwargs):
-            raise PermissionError("denied")
-        monkeypatch.setattr(create_issue, "open", fail, raising=False)
-        assert create_issue._load_blocked_sources() == {}
-        assert "could not read blocked-source metadata" in capsys.readouterr().err
+        def fake_open(path, *args, **kwargs):
+            if path != base_path and isinstance(content, Exception):
+                raise content
+            return io.StringIO('{"jobs":[]}' if path == base_path else content)
+
+        monkeypatch.setattr(create_issue, "open", fake_open, raising=False)
+        data = create_issue.load_data()
+        assert data["jobs"] == []
+        assert data["blocked_sources"] == {}
+        assert message in capsys.readouterr().err
 
     def test_digest_header_escapes_untrusted_fields(self, monkeypatch, capsys):
         monkeypatch.setattr(create_issue.copilot_client, "ai_enabled", lambda: False)
@@ -252,7 +257,7 @@ class TestBlockedSourceDigest:
             create_issue.main()
         assert exc.value.code == 0
         assert ("No Listings Retrieved" in published[0][0]) is (not jobs)
-        assert "\n- Blocked: " in published[0][1]
+        assert "\n\n- Blocked: " in published[0][1]
 
 
 def _funnel_data():
