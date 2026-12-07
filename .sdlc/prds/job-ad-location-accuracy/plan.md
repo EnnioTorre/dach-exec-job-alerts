@@ -190,6 +190,10 @@ graph LR
   - `test_digest_header_lists_blocked_sources` (CT / Functional) → BAC-27
   - `test_digest_header_omits_blocked_line_when_none` (CT / Functional) → BAC-27
   - `test_digest_survives_missing_raw_file` (CT / Non-Functional) → BAC-27
+  - `test_digest_survives_malformed_raw_metadata` (CT / Non-Functional) → BAC-27
+  - `test_digest_malformed_records_warn_and_render_no_lines` (CT / Functional) → BAC-27
+  - `test_digest_header_escapes_untrusted_fields` (CT / Functional) → BAC-27
+  - `test_no_jobs_digest_includes_blocked_sources` (CT / Functional) → BAC-27
   - `uat_stepstone_sources_contribute_or_are_reported` (UAT / Acceptance; first scheduled run after merge) →
     BAC-26
 
@@ -543,6 +547,10 @@ graph LR
 | 5 | `test_digest_header_lists_blocked_sources` | BAC-27 | CT / Functional | Header line per blocked source with N | Reader unaware of missing boards |
 | 5 | `test_digest_header_omits_blocked_line_when_none` | BAC-27 | CT / Functional | No noise when nothing is blocked | Misleading header |
 | 5 | `test_digest_survives_missing_raw_file` | BAC-27 | CT / Non-Functional | Digest still published | Report feature blocks the digest |
+| 5 | `test_digest_survives_malformed_raw_metadata` | BAC-27 | CT / Non-Functional | Invalid JSON, metadata shapes, and read errors warn and fall back safely | Malformed sidecar blocks issue publication |
+| 5 | `test_digest_malformed_records_warn_and_render_no_lines` | BAC-27 | CT / Functional | Boolean, string, and negative counts warn and do not render | Invalid counts are published |
+| 5 | `test_digest_header_escapes_untrusted_fields` | BAC-27 | CT / Functional | Malformed Markdown fields cannot alter the public issue; valid rows still render | Block metadata creates links, headings, or extra digest lines |
+| 5 | `test_no_jobs_digest_includes_blocked_sources` | BAC-27 | CT / Functional | Empty-jobs issue includes valid block lines | Fully blocked scrape publishes no explanation |
 | 5 | `uat_stepstone_sources_contribute_or_are_reported` | BAC-26 | UAT / Acceptance | Each StepStone source has ≥1 row or a Blocked line | Silent board loss continues |
 | 6 | `spike_findings_answer_questions_1_to_3` | BAC-26 | UAT / Acceptance | `findings.md` answers each question with run evidence | Repair attempted blindly, or not at all |
 | 7 | `test_hierarchical_location_keeps_stated_city` | BAC-1 | CT / Functional | `Graz, Steiermark, Österreich` kept | Stated city replaced by `—` |
@@ -676,7 +684,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S2 | ✅ merged | #238 |
 | S3 | ✅ merged | #241 |
 | S4 | ✅ merged | #244 |
-| S5 | ⬜ not started | — |
+| S5 | 🔄 in review | #250 |
 | S6 | ⬜ not started | — |
 | S7 | ⬜ not started | — |
 | S8 | ⬜ not started | — |
