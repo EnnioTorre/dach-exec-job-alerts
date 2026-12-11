@@ -945,6 +945,25 @@ class TestGeocodeFailLoud:
         assert ei.value.code == rank_jobs.EXIT_GEOCODE_UNAVAILABLE
         assert "GEOCODE_UNAVAILABLE" in capsys.readouterr().err
 
+    def test_rank_exits_3_on_location_outage(self, tmp_path, monkeypatch, capsys):
+        envelope = self._cto_envelope()
+        envelope["jobs"][0]["display"] = "Raw display"
+        out = self._wire_main(tmp_path, monkeypatch, envelope)
+        monkeypatch.setenv("RANK_GEOCODE", "true")
+        monkeypatch.setattr(locations, "_loc_geocode_used", 0)
+        locations._LOCATION_CACHE.clear()
+
+        def outage(*args, **kwargs):
+            raise locations.requests.ConnectionError("Nominatim unavailable")
+
+        monkeypatch.setattr(locations.requests, "get", outage)
+        with pytest.raises(SystemExit) as exc:
+            rank_jobs._cli()
+
+        assert exc.value.code == rank_jobs.EXIT_GEOCODE_UNAVAILABLE
+        assert "GEOCODE_UNAVAILABLE" in capsys.readouterr().err
+        assert not out.exists()
+
     def test_rank_cli_does_not_map_other_errors(self, monkeypatch):
         def _other():
             raise RuntimeError("something else")

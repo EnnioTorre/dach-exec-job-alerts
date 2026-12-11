@@ -18,6 +18,7 @@ import time
 import unicodedata
 
 import requests
+from scoring import GeocodeUnavailable
 
 # Em dash used for unknown location parts. Never matched as a place.
 PLACEHOLDER = "—"
@@ -149,13 +150,15 @@ def _is_out_of_geo(country: str, region: str | None = None) -> bool:
 # --- Nominatim addressdetails resolver (region/country/coords per place) -------
 # Same public endpoint and usage-policy discipline as scoring._geocode
 # (ADR-0001), plus addressdetails=1 so the response carries address.state /
-# address.country. Bounded per run, cached per place, spaced >=1 req/s, and fully
-# degrading — any failure returns None. Its budget/cache are independent of the
-# ranker's (separate pipeline stages, separate processes).
+# address.country. Bounded per run, cached per place, and spaced >=1 req/s.
+# Persistent failures raise; misses and skipped lookups remain unknown. Its
+# budget/cache are independent of the ranker's (separate pipeline stages, processes).
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _DEFAULT_GEOCODE_UA = (
     "dach-exec-job-alerts/1.0 (+https://github.com/EnnioTorre/dach-exec-job-alerts)"
 )
+_LOCATION_CACHE_VERSION = 2
+_LOCATION_GEOCODE_MAX_ATTEMPTS = 3
 _LOCATION_CACHE: dict[str, dict | None] = {}
 _loc_geocode_used = 0
 _last_loc_geocode_ts = 0.0
@@ -205,42 +208,59 @@ def _to_place(address: dict) -> str:
 
 
 def _geocode_address_query(place: str, countrycodes: str | None = "at,de,ch,it") -> dict | None:
-    """One lookup. Includes private Nominatim category metadata for validation/cache."""
+    """Make one Nominatim lookup; raise on outages or malformed successful responses."""
+    params = {
+        "q": place,
+        "format": "json",
+        "limit": 1,
+        "addressdetails": 1,
+        "accept-language": "de",
+    }
+    if countrycodes:
+        params["countrycodes"] = countrycodes
     try:
-        params = {
-            "q": place,
-            "format": "json",
-            "limit": 1,
-            "addressdetails": 1,
-            "accept-language": "de",
-        }
-        if countrycodes:
-            params["countrycodes"] = countrycodes
         resp = requests.get(
             _NOMINATIM_URL,
             params=params,
             headers={"User-Agent": os.getenv("RANK_GEOCODE_USER_AGENT", _DEFAULT_GEOCODE_UA)},
             timeout=(3.05, 10),
         )
-        if resp.status_code != 200:
-            return None
+    except requests.RequestException as exc:
+        raise GeocodeUnavailable(f"nominatim request failed for {place!r}: {exc}") from exc
+
+    if resp.status_code == 429 or resp.status_code >= 500:
+        raise GeocodeUnavailable(f"nominatim HTTP {resp.status_code} for {place!r}")
+    if 400 <= resp.status_code < 500:
+        return None
+    if resp.status_code != 200:
+        raise GeocodeUnavailable(f"nominatim unexpected HTTP {resp.status_code} for {place!r}")
+    try:
         data = resp.json()
-        if not isinstance(data, list) or not data:
-            return None
+    except ValueError as exc:
+        raise GeocodeUnavailable(f"nominatim invalid JSON for {place!r}: {exc}") from exc
+    if not isinstance(data, list):
+        raise GeocodeUnavailable(f"nominatim unexpected payload for {place!r}")
+    if not data:
+        return None
+    try:
         top = data[0]
-        address = top.get("address") or {}
+        if not isinstance(top, dict) or not isinstance(top.get("address"), dict):
+            raise TypeError("result or address is not an object")
+        address = top["address"]
+        lat, lon = float(top["lat"]), float(top["lon"])
+        if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("coordinates are out of range")
         region, country = _to_german_market(address)
         return {
             "place": _to_place(address),
             "region": region,
             "country": country,
-            "coords": (float(top["lat"]), float(top["lon"])),
+            "coords": (lat, lon),
             "result_class": top.get("class"),
             "result_type": top.get("type"),
         }
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
-        print(f"  address geocode failed for {place!r}: {exc}")
-        return None
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise GeocodeUnavailable(f"nominatim malformed result for {place!r}: {exc}") from exc
 
 
 def _record_matches_query(place: str, record: dict) -> bool:
@@ -297,19 +317,30 @@ def _geocode_lookup(place: str, countrycodes: str | None) -> dict | None:
     if _loc_geocode_used >= _location_geocode_budget():
         return None
 
-    elapsed = time.monotonic() - _last_loc_geocode_ts
-    if elapsed < 1.0:
-        time.sleep(1.0 - elapsed)
     _loc_geocode_used += 1
-    _last_loc_geocode_ts = time.monotonic()
-    return _geocode_address_query(place, countrycodes=countrycodes)
+    last_exc = None
+    for attempt in range(_LOCATION_GEOCODE_MAX_ATTEMPTS):
+        elapsed = time.monotonic() - _last_loc_geocode_ts
+        if elapsed < 1.0:
+            time.sleep(1.0 - elapsed)
+        _last_loc_geocode_ts = time.monotonic()
+        try:
+            return _geocode_address_query(place, countrycodes=countrycodes)
+        except GeocodeUnavailable as exc:
+            last_exc = exc
+            print(f"  location geocode attempt {attempt + 1} failed for {place!r}: {exc}")
+
+    raise GeocodeUnavailable(
+        f"location geocoding unavailable for {place!r} "
+        f"after {_LOCATION_GEOCODE_MAX_ATTEMPTS} attempts"
+    ) from last_exc
 
 
 def _geocode_address(place: str) -> dict | None:
     """
     Cached, budgeted, rate-limited addressdetails resolver. Returns
-    {place, region, country, coords} or None when disabled / budget-exhausted / failed.
-    Never raises.
+    {place, region, country, coords} or None when disabled, budget-exhausted, or
+    the lookup is a legitimate miss. Raises GeocodeUnavailable on persistent failure.
     """
     key = (place or "").strip().lower()
     if not key:
@@ -318,6 +349,8 @@ def _geocode_address(place: str) -> dict | None:
         cached = _LOCATION_CACHE[key]
         return cached if cached and _record_matches_query(place, cached) else None
     if not _location_geocoding_enabled():
+        return None
+    if _loc_geocode_used >= _location_geocode_budget():
         return None
 
     record = _geocode_lookup(place, countrycodes="at,de,ch,it")
@@ -350,16 +383,21 @@ def _location_cache_path() -> str:
 
 
 def load_location_cache() -> None:
-    """Load the persisted per-place cache ({place: {region,country,lat,lon,result_class,result_type} | null})
-    so repeated places cost no new Nominatim request across passes/runs. Tolerates a
-    missing/malformed file (never raises); empty path disables disk I/O."""
+    """Load a versioned per-place cache, ignoring legacy or malformed envelopes."""
     path = _location_cache_path()
     if not path:
         return
     try:
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
-        for k, v in raw.items():
+        if (
+            not isinstance(raw, dict)
+            or type(raw.get("version")) is not int
+            or raw["version"] != _LOCATION_CACHE_VERSION
+            or not isinstance(raw.get("places"), dict)
+        ):
+            return
+        for k, v in raw["places"].items():
             if isinstance(v, dict) and "lat" in v and "lon" in v:
                 _LOCATION_CACHE[k] = {
                     "place": v.get("place", PLACEHOLDER),
@@ -376,8 +414,7 @@ def load_location_cache() -> None:
 
 
 def save_location_cache() -> None:
-    """Persist the per-place cache (hits + misses) to LOCATION_CACHE_PATH. Tolerates
-    OSError; empty path is a no-op. Mirrors scoring._save_geocode_cache."""
+    """Persist a versioned per-place cache. Tolerates OSError; empty path is a no-op."""
     path = _location_cache_path()
     if not path:
         return
@@ -399,7 +436,7 @@ def save_location_cache() -> None:
                 serializable[k] = None
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(serializable, f)
+            json.dump({"version": _LOCATION_CACHE_VERSION, "places": serializable}, f)
     except OSError:
         pass
 
@@ -458,8 +495,8 @@ def normalize_location(raw: str) -> dict:
     each candidate via _geocode_address, keeps the most-specific in-geography place
     for a hierarchical location, or the in-geography candidate closest to Vienna.
     When no in-geography result exists, it may retain a validated foreign country
-    without its place or coordinates. Never raises; degrades to the placeholder
-    result when nothing resolves.
+    without its place or coordinates. Degrades to the placeholder when nothing
+    resolves; persistent Nominatim failures raise GeocodeUnavailable (ADR-0002).
     """
     resolved = []
     for index, part in enumerate(clean_location_parts(raw)):
