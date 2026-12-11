@@ -13,6 +13,8 @@ and the Story 2 surface:
 Pure functions need no mocking; the geocode tests mock `locations.requests.get`.
 """
 
+import json
+
 import locations
 import pytest
 import rank_jobs
@@ -175,11 +177,37 @@ class TestGeocodeAddressDetails:
         locations._LOCATION_CACHE["graz"] = hit
         locations._LOCATION_CACHE["nowhere"] = None  # negative cache entry
         locations.save_location_cache()
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        assert stored == {"version": 2, "places": {
+            "graz": {"place": "Graz", "region": "Steiermark", "country": "Österreich",
+                     "lat": 47.0707, "lon": 15.4395, "result_class": "place", "result_type": "city"},
+            "nowhere": None,
+        }}
 
         locations._LOCATION_CACHE.clear()
         locations.load_location_cache()
         assert locations._LOCATION_CACHE["graz"] == hit
         assert locations._LOCATION_CACHE["nowhere"] is None  # miss survives the round-trip
+
+    def test_old_cache_version_ignored(self, monkeypatch, tmp_path):
+        path = tmp_path / "location_cache.json"
+        monkeypatch.setenv("LOCATION_CACHE_PATH", str(path))
+        invalid = ({"legacy": None}, {"version": 1, "places": {"stale": None}},
+                   {"version": 2, "places": []})
+        for envelope in invalid:
+            locations._LOCATION_CACHE.clear()
+            path.write_text(json.dumps(envelope), encoding="utf-8")
+            locations.load_location_cache()
+            assert locations._LOCATION_CACHE == {}
+
+        path.write_text(json.dumps({"version": 2, "places": {
+            "miss": None,
+            "graz": {"place": "Graz", "region": "Steiermark", "country": "Österreich",
+                     "lat": 47.0707, "lon": 15.4395, "result_class": "place", "result_type": "city"},
+        }}), encoding="utf-8")
+        locations.load_location_cache()
+        assert locations._LOCATION_CACHE["miss"] is None
+        assert locations._LOCATION_CACHE["graz"]["coords"] == (47.0707, 15.4395)
 
     def test_addressdetails_cached_place_makes_no_second_call(self, monkeypatch):
         def _boom(*a, **k):
