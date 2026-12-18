@@ -1136,6 +1136,49 @@ class TestLocationEnrichment:
         assert calls == [url]
         assert scrape_jobs._location_enrich_used == 0
 
+    def test_language_read_from_location_step_html(self, monkeypatch):
+        url = "https://example.test/jobs/123"
+        html = (
+            '<html lang="de"><script type="application/ld+json">'
+            '{"@type":"JobPosting","url":"https://example.test/jobs/123",'
+            '"jobLocation":{"address":{"addressLocality":"Graz"}}}'
+            "</script></html>"
+        )
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda requested_url, retries=1: calls.append(requested_url) or html)
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "0")
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_location(url) == "Graz"
+        assert scrape_jobs._fetch_job_page_language(url) == "de"
+        assert calls == [url]
+        assert scrape_jobs._page_lang_enrich_used == 0
+
+    def test_capped_stage_leaves_miss_uncached_for_other_stage(self, monkeypatch):
+        url = "https://example.test/jobs/123"
+        html = (
+            '<html lang="de"><script type="application/ld+json">'
+            '{"@type":"JobPosting","url":"https://example.test/jobs/123",'
+            '"jobLocation":{"address":{"addressLocality":"Graz"}}}'
+            "</script></html>"
+        )
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda requested_url, retries=1: calls.append(requested_url) or html)
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "0")
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_language(url) is None
+        assert calls == []
+        assert url not in scrape_jobs._PAGE_HTML_CACHE
+        assert scrape_jobs._fetch_job_page_location(url) == "Graz"
+        assert calls == [url]
+
     def test_failed_shared_page_fetch_is_not_retried(self, monkeypatch):
         url = "https://example.test/jobs/failed"
         calls = []

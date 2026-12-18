@@ -396,9 +396,9 @@ graph LR
 - **Slug:** `reuse-language-html-location`
 - **Description:** In `.github/scripts/scrape_jobs.py`, share one per-run page-HTML cache between
   `_fetch_job_page_language` and `_fetch_job_page_location`.
-  - Today they have separate caches (`_PAGE_LANG_CACHE`, `_PAGE_LOCATION_CACHE`) and caps
-    (`SCRAPER_PAGE_LANG_ENRICH_MAX`=80, `SCRAPER_PAGE_LOCATION_ENRICH_MAX`=40), so the same URL can be fetched
-    twice.
+  - They keep separate result caches (`_PAGE_LANG_CACHE`, `_PAGE_LOCATION_CACHE`) and caps
+    (`SCRAPER_PAGE_LANG_ENRICH_MAX`=80, `SCRAPER_PAGE_LOCATION_ENRICH_MAX`=40). Before this story the same URL
+    could be fetched twice; now the shared `_PAGE_HTML_CACHE` serves the second reader.
   - The language step runs inside the parsers (only for board-card rows with `allow_fetch=True`); location
     enrichment runs later, after dedup. So for those rows, Story 11's JSON-LD reader reads the location from the
     cached HTML with no request and no use of the location cap.
