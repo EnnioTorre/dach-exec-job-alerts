@@ -1,9 +1,11 @@
 ---
 id: spec-page-location-own-ad-only
-status: specified
+status: complete
 created: 2026-12-18
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 11"
+delivered:
+  - "#281"
 ---
 
 # Specification: Read location only from the job ad
@@ -183,3 +185,10 @@ Include a positive near-miss where a real job title contains a location or the w
   ranking, AI enrichment, the page-fetch cap, or workflow order.
 - Changes to `scrape_extra.py` orchestration; it only benefits from the shared parser guard.
 - Live network tests or new external providers.
+
+## Delivery
+
+- Implemented in PR #281, merged as `bb5bb6228fe51f8fc8ac48508e824b9c0bc1f058`.
+- Review finding about selecting the first JSON-LD posting was fixed before merge:
+  enrichment now requires exactly one structured posting matching the requested ad URL.
+- Local full pytest, focused scraper tests, Ruff, and PR CI checks passed.
