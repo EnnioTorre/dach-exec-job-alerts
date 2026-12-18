@@ -29,7 +29,13 @@ from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlparse, urlu
 import position_filter
 import requests
 from bs4 import BeautifulSoup
-from locations import load_location_cache, normalize_location, save_location_cache
+from locations import (
+    PLACEHOLDER,
+    _is_out_of_geo,
+    load_location_cache,
+    normalize_location,
+    save_location_cache,
+)
 
 try:
     import certifi
@@ -266,6 +272,8 @@ _PAGE_HTML_CACHE: dict[str, str] = {}
 # specific city/region so distance-from-Vienna ranking is meaningful. Bounded
 # per run and cached per URL.
 _PAGE_LOCATION_CACHE: dict[str, str] = {}
+# Own JSON-LD title of each fetched job page (URL-matched posting only).
+_PAGE_OWN_TITLE_CACHE: dict[str, str] = {}
 _location_enrich_used = 0
 
 # High-signal function/marker words for the German-vs-English language detector
@@ -2016,6 +2024,7 @@ def _fetch_job_page_location(url: str) -> str | None:
     if _is_search_or_category_result(job.get("title", ""), job.get("url", "")):
         _PAGE_LOCATION_CACHE[url] = ""
         return None
+    _PAGE_OWN_TITLE_CACHE[url] = str(job.get("title") or "")
     location = _jsonld_job_location(job)
 
     # A recovered value that is itself only a country adds nothing — drop it.
@@ -2046,15 +2055,51 @@ def _enrich_locations(jobs: list[dict]) -> None:
             j["location"] = recovered
 
 
+_TITLE_PLACE_SEPARATOR_RE = re.compile(r"\s+[–—|-]\s+")
+_NON_PLACE_TITLE_PART_RE = re.compile(
+    r"^(?:remote|hybrid|home\s*office|onsite|on-site|flexible|worldwide|"
+    r"(?:all|m|w|d|f|x|/|\s)+)$",
+    re.I,
+)
+
+
+def _own_title_places(title: str) -> str:
+    """
+    Places listed after the last separator of a job's own title, as a
+    comma-separated list ("VP Engineering – Munich / Sao Paulo / Remote" ->
+    "Munich, Sao Paulo"). Empty unless at least two candidate places remain.
+    """
+    segments = _TITLE_PLACE_SEPARATOR_RE.split(title or "")
+    if len(segments) < 2:
+        return ""
+    parts = []
+    for part in re.split(r"\s*/\s*", re.sub(r"\([^)]*\)", "", segments[-1])):
+        part = part.strip(" ,;")
+        if part and not _NON_PLACE_TITLE_PART_RE.match(part):
+            parts.append(part)
+    return ", ".join(parts) if len(parts) >= 2 else ""
+
+
 def _normalize_locations(jobs: list[dict]) -> None:
     """
     In-place: rewrite each row's location to one standard `place, region, country`
     (German-market form) via normalize_location, and attach the structured fields
     (place/region/country/coords) plus the composed display string. Filter/UI junk
     degrades to the placeholder; never raises (one bad row must not abort the scrape).
+    When the header resolves to a foreign country, the job's own title (LinkedIn card
+    or fetched page, never a search-result title) may list DACH alternatives.
     """
     for j in jobs:
         norm = normalize_location(j.get("location", ""))
+        own_title = j.pop("own_title", "") or _PAGE_OWN_TITLE_CACHE.get(
+            (j.get("application_url") or j.get("source_url") or "").strip(), ""
+        )
+        if norm["country"] != PLACEHOLDER and _is_out_of_geo(norm["country"], norm["region"]):
+            places = _own_title_places(own_title)
+            if places:
+                alt = normalize_location(places)
+                if not _is_out_of_geo(alt["country"], alt["region"]):
+                    norm = alt
         j["location"] = norm["display"]
         j["place"] = norm["place"]
         j["region"] = norm["region"]
@@ -2377,6 +2422,8 @@ def parse_linkedin_guest_api(html: str, source_name: str) -> list[dict]:
             "publish_date": "",
             "salary_text": "",
             "language_hint": lang_hint,
+            # Transient: the card title is the job's own title (Story 14); popped on normalize.
+            "own_title": title,
             # Transient: retained posting body for the ranker's IT-context check.
             "body_text": _LINKEDIN_BODY_CACHE.get(job_id, ""),
             # Transient: LinkedIn job-criteria for Story 7's seniority/industry rules.
