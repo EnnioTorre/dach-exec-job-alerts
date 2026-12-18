@@ -25,6 +25,7 @@ import scrape_jobs
 @pytest.fixture(autouse=True)
 def _clear_shared_page_html_cache():
     scrape_jobs._PAGE_HTML_CACHE.clear()
+    scrape_jobs._PAGE_OWN_TITLE_CACHE.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -1191,6 +1192,65 @@ class TestLocationEnrichment:
         assert scrape_jobs._fetch_job_page_language(url) is None
         assert scrape_jobs._fetch_job_page_location(url) is None
         assert calls == [url]
+
+
+class TestOwnTitlePlaces:
+    @staticmethod
+    def _norm(raw):
+        table = {
+            "São Paulo, Brasilien": ("São Paulo", "São Paulo", "Brasilien", None),
+            "Munich, Sao Paulo": ("München", "Bayern", "Deutschland", (48.1, 11.6)),
+        }
+        place, region, country, coords = table.get(raw, ("—", "—", "—", None))
+        return {"place": place, "region": region, "country": country, "coords": coords,
+                "display": f"{place}, {region}, {country}"}
+
+    def _run(self, monkeypatch, row):
+        monkeypatch.setattr(scrape_jobs, "normalize_location", self._norm)
+        scrape_jobs._PAGE_OWN_TITLE_CACHE.clear()
+        scrape_jobs._normalize_locations([row])
+        return row
+
+    def test_own_title_places_extraction(self):
+        assert scrape_jobs._own_title_places("VP Engineering – Munich / Sao Paulo / Remote") == "Munich, Sao Paulo"
+        assert scrape_jobs._own_title_places("CTO (m/w/d) – Wien") == ""
+        assert scrape_jobs._own_title_places("Head of Engineering – Remote / Hybrid") == ""
+        assert scrape_jobs._own_title_places("Head of Engineering") == ""
+
+    def test_own_title_places_override_foreign_header(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "VP Engineering – Munich / Sao Paulo / Remote",
+            "own_title": "VP Engineering – Munich / Sao Paulo / Remote",
+            "location": "São Paulo, Brasilien",
+        })
+        assert row["display"] == "München, Bayern, Deutschland"
+        assert "own_title" not in row
+
+    def test_body_text_places_do_not_set_location(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "VP Engineering",
+            "own_title": "VP Engineering",
+            "location": "São Paulo, Brasilien",
+            "body_text": "Offices in Munich / Sao Paulo / Remote",
+        })
+        assert row["country"] == "Brasilien"
+
+    def test_search_result_title_never_decides_between_places(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "FINN sucht VP Engineering – Munich / Sao Paulo / Remote",
+            "location": "São Paulo, Brasilien",
+            "application_url": "https://example.test/jobs/unfetched",
+        })
+        assert row["country"] == "Brasilien"
+
+    def test_fetched_page_own_title_is_used(self, monkeypatch):
+        monkeypatch.setattr(scrape_jobs, "normalize_location", self._norm)
+        scrape_jobs._PAGE_OWN_TITLE_CACHE.clear()
+        scrape_jobs._PAGE_OWN_TITLE_CACHE["https://example.test/jobs/1"] = "VP Engineering – Munich / Sao Paulo"
+        row = {"title": "x", "location": "São Paulo, Brasilien",
+               "application_url": "https://example.test/jobs/1"}
+        scrape_jobs._normalize_locations([row])
+        assert row["display"] == "München, Bayern, Deutschland"
 
 
 class TestNormalizeLocations:
