@@ -2216,7 +2216,7 @@ def _parse_linkedin_header_location(html: str) -> str:
     soup = BeautifulSoup(html or "", "html.parser")
     bullet = soup.select_one(".top-card-layout .top-card__flavor--bullet")
     location = bullet.get_text(" ", strip=True) if bullet else ""
-    if re.search(r"(?:\s[/;|]\s|\s+(?:or|and)\s+)", location, re.I):
+    if re.search(r"(?:\s[/;|·•]\s|\s+(?:or|and)\s+)", location, re.I):
         return ""
     return location
 

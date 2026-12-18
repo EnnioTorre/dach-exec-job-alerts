@@ -1209,8 +1209,16 @@ class TestLinkedinHeaderLocation:
         )
         assert jobs[0]["location"] == "Graz, Styria, Austria"
 
-    def test_unparseable_header_keeps_listing_location(self, monkeypatch):
-        page = '<div class="top-card-layout"><span class="top-card__flavor--bullet">Berlin / São Paulo</span></div>'
+    @pytest.mark.parametrize("location", [
+        "Berlin / São Paulo",
+        "Munich, Germany · São Paulo, Brazil",
+        "Munich, Germany • São Paulo, Brazil",
+    ])
+    def test_unparseable_header_keeps_listing_location(self, monkeypatch, location):
+        page = (
+            '<div class="top-card-layout"><span class="top-card__flavor--bullet">'
+            f'{location}</span></div>'
+        )
         monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
         jobs = scrape_jobs.parse_linkedin_guest_api(
             _guest_card("12345", "Head of Engineering"), "linkedin_at"
