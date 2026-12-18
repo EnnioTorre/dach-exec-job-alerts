@@ -1180,6 +1180,71 @@ class TestLinkedinBodyRetention:
         assert jobs[1]["body_text"] == ""           # past the cap → no body
 
 
+class TestLinkedinHeaderLocation:
+    @pytest.fixture(autouse=True)
+    def _reset(self, monkeypatch):
+        scrape_jobs._LINKEDIN_LANG_CACHE.clear()
+        scrape_jobs._LINKEDIN_BODY_CACHE.clear()
+        scrape_jobs._LINKEDIN_LOCATION_CACHE.clear()
+        scrape_jobs._LINKEDIN_CRITERIA_CACHE.clear()
+        monkeypatch.setattr(scrape_jobs, "_linkedin_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_linkedin_classify_used", 0)
+        monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH", "true")
+
+    def test_linkedin_header_location_parsed(self):
+        fixture = Path(__file__).parent / "fixtures" / "linkedin_guest_location.html"
+        assert scrape_jobs._parse_linkedin_header_location(fixture.read_text(encoding="utf-8")) == (
+            "Graz, Styria, Austria"
+        )
+        assert scrape_jobs._parse_linkedin_header_location(
+            '<div class="show-more-less-html__markup">Berlin, Germany</div>'
+        ) == ""
+
+    def test_header_single_place_overrides_listing(self, monkeypatch):
+        fixture = Path(__file__).parent / "fixtures" / "linkedin_guest_location.html"
+        page = fixture.read_text(encoding="utf-8")
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
+        jobs = scrape_jobs.parse_linkedin_guest_api(
+            _guest_card("12345", "Head of Engineering"), "linkedin_at"
+        )
+        assert jobs[0]["location"] == "Graz, Styria, Austria"
+
+    def test_unparseable_header_keeps_listing_location(self, monkeypatch):
+        page = '<div class="top-card-layout"><span class="top-card__flavor--bullet">Berlin / São Paulo</span></div>'
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
+        jobs = scrape_jobs.parse_linkedin_guest_api(
+            _guest_card("12345", "Head of Engineering"), "linkedin_at"
+        )
+        assert jobs[0]["location"] == "Wien"
+
+    def test_linkedin_header_adds_no_fetches(self, monkeypatch):
+        fixture = Path(__file__).parent / "fixtures" / "linkedin_guest_location.html"
+        page = fixture.read_text(encoding="utf-8")
+        monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "1")
+        monkeypatch.setenv("SCRAPER_LINKEDIN_CLASSIFY_MAX", "1")
+        calls = []
+
+        def fake_fetch(url, retries=1, **_):
+            calls.append(url)
+            return page
+
+        monkeypatch.setattr(scrape_jobs, "fetch", fake_fetch)
+        cards = (
+            _guest_card("11111", "Head of Engineering")
+            + _guest_card("33333", "VP Engineering")
+            + _guest_card("22222", "Leiter Entwicklung (m/w/d)")
+            + _guest_card("44444", "CTO (m/w/d)")
+        )
+        jobs = scrape_jobs.parse_linkedin_guest_api(cards, "linkedin_at")
+        assert [job["location"] for job in jobs] == [
+            "Graz, Styria, Austria", "Wien", "Graz, Styria, Austria", "Wien",
+        ]
+        scrape_jobs.parse_linkedin_guest_api(cards, "linkedin_at")
+        assert len(calls) == 2
+        assert scrape_jobs._linkedin_lang_enrich_used == 1
+        assert scrape_jobs._linkedin_classify_used == 1
+
+
 # ---------------------------------------------------------------------------
 # LinkedIn job-criteria capture (Story 5) — Seniority level and Industries are
 # parsed from the same guest fetch and retained as transient row fields.
