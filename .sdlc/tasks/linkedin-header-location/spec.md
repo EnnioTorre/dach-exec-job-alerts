@@ -1,9 +1,11 @@
 ---
 id: spec-linkedin-header-location
-status: specified
+status: complete
 created: 2026-12-18
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 12"
+delivered:
+  - "#284"
 ---
 
 # Specification: Read LinkedIn location from the job-ad header
@@ -135,3 +137,11 @@ does not issue another request.
   or general page text.
 - Choosing among several alternative places.
 - Changes to location normalization, geocoding, ranking, or persisted schema.
+
+## Delivery
+
+- Implemented in PR #284, merged as `ebcbebb3cada0fb151d0683ffe434350f0dd3d8a`.
+- Review follow-ups expanded ambiguity detection to slash, semicolon, pipe,
+  middle-dot, bullet, `and`/`or`, and ampersand separators. NFKC normalization
+  also catches compatibility forms such as fullwidth ampersand.
+- Local full pytest, focused scraper tests, Ruff, and PR CI checks passed.
