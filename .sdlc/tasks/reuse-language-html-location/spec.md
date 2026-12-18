@@ -1,6 +1,6 @@
 ---
 id: spec-reuse-language-html-location
-status: specified
+status: complete
 created: 2026-12-18
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 13"
