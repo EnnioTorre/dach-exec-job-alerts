@@ -690,7 +690,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S7 | ✅ merged | #255 |
 | S8 | ✅ merged | #258 |
 | S9 | ⚠ merged; follow-up required | #261 — see [finalisation](../../tasks/country-level-out-of-geo/finalisation.md) |
-| S10 | ⬜ not started | — |
+| S10 | ✅ merged | #267 (cache v2), #264 (fail-loud resolver) — see [finalisation](../../tasks/location-lookup-fail-loud/finalisation.md) |
 | S11 | ⬜ not started | — |
 | S12 | ⬜ not started | — |
 | S13 | ⬜ not started | — |
