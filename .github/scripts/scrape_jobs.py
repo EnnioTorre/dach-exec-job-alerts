@@ -258,6 +258,9 @@ _linkedin_posting_skipped = 0
 _PAGE_LANG_CACHE: dict[str, str] = {}
 _page_lang_enrich_used = 0
 
+# Raw job-page responses shared by language and location enrichment.
+_PAGE_HTML_CACHE: dict[str, str] = {}
+
 # Generic job-page location enrichment: when a row's location is country-only
 # (e.g. "Austria") or empty, we fetch the destination page and recover a
 # specific city/region so distance-from-Vienna ranking is meaningful. Bounded
@@ -1872,12 +1875,15 @@ def _fetch_job_page_language(url: str) -> str | None:
         return _PAGE_LANG_CACHE[url] or None
 
     global _page_lang_enrich_used
-    cap = int(os.getenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "80"))
-    if _page_lang_enrich_used >= cap:
-        return None
-    _page_lang_enrich_used += 1
-
-    html = fetch(url, retries=1)
+    if url in _PAGE_HTML_CACHE:
+        html = _PAGE_HTML_CACHE[url]
+    else:
+        cap = int(os.getenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "80"))
+        if _page_lang_enrich_used >= cap:
+            return None
+        _page_lang_enrich_used += 1
+        html = fetch(url, retries=1) or ""
+        _PAGE_HTML_CACHE[url] = html
     if not html:
         _PAGE_LANG_CACHE[url] = ""
         return None
@@ -1982,12 +1988,15 @@ def _fetch_job_page_location(url: str) -> str | None:
         return _PAGE_LOCATION_CACHE[url] or None
 
     global _location_enrich_used
-    cap = int(os.getenv("SCRAPER_PAGE_LOCATION_ENRICH_MAX", "40"))
-    if _location_enrich_used >= cap:
-        return None
-    _location_enrich_used += 1
-
-    html = fetch(url, retries=1)
+    if url in _PAGE_HTML_CACHE:
+        html = _PAGE_HTML_CACHE[url]
+    else:
+        cap = int(os.getenv("SCRAPER_PAGE_LOCATION_ENRICH_MAX", "40"))
+        if _location_enrich_used >= cap:
+            return None
+        _location_enrich_used += 1
+        html = fetch(url, retries=1) or ""
+        _PAGE_HTML_CACHE[url] = html
     if not html:
         _PAGE_LOCATION_CACHE[url] = ""
         return None

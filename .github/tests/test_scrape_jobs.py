@@ -21,6 +21,12 @@ from pathlib import Path
 import pytest
 import scrape_jobs
 
+
+@pytest.fixture(autouse=True)
+def _clear_shared_page_html_cache():
+    scrape_jobs._PAGE_HTML_CACHE.clear()
+
+
 # ---------------------------------------------------------------------------
 # _infer_language_hint
 # ---------------------------------------------------------------------------
@@ -1009,6 +1015,7 @@ class TestLocationEnrichment:
             "Linz, Oberösterreich, Österreich"
         )
         scrape_jobs._PAGE_LOCATION_CACHE.clear()
+        scrape_jobs._PAGE_HTML_CACHE.clear()
         monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1: page([posting, posting]))
         assert scrape_jobs._fetch_job_page_location("https://example.test/jobs/123") is None
 
@@ -1078,6 +1085,112 @@ class TestLocationEnrichment:
         ]
         scrape_jobs._enrich_locations(jobs)
         assert calls == ["https://example.test/jobs/1"]
+
+    def test_location_read_from_language_step_html(self, monkeypatch):
+        url = "https://example.test/jobs/123"
+        html = (
+            '<html lang="en"><script type="application/ld+json">'
+            '{"@type":"JobPosting","url":"https://example.test/jobs/123",'
+            '"jobLocation":{"address":{"addressLocality":"Linz","addressRegion":"Oberösterreich",'
+            '"addressCountry":"Österreich"}},"description":"Lead the cloud team."}'
+            "</script></html>"
+        )
+        calls = []
+
+        def fake_fetch(requested_url, retries=1):
+            calls.append(requested_url)
+            return html
+
+        monkeypatch.setattr(scrape_jobs, "fetch", fake_fetch)
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_language(url) == "en"
+        assert scrape_jobs._fetch_job_page_location(url) == (
+            "Linz, Oberösterreich, Österreich"
+        )
+        assert calls == [url]
+        assert scrape_jobs._location_enrich_used == 0
+
+    def test_no_second_fetch_for_language_step_url(self, monkeypatch):
+        url = "https://example.test/jobs/123"
+        html = (
+            '<html lang="de"><script type="application/ld+json">'
+            '{"@type":"JobPosting","url":"https://example.test/jobs/123",'
+            '"jobLocation":{"address":{"addressLocality":"Graz"}}}'
+            "</script></html>"
+        )
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda requested_url, retries=1: calls.append(requested_url) or html)
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "1")
+        monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH_MAX", "0")
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_language(url) == "de"
+        assert scrape_jobs._fetch_job_page_location(url) == "Graz"
+        assert calls == [url]
+        assert scrape_jobs._location_enrich_used == 0
+
+    def test_language_read_from_location_step_html(self, monkeypatch):
+        url = "https://example.test/jobs/123"
+        html = (
+            '<html lang="de"><script type="application/ld+json">'
+            '{"@type":"JobPosting","url":"https://example.test/jobs/123",'
+            '"jobLocation":{"address":{"addressLocality":"Graz"}}}'
+            "</script></html>"
+        )
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda requested_url, retries=1: calls.append(requested_url) or html)
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "0")
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_location(url) == "Graz"
+        assert scrape_jobs._fetch_job_page_language(url) == "de"
+        assert calls == [url]
+        assert scrape_jobs._page_lang_enrich_used == 0
+
+    def test_capped_stage_leaves_miss_uncached_for_other_stage(self, monkeypatch):
+        url = "https://example.test/jobs/123"
+        html = (
+            '<html lang="de"><script type="application/ld+json">'
+            '{"@type":"JobPosting","url":"https://example.test/jobs/123",'
+            '"jobLocation":{"address":{"addressLocality":"Graz"}}}'
+            "</script></html>"
+        )
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda requested_url, retries=1: calls.append(requested_url) or html)
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "0")
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_language(url) is None
+        assert calls == []
+        assert url not in scrape_jobs._PAGE_HTML_CACHE
+        assert scrape_jobs._fetch_job_page_location(url) == "Graz"
+        assert calls == [url]
+
+    def test_failed_shared_page_fetch_is_not_retried(self, monkeypatch):
+        url = "https://example.test/jobs/failed"
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda requested_url, retries=1: calls.append(requested_url) or "")
+        monkeypatch.setattr(scrape_jobs, "_page_lang_enrich_used", 0)
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        scrape_jobs._PAGE_LANG_CACHE.clear()
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+
+        assert scrape_jobs._fetch_job_page_language(url) is None
+        assert scrape_jobs._fetch_job_page_location(url) is None
+        assert calls == [url]
 
 
 class TestNormalizeLocations:
