@@ -1,9 +1,12 @@
 ---
 id: spec-location-lookup-fail-loud
-status: specified
+status: complete
 created: 2026-12-07
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 10"
+delivered:
+  - "#267"
+  - "#264"
 ---
 
 # Specification: Location lookups fail loud; cache is versioned
