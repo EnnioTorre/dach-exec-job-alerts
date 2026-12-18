@@ -21,6 +21,7 @@ import os
 import random
 import re
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import date
 from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlparse, urlunparse
@@ -229,6 +230,7 @@ _LINKEDIN_LANG_CACHE: dict[str, str] = {}
 # Posting body text retained from the same guest fetch, per job id (transient;
 # read by the ranker's IT-context check, never persisted to the digest).
 _LINKEDIN_BODY_CACHE: dict[str, str] = {}
+_LINKEDIN_LOCATION_CACHE: dict[str, str] = {}
 # Job-criteria (Seniority level, Industries) parsed from the same guest fetch,
 # per job id (transient; consumed by the ranker's seniority/industry rules in
 # Story 7, never persisted to the digest).
@@ -2210,6 +2212,17 @@ def _parse_linkedin_criteria(soup: BeautifulSoup) -> dict[str, str]:
     return crit
 
 
+def _parse_linkedin_header_location(html: str) -> str:
+    """Read one place from LinkedIn's top-card flavor bullet, never page prose."""
+    soup = BeautifulSoup(html or "", "html.parser")
+    bullet = soup.select_one(".top-card-layout .top-card__flavor--bullet")
+    location = bullet.get_text(" ", strip=True) if bullet else ""
+    normalized = unicodedata.normalize("NFKC", location)
+    if re.search(r"(?:\s*[/;|·•&]\s*|\s+(?:or|and)\s+)", normalized, re.I):
+        return ""
+    return location
+
+
 def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | None:
     """
     Fetch the public LinkedIn guest job-posting description and detect its
@@ -2228,6 +2241,7 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | Non
     if job_id in _LINKEDIN_LANG_CACHE:
         return _LINKEDIN_LANG_CACHE[job_id] or None
     _LINKEDIN_BODY_CACHE.setdefault(job_id, "")
+    _LINKEDIN_LOCATION_CACHE.setdefault(job_id, "")
     _LINKEDIN_CRITERIA_CACHE.setdefault(job_id, {"seniority": "", "industries": ""})
 
     global _linkedin_lang_enrich_used, _linkedin_classify_used
@@ -2257,10 +2271,12 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | Non
         _linkedin_posting_failed += 1
         _LINKEDIN_LANG_CACHE[job_id] = ""  # remember the failed attempt
         _LINKEDIN_BODY_CACHE[job_id] = ""
+        _LINKEDIN_LOCATION_CACHE[job_id] = ""
         _LINKEDIN_CRITERIA_CACHE[job_id] = {"seniority": "", "industries": ""}
         return None
 
     soup = BeautifulSoup(html, "html.parser")
+    _LINKEDIN_LOCATION_CACHE[job_id] = _parse_linkedin_header_location(html)
     _LINKEDIN_CRITERIA_CACHE[job_id] = _parse_linkedin_criteria(soup)
     if not any(_LINKEDIN_CRITERIA_CACHE[job_id].values()):
         _linkedin_criteria_missing += 1
@@ -2340,6 +2356,7 @@ def parse_linkedin_guest_api(html: str, source_name: str) -> list[dict]:
                 # German-titled: still fetch body + criteria (Story 6) under the
                 # classify budget; keep the structural-marker language.
                 _fetch_linkedin_job_language(job_id, budget="classify")
+            location = _LINKEDIN_LOCATION_CACHE.get(job_id, "") or location
 
         jobs.append({
             "title": title,
