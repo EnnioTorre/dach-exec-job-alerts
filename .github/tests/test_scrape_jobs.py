@@ -972,7 +972,8 @@ class TestLocationEnrichment:
             calls.append(url)
             return (
                 '<script type="application/ld+json">'
-                '{"@type":"JobPosting","jobLocation":{"address":{"addressLocality":"Linz"}}}'
+                f'{{"@type":"JobPosting","url":"{url}","jobLocation":'
+                '{"address":{"addressLocality":"Linz"}}}'
                 "</script>"
             )
 
@@ -993,20 +994,23 @@ class TestLocationEnrichment:
         assert jobs[0]["location"] == "Austria"   # unchanged, no exception
 
     def test_page_location_from_jsonld_job_location(self, monkeypatch):
-        html = """
-        <script type="application/ld+json">
-          {"@type":"JobPosting","title":"Head of Jobs Platform","url":"https://example.test/jobs/123",
-           "jobLocation":{"address":{"addressLocality":"Linz","addressRegion":"Oberösterreich",
-           "addressCountry":"Österreich"}}}
-        </script>
-        <div class="job-location">Berlin, Deutschland</div>
-        """
+        related = {"@type": "JobPosting", "url": "https://example.test/jobs/other", "jobLocation": {"address": {"addressLocality": "Berlin"}}}
+        posting = {"@type": "JobPosting", "title": "Head of Jobs Platform",
+                   "url": "https://example.test/jobs/123", "jobLocation": {
+                       "address": {"addressLocality": "Linz", "addressRegion": "Oberösterreich",
+                                   "addressCountry": "Österreich"}}}
+        def page(postings):
+            return f'<script type="application/ld+json">{json.dumps({"@type": "ItemList", "itemListElement": [{"item": p} for p in postings]})}</script>'
+
         monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
         scrape_jobs._PAGE_LOCATION_CACHE.clear()
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1: html)
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1: page([related, posting]))
         assert scrape_jobs._fetch_job_page_location("https://example.test/jobs/123") == (
             "Linz, Oberösterreich, Österreich"
         )
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1: page([posting, posting]))
+        assert scrape_jobs._fetch_job_page_location("https://example.test/jobs/123") is None
 
     def test_page_suggestion_text_ignored(self, monkeypatch):
         fixture = Path(__file__).parent / "fixtures" / "toptal_location_suggestions.html"
@@ -1041,10 +1045,7 @@ class TestLocationEnrichment:
 
         html = """
         <script type="application/ld+json">
-          {"@type":"JobPosting","title":"Aktuelle Jobs und Stellenangebote in Tirol - Stepstone",
-           "url":"https://www.stepstone.at/jobs/in/tirol",
-           "jobLocation":{"address":{"addressLocality":"Innsbruck","addressCountry":"Austria"}}}
-        </script>
+        {"@type":"JobPosting","title":"Aktuelle Jobs und Stellenangebote in Tirol - Stepstone","url":"https://www.stepstone.at/jobs/in/tirol","jobLocation":{"address":{"addressLocality":"Innsbruck","addressCountry":"Austria"}}}</script>
         """
         rows = scrape_jobs.parse_google_jobs(html, "stepstone_at")
         assert len(rows) == 1
@@ -1070,12 +1071,10 @@ class TestLocationEnrichment:
 
         monkeypatch.setattr(scrape_jobs, "_fetch_job_page_location", fetch_location)
         jobs = [
-            {"title": "Head of Engineering", "location": "Austria",
-             "application_url": "https://example.test/jobs/1"},
-            {"title": "Aktuelle Jobs und Stellenangebote in Tirol - Stepstone",
-             "location": "Austria", "application_url": "https://www.stepstone.at/jobs/in/tirol"},
-            {"title": "Head of Engineering", "location": "Graz",
-             "application_url": "https://example.test/jobs/2"},
+            {"location": "Austria", "application_url": "https://example.test/jobs/1"},
+            {"title": "Aktuelle Jobs und Stellenangebote in Tirol - Stepstone", "location": "Austria",
+             "application_url": "https://www.stepstone.at/jobs/in/tirol"},
+            {"location": "Graz", "application_url": "https://example.test/jobs/2"},
         ]
         scrape_jobs._enrich_locations(jobs)
         assert calls == ["https://example.test/jobs/1"]

@@ -1949,6 +1949,23 @@ def _jsonld_job_location(job: dict) -> str:
     return ", ".join(part.strip() for part in parts if isinstance(part, str) and part.strip())
 
 
+def _same_job_url(requested_url: str, structured_url: str) -> bool:
+    """Compare absolute posting URLs while ignoring fragments and trailing slashes."""
+    if not isinstance(requested_url, str) or not isinstance(structured_url, str):
+        return False
+    try:
+        requested, structured = (urlparse(value.strip()) for value in (requested_url, structured_url))
+    except ValueError:
+        return False
+    return (
+        requested.scheme.lower() in {"http", "https"}
+        and requested.scheme.lower() == structured.scheme.lower()
+        and requested.netloc.lower() == structured.netloc.lower()
+        and (requested.path.rstrip("/") or "/") == (structured.path.rstrip("/") or "/")
+        and requested.query == structured.query
+    )
+
+
 def _fetch_job_page_location(url: str) -> str | None:
     """
     Fetch a destination job page and recover a specific location (city or
@@ -1977,8 +1994,15 @@ def _fetch_job_page_location(url: str) -> str | None:
     if _is_search_or_category_result(_text(soup.title), url):
         _PAGE_LOCATION_CACHE[url] = ""
         return None
-    job = next(iter(extract_jsonld_jobs(html)), None)
-    if not job or _is_search_or_category_result(job.get("title", ""), job.get("url", "")):
+    matching_jobs = [
+        job for job in extract_jsonld_jobs(html)
+        if _same_job_url(url, job.get("url") or job.get("sameAs") or "")
+    ]
+    if len(matching_jobs) != 1:
+        _PAGE_LOCATION_CACHE[url] = ""
+        return None
+    job = matching_jobs[0]
+    if _is_search_or_category_result(job.get("title", ""), job.get("url", "")):
         _PAGE_LOCATION_CACHE[url] = ""
         return None
     location = _jsonld_job_location(job)
