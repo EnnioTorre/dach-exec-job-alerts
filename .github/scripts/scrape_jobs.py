@@ -21,6 +21,7 @@ import os
 import random
 import re
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import date
 from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlparse, urlunparse
@@ -2216,7 +2217,8 @@ def _parse_linkedin_header_location(html: str) -> str:
     soup = BeautifulSoup(html or "", "html.parser")
     bullet = soup.select_one(".top-card-layout .top-card__flavor--bullet")
     location = bullet.get_text(" ", strip=True) if bullet else ""
-    if re.search(r"(?:\s[/;|·•]\s|\s+(?:or|and)\s+)", location, re.I):
+    normalized = unicodedata.normalize("NFKC", location)
+    if re.search(r"(?:\s*[/;|·•&]\s*|\s+(?:or|and)\s+)", normalized, re.I):
         return ""
     return location
 

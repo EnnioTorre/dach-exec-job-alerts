@@ -1213,6 +1213,8 @@ class TestLinkedinHeaderLocation:
         "Berlin / São Paulo",
         "Munich, Germany · São Paulo, Brazil",
         "Munich, Germany • São Paulo, Brazil",
+        "Berlin & Munich",
+        "Berlin ＆ Munich",
     ])
     def test_unparseable_header_keeps_listing_location(self, monkeypatch, location):
         page = (
