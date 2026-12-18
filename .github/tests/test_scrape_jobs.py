@@ -992,6 +992,94 @@ class TestLocationEnrichment:
         scrape_jobs._enrich_locations(jobs)
         assert jobs[0]["location"] == "Austria"   # unchanged, no exception
 
+    def test_page_location_from_jsonld_job_location(self, monkeypatch):
+        html = """
+        <script type="application/ld+json">
+          {"@type":"JobPosting","title":"Head of Jobs Platform","url":"https://example.test/jobs/123",
+           "jobLocation":{"address":{"addressLocality":"Linz","addressRegion":"Oberösterreich",
+           "addressCountry":"Österreich"}}}
+        </script>
+        <div class="job-location">Berlin, Deutschland</div>
+        """
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1: html)
+        assert scrape_jobs._fetch_job_page_location("https://example.test/jobs/123") == (
+            "Linz, Oberösterreich, Österreich"
+        )
+
+    def test_page_suggestion_text_ignored(self, monkeypatch):
+        fixture = Path(__file__).parent / "fixtures" / "toptal_location_suggestions.html"
+        html = fixture.read_text(encoding="utf-8")
+        monkeypatch.setattr(scrape_jobs, "_location_enrich_used", 0)
+        scrape_jobs._PAGE_LOCATION_CACHE.clear()
+        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1: html)
+        jobs = [{
+            "title": "Chief Technology Officer",
+            "location": "Austria",
+            "application_url": "https://www.toptal.com/careers/cto",
+        }]
+
+        scrape_jobs._enrich_locations(jobs)
+
+        assert jobs[0]["location"] == "Austria"
+        assert scrape_jobs._fetch_job_page_location(jobs[0]["application_url"]) is None
+
+    def test_search_or_category_page_yields_no_location(self, monkeypatch):
+        def unexpected_fetch(url):
+            raise AssertionError(f"category result fetched: {url}")
+
+        monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH", "true")
+        monkeypatch.setattr(scrape_jobs, "_fetch_job_page_location", unexpected_fetch)
+        jobs = [{
+            "title": "Aktuelle Jobs und Stellenangebote in Tirol - Stepstone",
+            "location": "Austria",
+            "application_url": "https://www.stepstone.at/jobs/in/tirol",
+        }]
+        scrape_jobs._enrich_locations(jobs)
+        assert jobs[0]["location"] == "Austria"
+
+        html = """
+        <script type="application/ld+json">
+          {"@type":"JobPosting","title":"Aktuelle Jobs und Stellenangebote in Tirol - Stepstone",
+           "url":"https://www.stepstone.at/jobs/in/tirol",
+           "jobLocation":{"address":{"addressLocality":"Innsbruck","addressCountry":"Austria"}}}
+        </script>
+        """
+        rows = scrape_jobs.parse_google_jobs(html, "stepstone_at")
+        assert len(rows) == 1
+        assert rows[0]["location"] == ""
+
+    def test_search_result_title_does_not_set_location(self):
+        html = """
+        <div class="g"><a href="https://careers.affinidi.com/jobs/123">
+          <h3>Affinidi sucht Director of Engineering in Berlin, Berlin, Deutschland</h3>
+        </a><div class="VwiC3b">Berlin, Deutschland</div></div>
+        """
+        rows = scrape_jobs.parse_google_jobs(html, "google_proxy_cto")
+        assert len(rows) == 1
+        assert rows[0]["location"] == ""
+
+    def test_page_location_adds_no_fetches(self, monkeypatch):
+        monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH", "true")
+        calls = []
+
+        def fetch_location(url):
+            calls.append(url)
+            return "Linz, Oberösterreich, Österreich"
+
+        monkeypatch.setattr(scrape_jobs, "_fetch_job_page_location", fetch_location)
+        jobs = [
+            {"title": "Head of Engineering", "location": "Austria",
+             "application_url": "https://example.test/jobs/1"},
+            {"title": "Aktuelle Jobs und Stellenangebote in Tirol - Stepstone",
+             "location": "Austria", "application_url": "https://www.stepstone.at/jobs/in/tirol"},
+            {"title": "Head of Engineering", "location": "Graz",
+             "application_url": "https://example.test/jobs/2"},
+        ]
+        scrape_jobs._enrich_locations(jobs)
+        assert calls == ["https://example.test/jobs/1"]
+
 
 class TestNormalizeLocations:
     _WELS = {
