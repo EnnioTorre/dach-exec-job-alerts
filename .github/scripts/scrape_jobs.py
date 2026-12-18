@@ -1299,15 +1299,24 @@ def parse_google_jobs(html: str, source_name: str) -> list[dict]:
     structured data (JSON-LD ItemList with JobPosting) that the JSON-LD extractor
     already handles. This function handles the plain organic-result fallback.
     """
-    # First try JSON-LD (Google often embeds JobPosting structured data in SERP)
-    jobs = [normalize_jsonld(j, source_name) for j in extract_jsonld_jobs(html)]
+    soup = BeautifulSoup(html, "html.parser")
+    page_title = _text(soup.title)
+    page_is_category = _is_search_or_category_result(page_title)
+    jobs = []
+    for raw_job in extract_jsonld_jobs(html):
+        row = normalize_jsonld(raw_job, source_name)
+        raw_url = raw_job.get("url") or raw_job.get("sameAs") or ""
+        if page_is_category or _is_search_or_category_result(raw_job.get("title", ""), raw_url):
+            row["location"] = ""
+        else:
+            row["location"] = _jsonld_job_location(raw_job) or row["location"]
+        jobs.append(row)
     if jobs:
         jobs = [row for row in jobs if _expected_job_url((row.get("application_url") or row.get("source_url") or ""), source_name)]
         if jobs:
             return jobs
 
     # Fallback: parse organic result titles + URLs from common SERP layouts.
-    soup = BeautifulSoup(html, "html.parser")
     results: list[dict] = []
 
     def _append_result(title: str, href: str, snippet: str) -> None:
@@ -1908,12 +1917,60 @@ def _is_generic_location(location: str) -> bool:
     return (location or "").strip().lower() in _GENERIC_LOCATIONS
 
 
+def _is_search_or_category_result(title: str = "", url: str = "") -> bool:
+    """Recognize explicit listing titles and search/category URL paths, not job titles."""
+    title = title.strip() if isinstance(title, str) else ""
+    url = url.strip() if isinstance(url, str) else ""
+    if re.match(r"^(?:aktuelle\s+)?jobs\s+und\s+stellenangebote\s+in\b", title, re.I):
+        return True
+    path = urlparse(url).path.casefold().rstrip("/")
+    return (
+        path in {"/jobs", "/stellenangebote", "/job-search", "/jobs/search"}
+        or bool(re.search(r"/(?:jobs|stellenangebote)/(?:search|in|region|category)(?:/|$)", path))
+    )
+
+
+def _jsonld_job_location(job: dict) -> str:
+    """Compose the structured address for one JobPosting; never infer from page text."""
+    job_location = job.get("jobLocation")
+    if isinstance(job_location, list):
+        job_location = next((item for item in job_location if isinstance(item, dict)), None)
+    if not isinstance(job_location, dict):
+        return ""
+    address = job_location.get("address")
+    if isinstance(address, str):
+        return address.strip()
+    if not isinstance(address, dict):
+        return ""
+    country = address.get("addressCountry", "")
+    if isinstance(country, dict):
+        country = country.get("name", "")
+    parts = (address.get("addressLocality"), address.get("addressRegion"), country)
+    return ", ".join(part.strip() for part in parts if isinstance(part, str) and part.strip())
+
+
+def _same_job_url(requested_url: str, structured_url: str) -> bool:
+    """Compare absolute posting URLs while ignoring fragments and trailing slashes."""
+    if not isinstance(requested_url, str) or not isinstance(structured_url, str):
+        return False
+    try:
+        requested, structured = (urlparse(value.strip()) for value in (requested_url, structured_url))
+    except ValueError:
+        return False
+    return (
+        requested.scheme.lower() in {"http", "https"}
+        and requested.scheme.lower() == structured.scheme.lower()
+        and requested.netloc.lower() == structured.netloc.lower()
+        and (requested.path.rstrip("/") or "/") == (structured.path.rstrip("/") or "/")
+        and requested.query == structured.query
+    )
+
+
 def _fetch_job_page_location(url: str) -> str | None:
     """
     Fetch a destination job page and recover a specific location (city or
     region) when the listing exposes only a country. Reads JSON-LD
-    ``JobPosting.jobLocation.address`` first (addressLocality, else
-    addressRegion), then a visible location element. Returns the string, or
+    ``JobPosting.jobLocation.address`` only. Returns the string, or
     None if unavailable. Cached per URL and capped per run
     (SCRAPER_PAGE_LOCATION_ENRICH_MAX, default 40) to bound runtime and 429 risk.
     """
@@ -1933,27 +1990,22 @@ def _fetch_job_page_location(url: str) -> str | None:
         _PAGE_LOCATION_CACHE[url] = ""
         return None
 
-    location = ""
-    for j in extract_jsonld_jobs(html):
-        loc = j.get("jobLocation")
-        if isinstance(loc, list):
-            loc = loc[0] if loc else None
-        if isinstance(loc, dict):
-            addr = loc.get("address", {})
-            if isinstance(addr, dict):
-                location = (addr.get("addressLocality") or addr.get("addressRegion") or "").strip()
-            elif isinstance(addr, str):
-                location = addr.strip()
-        if location:
-            break
-
-    if not location:
-        soup = BeautifulSoup(html, "html.parser")
-        el = (
-            soup.find(attrs={"data-at": re.compile(r"job-location|job-ad-location", re.I)})
-            or soup.find(class_=re.compile(r"location|ort|standort|place", re.I))
-        )
-        location = _text(el)
+    soup = BeautifulSoup(html, "html.parser")
+    if _is_search_or_category_result(_text(soup.title), url):
+        _PAGE_LOCATION_CACHE[url] = ""
+        return None
+    matching_jobs = [
+        job for job in extract_jsonld_jobs(html)
+        if _same_job_url(url, job.get("url") or job.get("sameAs") or "")
+    ]
+    if len(matching_jobs) != 1:
+        _PAGE_LOCATION_CACHE[url] = ""
+        return None
+    job = matching_jobs[0]
+    if _is_search_or_category_result(job.get("title", ""), job.get("url", "")):
+        _PAGE_LOCATION_CACHE[url] = ""
+        return None
+    location = _jsonld_job_location(job)
 
     # A recovered value that is itself only a country adds nothing — drop it.
     if _is_generic_location(location):
@@ -1976,6 +2028,8 @@ def _enrich_locations(jobs: list[dict]) -> None:
         if not _is_generic_location(j.get("location", "")):
             continue
         url = (j.get("application_url") or j.get("source_url") or "").strip()
+        if _is_search_or_category_result(j.get("title", ""), url):
+            continue
         recovered = _fetch_job_page_location(url)
         if recovered:
             j["location"] = recovered
