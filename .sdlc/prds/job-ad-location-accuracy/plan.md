@@ -694,7 +694,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S11 | ✅ merged | #281 — see [finalisation](../../tasks/page-location-own-ad-only/finalisation.md) |
 | S12 | ✅ merged | #284 — see [finalisation](../../tasks/linkedin-header-location/finalisation.md) |
 | S13 | ✅ merged | #287 — see [finalisation](../../tasks/reuse-language-html-location/finalisation.md) |
-| S14 | 📝 specified | [spec](../../tasks/multi-place-own-title/spec.md) |
-| S15 | ⬜ not started | — |
+| S14 | ✅ merged | #289 — see [finalisation](../../tasks/multi-place-own-title/finalisation.md) |
+| S15 | 📝 specified | [spec](../../tasks/scrape-lookup-outage-exit/spec.md) |
 | S16 | ⬜ not started | — |
 | S17 | ⬜ not started | — |
