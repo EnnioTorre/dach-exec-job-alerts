@@ -1193,6 +1193,114 @@ class TestLocationEnrichment:
         assert calls == [url]
 
 
+class TestOwnTitlePlaces:
+    @staticmethod
+    def _norm(raw):
+        table = {
+            "São Paulo, Brasilien": ("São Paulo", "São Paulo", "Brasilien", None),
+            "Munich, Sao Paulo": ("München", "Bayern", "Deutschland", (48.1, 11.6)),
+        }
+        place, region, country, coords = table.get(raw, ("—", "—", "—", None))
+        return {"place": place, "region": region, "country": country, "coords": coords,
+                "display": f"{place}, {region}, {country}"}
+
+    def _run(self, monkeypatch, row):
+        monkeypatch.setattr(scrape_jobs, "normalize_location", self._norm)
+        scrape_jobs._normalize_locations([row])
+        return row
+
+    def test_own_title_places_extraction(self):
+        assert scrape_jobs._own_title_places("VP Engineering – Munich / Sao Paulo / Remote") == "Munich, Sao Paulo"
+        assert scrape_jobs._own_title_places("CTO (m/w/d) – Wien") == ""
+        assert scrape_jobs._own_title_places("Head of Engineering – Remote / Hybrid") == ""
+        assert scrape_jobs._own_title_places("Head of Engineering") == ""
+        assert scrape_jobs._own_title_places("CTO – Frankfurt (Oder) / Sao Paulo (m/w/d)") == "Frankfurt (Oder), Sao Paulo"
+
+    def test_own_title_places_override_foreign_header(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "VP Engineering – Munich / Sao Paulo / Remote",
+            "own_title": "VP Engineering – Munich / Sao Paulo / Remote",
+            "location": "São Paulo, Brasilien",
+        })
+        assert row["display"] == "München, Bayern, Deutschland"
+        assert "own_title" not in row
+
+    def test_body_text_places_do_not_set_location(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "VP Engineering",
+            "own_title": "VP Engineering",
+            "location": "São Paulo, Brasilien",
+            "body_text": "Offices in Munich / Sao Paulo / Remote",
+        })
+        assert row["country"] == "Brasilien"
+
+    def test_search_result_title_never_decides_between_places(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "FINN sucht VP Engineering – Munich / Sao Paulo / Remote",
+            "location": "São Paulo, Brasilien",
+            "application_url": "https://example.test/jobs/unfetched",
+        })
+        assert row["country"] == "Brasilien"
+
+    def test_dach_header_with_own_title_is_unchanged(self, monkeypatch):
+        table = {"Wien": ("Wien", "Wien", "Österreich", (48.2, 16.4))}
+        monkeypatch.setattr(
+            scrape_jobs, "normalize_location",
+            lambda raw: ({"place": table[raw][0], "region": table[raw][1], "country": table[raw][2],
+                          "coords": table[raw][3], "display": raw} if raw in table else self._norm(raw)),
+        )
+        row = {"title": "x", "own_title": "VP – Munich / Sao Paulo", "location": "Wien"}
+        scrape_jobs._normalize_locations([row])
+        assert row["place"] == "Wien"
+
+    def test_row_without_location_or_page_stays_unset(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "FINN sucht VP Engineering – Munich / Sao Paulo",
+            "location": "",
+            "application_url": "https://example.test/jobs/unfetched",
+        })
+        assert row["country"] == "—"
+
+    @staticmethod
+    def _page(title, url="https://example.test/jobs/1"):
+        return (
+            '<html><head><title>Job</title><script type="application/ld+json">'
+            + json.dumps({"@type": "JobPosting", "title": title, "url": url})
+            + "</script></head></html>"
+        )
+
+    def test_language_stage_fetched_page_own_title_is_used_without_extra_fetch(self, monkeypatch):
+        url = "https://example.test/jobs/1"
+        calls = []
+        monkeypatch.setattr(scrape_jobs, "normalize_location", self._norm)
+        monkeypatch.setattr(
+            scrape_jobs, "fetch",
+            lambda u, retries=1, **_: calls.append(u) or self._page("VP Engineering – Munich / Sao Paulo"),
+        )
+        monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "5")
+        scrape_jobs._fetch_job_page_language(url)  # language stage caches the HTML
+        row = {"title": "x", "location": "São Paulo, Brasilien", "application_url": url}
+        scrape_jobs._enrich_locations([row])  # specific header: no location fetch
+        scrape_jobs._normalize_locations([row])
+        assert row["display"] == "München, Bayern, Deutschland"
+        assert calls == [url]
+
+    def test_unresolvable_or_foreign_alternatives_keep_header(self, monkeypatch):
+        url = "https://example.test/jobs/1"
+        monkeypatch.setattr(scrape_jobs, "normalize_location", self._norm)
+        for alt in ("Nowhere / Elsewhere", "Sao Paulo / Sao Paulo"):
+            scrape_jobs._PAGE_HTML_CACHE[url] = self._page(f"VP Engineering – {alt}")
+            row = {"title": "x", "location": "São Paulo, Brasilien", "application_url": url}
+            scrape_jobs._normalize_locations([row])
+            assert row["country"] == "Brasilien"
+
+    def test_linkedin_parser_sets_own_title_without_lang_enrich(self, monkeypatch):
+        monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH", "false")
+        html = _guest_card("777", "VP Engineering – Munich / Sao Paulo")
+        jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
+        assert jobs[0]["own_title"] == "VP Engineering – Munich / Sao Paulo"
+
+
 class TestNormalizeLocations:
     _WELS = {
         "place": "Wels", "region": "Oberösterreich", "country": "Österreich",
