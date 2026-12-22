@@ -2069,6 +2069,10 @@ _NON_PLACE_TITLE_PART_RE = re.compile(
 )
 
 
+# Only audience markers such as (m/w/d) or (all genders); geographic qualifiers like (Oder) stay.
+_AUDIENCE_MARKER_RE = re.compile(r"\((?:[mwdfxi*:/\s]|all\s+genders|gn)+\)", re.I)
+
+
 def _own_title_places(title: str) -> str:
     """
     Places listed after the last separator of a job's own title, as a
@@ -2079,7 +2083,7 @@ def _own_title_places(title: str) -> str:
     if len(segments) < 2:
         return ""
     parts = []
-    for part in re.split(r"\s*/\s*", re.sub(r"\([^)]*\)", "", segments[-1])):
+    for part in re.split(r"\s*/\s*", _AUDIENCE_MARKER_RE.sub("", segments[-1])):
         part = part.strip(" ,;")
         if part and not _NON_PLACE_TITLE_PART_RE.match(part):
             parts.append(part)

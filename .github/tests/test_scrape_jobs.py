@@ -1241,6 +1241,32 @@ class TestOwnTitlePlaces:
         })
         assert row["country"] == "Brasilien"
 
+    def test_dach_header_with_own_title_is_unchanged(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "VP Engineering – Munich / Sao Paulo",
+            "own_title": "VP Engineering – Munich / Sao Paulo",
+            "location": "Munich, Sao Paulo",
+        })
+        assert row["country"] == "Deutschland"
+        monkeypatch.setattr(
+            scrape_jobs, "normalize_location",
+            lambda raw: {**self._norm("Munich, Sao Paulo"), "place": raw} if raw == "Wien" else self._norm(raw),
+        )
+        wien = {"title": "x", "own_title": "VP – Munich / Sao Paulo", "location": "Wien"}
+        scrape_jobs._normalize_locations([wien])
+        assert wien["place"] == "Wien"
+
+    def test_row_without_location_or_page_stays_unset(self, monkeypatch):
+        row = self._run(monkeypatch, {
+            "title": "FINN sucht VP Engineering – Munich / Sao Paulo",
+            "location": "",
+            "application_url": "https://example.test/jobs/unfetched",
+        })
+        assert row["country"] == "—"
+
+    def test_geographic_parenthetical_is_kept_audience_marker_dropped(self):
+        assert scrape_jobs._own_title_places("CTO – Frankfurt (Oder) / Sao Paulo (m/w/d)") == "Frankfurt (Oder), Sao Paulo"
+
     @staticmethod
     def _page(title, url="https://example.test/jobs/1"):
         return (
