@@ -1711,3 +1711,38 @@ class TestParseKarriereAtHrefEdgeCases:
         seen: list[str] = []
         self._parse(monkeypatch, '<h2>CTO</h2><a href="/jobs/wien">Wien</a><a href="/jobs/123">x</a>', seen)
         assert seen == ["https://www.karriere.at/jobs/123"]
+
+
+class TestScrapeLookupOutage:
+    @staticmethod
+    def _boom(*_a, **_k):
+        raise scrape_jobs.GeocodeUnavailable("nominatim down")
+
+    def test_scrape_exits_3_on_location_outage(self, monkeypatch, capsys):
+        monkeypatch.setattr(scrape_jobs, "main", self._boom)
+        with pytest.raises(SystemExit) as exc:
+            scrape_jobs._cli()
+        assert exc.value.code == 3
+        assert "GEOCODE_UNAVAILABLE: nominatim down" in capsys.readouterr().err
+
+    def test_other_errors_are_not_mapped_to_exit_3(self, monkeypatch):
+        def fail():
+            raise RuntimeError("other")
+
+        monkeypatch.setattr(scrape_jobs, "main", fail)
+        with pytest.raises(RuntimeError):
+            scrape_jobs._cli()
+
+    def test_location_outage_not_swallowed_by_enrichment(self, monkeypatch):
+        monkeypatch.setattr(scrape_jobs, "normalize_location", self._boom)
+        with pytest.raises(scrape_jobs.GeocodeUnavailable):
+            scrape_jobs._normalize_locations([{"location": "Wien"}])
+        monkeypatch.setattr(scrape_jobs, "_fetch_job_page_location", self._boom)
+        row = {"location": "Österreich", "application_url": "https://example.test/jobs/1"}
+        with pytest.raises(scrape_jobs.GeocodeUnavailable):
+            scrape_jobs._enrich_locations([row])
+
+    def test_scrape_exit_code_matches_rank(self):
+        import rank_jobs
+
+        assert scrape_jobs.EXIT_GEOCODE_UNAVAILABLE == rank_jobs.EXIT_GEOCODE_UNAVAILABLE

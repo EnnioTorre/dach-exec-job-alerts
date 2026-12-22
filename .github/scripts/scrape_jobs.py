@@ -20,6 +20,7 @@ import json
 import os
 import random
 import re
+import sys
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -36,6 +37,7 @@ from locations import (
     normalize_location,
     save_location_cache,
 )
+from scoring import GeocodeUnavailable
 
 try:
     import certifi
@@ -2805,5 +2807,18 @@ def main() -> None:
     print(f"Wrote {out_path}")
 
 
+# Same value as rank_jobs.EXIT_GEOCODE_UNAVAILABLE (importing it would be circular),
+# so the validation loop can tell a lookup outage from a generic failure. ADR-0002.
+EXIT_GEOCODE_UNAVAILABLE = 3
+
+
+def _cli() -> None:
+    try:
+        main()
+    except GeocodeUnavailable as exc:
+        print(f"GEOCODE_UNAVAILABLE: {exc}", file=sys.stderr)
+        raise SystemExit(EXIT_GEOCODE_UNAVAILABLE) from exc
+
+
 if __name__ == "__main__":
-    main()
+    _cli()
