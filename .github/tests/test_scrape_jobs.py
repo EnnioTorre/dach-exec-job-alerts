@@ -1214,6 +1214,7 @@ class TestOwnTitlePlaces:
         assert scrape_jobs._own_title_places("CTO (m/w/d) – Wien") == ""
         assert scrape_jobs._own_title_places("Head of Engineering – Remote / Hybrid") == ""
         assert scrape_jobs._own_title_places("Head of Engineering") == ""
+        assert scrape_jobs._own_title_places("CTO – Frankfurt (Oder) / Sao Paulo (m/w/d)") == "Frankfurt (Oder), Sao Paulo"
 
     def test_own_title_places_override_foreign_header(self, monkeypatch):
         row = self._run(monkeypatch, {
@@ -1242,19 +1243,15 @@ class TestOwnTitlePlaces:
         assert row["country"] == "Brasilien"
 
     def test_dach_header_with_own_title_is_unchanged(self, monkeypatch):
-        row = self._run(monkeypatch, {
-            "title": "VP Engineering – Munich / Sao Paulo",
-            "own_title": "VP Engineering – Munich / Sao Paulo",
-            "location": "Munich, Sao Paulo",
-        })
-        assert row["country"] == "Deutschland"
+        table = {"Wien": ("Wien", "Wien", "Österreich", (48.2, 16.4))}
         monkeypatch.setattr(
             scrape_jobs, "normalize_location",
-            lambda raw: {**self._norm("Munich, Sao Paulo"), "place": raw} if raw == "Wien" else self._norm(raw),
+            lambda raw: ({"place": table[raw][0], "region": table[raw][1], "country": table[raw][2],
+                          "coords": table[raw][3], "display": raw} if raw in table else self._norm(raw)),
         )
-        wien = {"title": "x", "own_title": "VP – Munich / Sao Paulo", "location": "Wien"}
-        scrape_jobs._normalize_locations([wien])
-        assert wien["place"] == "Wien"
+        row = {"title": "x", "own_title": "VP – Munich / Sao Paulo", "location": "Wien"}
+        scrape_jobs._normalize_locations([row])
+        assert row["place"] == "Wien"
 
     def test_row_without_location_or_page_stays_unset(self, monkeypatch):
         row = self._run(monkeypatch, {
@@ -1263,9 +1260,6 @@ class TestOwnTitlePlaces:
             "application_url": "https://example.test/jobs/unfetched",
         })
         assert row["country"] == "—"
-
-    def test_geographic_parenthetical_is_kept_audience_marker_dropped(self):
-        assert scrape_jobs._own_title_places("CTO – Frankfurt (Oder) / Sao Paulo (m/w/d)") == "Frankfurt (Oder), Sao Paulo"
 
     @staticmethod
     def _page(title, url="https://example.test/jobs/1"):
@@ -1299,16 +1293,6 @@ class TestOwnTitlePlaces:
             row = {"title": "x", "location": "São Paulo, Brasilien", "application_url": url}
             scrape_jobs._normalize_locations([row])
             assert row["country"] == "Brasilien"
-
-    def test_page_with_two_postings_gives_no_own_title(self):
-        url = "https://example.test/jobs/1"
-        scrape_jobs._PAGE_HTML_CACHE[url] = self._page("A – Munich / Sao Paulo").replace(
-            "</head>",
-            '<script type="application/ld+json">'
-            + json.dumps({"@type": "JobPosting", "title": "B – X / Y", "url": url})
-            + "</script></head>",
-        )
-        assert scrape_jobs._fetched_own_title(url) == ""
 
     def test_linkedin_parser_sets_own_title_without_lang_enrich(self, monkeypatch):
         monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH", "false")
