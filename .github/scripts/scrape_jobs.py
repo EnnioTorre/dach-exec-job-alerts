@@ -272,8 +272,6 @@ _PAGE_HTML_CACHE: dict[str, str] = {}
 # specific city/region so distance-from-Vienna ranking is meaningful. Bounded
 # per run and cached per URL.
 _PAGE_LOCATION_CACHE: dict[str, str] = {}
-# Own JSON-LD title of each fetched job page (URL-matched posting only).
-_PAGE_OWN_TITLE_CACHE: dict[str, str] = {}
 _location_enrich_used = 0
 
 # High-signal function/marker words for the German-vs-English language detector
@@ -1982,6 +1980,26 @@ def _same_job_url(requested_url: str, structured_url: str) -> bool:
     )
 
 
+def _own_jsonld_posting(url: str, html: str) -> dict | None:
+    """
+    The single JSON-LD JobPosting on a fetched page whose URL is the requested ad,
+    or None for search/category pages, zero or several matches.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    if _is_search_or_category_result(_text(soup.title), url):
+        return None
+    matching_jobs = [
+        job for job in extract_jsonld_jobs(html)
+        if _same_job_url(url, job.get("url") or job.get("sameAs") or "")
+    ]
+    if len(matching_jobs) != 1:
+        return None
+    job = matching_jobs[0]
+    if _is_search_or_category_result(job.get("title", ""), job.get("url", "")):
+        return None
+    return job
+
+
 def _fetch_job_page_location(url: str) -> str | None:
     """
     Fetch a destination job page and recover a specific location (city or
@@ -2009,22 +2027,10 @@ def _fetch_job_page_location(url: str) -> str | None:
         _PAGE_LOCATION_CACHE[url] = ""
         return None
 
-    soup = BeautifulSoup(html, "html.parser")
-    if _is_search_or_category_result(_text(soup.title), url):
+    job = _own_jsonld_posting(url, html)
+    if job is None:
         _PAGE_LOCATION_CACHE[url] = ""
         return None
-    matching_jobs = [
-        job for job in extract_jsonld_jobs(html)
-        if _same_job_url(url, job.get("url") or job.get("sameAs") or "")
-    ]
-    if len(matching_jobs) != 1:
-        _PAGE_LOCATION_CACHE[url] = ""
-        return None
-    job = matching_jobs[0]
-    if _is_search_or_category_result(job.get("title", ""), job.get("url", "")):
-        _PAGE_LOCATION_CACHE[url] = ""
-        return None
-    _PAGE_OWN_TITLE_CACHE[url] = str(job.get("title") or "")
     location = _jsonld_job_location(job)
 
     # A recovered value that is itself only a country adds nothing — drop it.
@@ -2080,6 +2086,13 @@ def _own_title_places(title: str) -> str:
     return ", ".join(parts) if len(parts) >= 2 else ""
 
 
+def _fetched_own_title(url: str) -> str:
+    """Own title of a page the run already fetched (either stage); never fetches."""
+    html = _PAGE_HTML_CACHE.get(url, "")
+    job = _own_jsonld_posting(url, html) if html else None
+    return str(job.get("title") or "") if job else ""
+
+
 def _normalize_locations(jobs: list[dict]) -> None:
     """
     In-place: rewrite each row's location to one standard `place, region, country`
@@ -2091,10 +2104,10 @@ def _normalize_locations(jobs: list[dict]) -> None:
     """
     for j in jobs:
         norm = normalize_location(j.get("location", ""))
-        own_title = j.pop("own_title", "") or _PAGE_OWN_TITLE_CACHE.get(
-            (j.get("application_url") or j.get("source_url") or "").strip(), ""
-        )
+        own_title = j.pop("own_title", "")
         if norm["country"] != PLACEHOLDER and _is_out_of_geo(norm["country"], norm["region"]):
+            if not own_title:
+                own_title = _fetched_own_title((j.get("application_url") or j.get("source_url") or "").strip())
             places = _own_title_places(own_title)
             if places:
                 alt = normalize_location(places)

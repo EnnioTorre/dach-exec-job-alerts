@@ -50,10 +50,9 @@ change; T✓ — all cases are offline with mocked lookups.
 2. Record the own title on the row as a transient field `own_title` (never written to
    the output, like `body_text`), and only from these sources:
    - the card title of `linkedin_api` rows;
-   - the title of the single URL-matched JSON-LD posting that
-     `_fetch_job_page_location` already reads, stored in a per-run `_PAGE_OWN_TITLE_CACHE`
-     keyed by URL. No extra request: the HTML comes from `_PAGE_HTML_CACHE` or the existing
-     capped fetch.
+   - the title of the single URL-matched JSON-LD posting on a page the run already
+     fetched (language or location stage), read at normalise time from `_PAGE_HTML_CACHE`
+     by `_fetched_own_title` with the same guards as Story 11. No extra request.
    - The `title` of a `google_proxy` / `search_proxy` row is never an own title, and no
      page is fetched for it by this story.
 3. In `_normalize_locations`, normalize `location` as today. Only when that result is out of
