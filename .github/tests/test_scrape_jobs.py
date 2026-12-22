@@ -1746,3 +1746,20 @@ class TestScrapeLookupOutage:
         import rank_jobs
 
         assert scrape_jobs.EXIT_GEOCODE_UNAVAILABLE == rank_jobs.EXIT_GEOCODE_UNAVAILABLE
+
+    def test_location_cache_saved_when_outage_aborts_normalisation(self, monkeypatch, tmp_path):
+        saved = []
+        monkeypatch.setattr(scrape_jobs, "SOURCES", [])
+        monkeypatch.setattr(scrape_jobs, "RAW_OUT_PATH", str(tmp_path / "jobs_raw.json"))
+        monkeypatch.setattr(scrape_jobs, "_enrich_locations", lambda *a, **k: None)
+        monkeypatch.setattr(scrape_jobs, "load_location_cache", lambda: None)
+        monkeypatch.setattr(scrape_jobs, "save_location_cache", lambda: saved.append(1))
+
+        def boom(_jobs):
+            raise scrape_jobs.GeocodeUnavailable("down")
+
+        monkeypatch.setattr(scrape_jobs, "_normalize_locations", boom)
+        with pytest.raises(scrape_jobs.GeocodeUnavailable):
+            scrape_jobs.main()
+        assert saved == [1]
+        assert not (tmp_path / "jobs_raw.json").exists()

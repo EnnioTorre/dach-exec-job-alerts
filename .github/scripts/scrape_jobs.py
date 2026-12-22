@@ -2790,8 +2790,11 @@ def main() -> None:
     # warming the per-place cache across runs.
     jobs_out = all_jobs  # no cap: every deduped row flows to the score+pool stage (pool_jobs.py)
     load_location_cache()
-    _normalize_locations(jobs_out)
-    save_location_cache()
+    try:
+        _normalize_locations(jobs_out)
+    finally:
+        # Persist completed lookups even when an outage aborts the pass, so a retry does not repeat them.
+        save_location_cache()
 
     output = {
         "date": str(date.today()),
