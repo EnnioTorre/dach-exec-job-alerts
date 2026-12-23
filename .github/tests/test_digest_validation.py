@@ -362,3 +362,18 @@ def test_verified_foreign_city_is_excluded_not_unresolved_dach_error(monkeypatch
         place="—", region="—", country="Vereinigtes Königreich", coords=None,
         display="—, —, Vereinigtes Königreich"))
     assert validation.validate_digest([row()]) == []
+
+
+@pytest.mark.parametrize("identifier,canonical", [("7914935", "7914935"), ("123", "7914935"),
+                                               ("7914935", "123")])
+def test_karriere_own_identifier_requires_matching_canonical(monkeypatch, identifier, canonical):
+    url = "https://www.karriere.at/jobs/7914935"
+    html = (f'<link rel="canonical" href="https://www.karriere.at/jobs/{canonical}">'
+            '<script type="application/ld+json">{"@type":"JobPosting","title":"Head of Software Engineering",'
+            f'"identifier":{{"name":"karriere.at","value":"{identifier}"}}}}</script>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    if identifier == canonical == "7914935":
+        assert len(validation.validate_digest([{**row(), "application_url": url}])) == 1
+    else:
+        with pytest.raises(RuntimeError, match="identity"):
+            validation.validate_digest([{**row(), "application_url": url}])
