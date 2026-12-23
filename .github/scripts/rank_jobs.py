@@ -434,7 +434,7 @@ def main() -> None:
     with open(in_path, encoding="utf-8") as f:
         data = json.load(f)
 
-    jobs: list[dict] = deduplicate_jobs([job for job in data["jobs"] if not expired(job)])
+    jobs: list[dict] = [job for job in deduplicate_jobs(data["jobs"]) if not expired(job)]
     # If AI pre-rank enrichment was applied, keep those corrected fields in the ranking input.
     ai_pre_rank = bool(data.get("ai_pre_rank_enriched", False))
     target_rank_count = int(os.getenv("RANK_TARGET_COUNT", "20"))

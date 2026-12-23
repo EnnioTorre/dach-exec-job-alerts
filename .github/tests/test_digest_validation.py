@@ -313,3 +313,28 @@ def test_guest_own_title_link_proves_identity_without_canonical(monkeypatch, lin
     else:
         with pytest.raises(RuntimeError, match="identity"):
             validation.validate_digest([{**row(), "application_url": url}])
+
+
+def test_issue_cannot_resurrect_closed_duplicate_before_verification(monkeypatch):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "false")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row(), {**row(), "availability": "closed"}]})
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    titles = []
+    monkeypatch.setattr(create_issue, "create_issue", lambda title, *a: titles.append(title) or True)
+    with pytest.raises(SystemExit):
+        create_issue.main()
+    assert "No Listings Retrieved" in titles[0]
+
+
+def test_rank_cannot_resurrect_closed_duplicate(monkeypatch, tmp_path):
+    import json
+
+    import rank_jobs
+    source, output = tmp_path / "input.json", tmp_path / "output.json"
+    source.write_text(json.dumps({"jobs": [row(), {**row(), "availability": "closed"}]}))
+    monkeypatch.setattr(rank_jobs, "_input_path", lambda: str(source))
+    monkeypatch.setattr(rank_jobs, "_OUTPUT_PATH", str(output))
+    for name in ("load_location_cache", "save_location_cache", "_load_geocode_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(rank_jobs, name, lambda: None)
+    rank_jobs.main()
+    assert json.loads(output.read_text())["jobs"] == []
