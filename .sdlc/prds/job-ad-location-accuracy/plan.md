@@ -10,17 +10,18 @@ prd: ./prd.md
 
 ## Roadmap Overview
 
-This plan delivers the PRD in **17 stories** across four tracks:
+This plan delivers the PRD in **18 stories** across four tracks:
 - **Track A — bug fixes F1–F4** (S1–S6), small and independent, ship first. F4 is a blocked-source report plus a
   timeboxed StepStone spike (user decision 2026-12-04; BAC-25 dropped).
 - **Track B — the location resolver** in `locations.py` (S7–S10): keep the stated city, city-state regions,
   non-place text, country-level out-of-geography, and ADR-0002 fail-loud lookups with a versioned cache.
 - **Track C — location from the job ad** in `scrape_jobs.py` (S11–S14): read only the posting's own location
   (JSON-LD / LinkedIn header) from pages the run already fetches, and the multi-place own-title rule.
+  S18 follows up with LinkedIn posting headers for search-discovered ads.
 - **Track D — fail-loud wiring and budget** (S15–S17): scrape exit code, validation-loop no-retry, and the
   `LOCATION_GEOCODE_MAX=150` knob with a one-off warm-up input.
 
-Size: 7 S, 9 M, 0 L, plus 1 spike. Total ≈ L–XL. Every PR stays within `shared.md` limits (≤200 lines, ≤3 code
+Size: 7 S, 10 M, 0 L, plus 1 spike. Total ≈ L–XL. Every PR stays within `shared.md` limits (≤200 lines, ≤3 code
 files including tests). There are no feature flags; each story is backward-compatible on merge. Stories that share
 `locations.py` or `scrape_jobs.py` are sequenced.
 
@@ -48,6 +49,7 @@ graph LR
     S14 --> S15
     S15 --> S16[S16: Validation loop does not retry]
     S10 --> S17[S17: Location budget knob + warm-up input]
+    S15 --> S18[S18: LinkedIn page-header location]
 ```
 
 ## Stories
@@ -506,6 +508,30 @@ graph LR
   - `test_dispatch_input_overrides_location_budget` (CT / Functional) → BAC-20
   - `test_location_budget_is_lookups_not_page_fetches` (CT / Non-Functional; page-fetch caps unchanged) → BAC-9
 
+### Story 18: LinkedIn posting-header location for search-discovered ads
+
+- **Slug:** `linkedin-page-header-location`
+- **Description:** Extend generic destination-page location enrichment to read the
+  existing LinkedIn posting-header helper for verified own-ad LinkedIn URLs, even
+  when the row came from a search source and its JSON-LD is absent or unmatched.
+  Reuse HTML/result caches and fetch caps; preserve non-LinkedIn JSON-LD guards.
+- **User report:** Imagetwin job `4501149663` has a stated `Wien, Wien, Österreich`
+  header but an unknown digest location. Live access returned HTTP 429, so the
+  exact row-level cause remains to be confirmed; the generic-reader gap is verified.
+- **Business Acceptance Criteria covered:** BAC-3, BAC-9, BAC-13, BAC-14, BAC-15.
+- **Complexity:** M
+- **Dependencies:** Stories 11–15 (merged; same scraper). Independent of S16–S17.
+- **Independently deployable:** Yes
+- **Value:** user — recover explicitly stated job locations without company/title guesses.
+- **INVEST:** I✓ V(user) E✓ S:M T✓
+- **Specification:** [spec](../../tasks/linkedin-page-header-location/spec.md)
+- **Test names:** `test_search_discovered_linkedin_header_location`,
+  `test_linkedin_header_reuses_language_stage_html`,
+  `test_linkedin_page_header_requires_own_ad`,
+  `test_linkedin_header_fallback_and_specific_location`,
+  `test_linkedin_page_location_respects_caps_and_failures`,
+  `test_linkedin_search_title_and_company_never_set_location`.
+
 ## Field Mapping Table
 
 | Target Field | Type | Required | Source Field | Source Location | Notes |
@@ -598,6 +624,20 @@ graph LR
 | 17 | `test_dispatch_input_overrides_location_budget` | BAC-20 | CT / Functional | Input → env; empty → 150 | Warm-up impossible |
 | 17 | `test_location_budget_is_lookups_not_page_fetches` | BAC-9 | CT / Non-Functional | Page-fetch caps unchanged | Budget raise adds page requests |
 
+### Follow-up verification (Story 18)
+
+| Test | BAC | Type |
+|---|---|---|
+| `test_search_discovered_linkedin_header_location` | BAC-3 | CT / Functional |
+| `test_linkedin_header_reuses_language_stage_html` | BAC-9 | CT / Non-Functional |
+| `test_linkedin_page_header_requires_own_ad` | BAC-13, BAC-14 | CT / Functional |
+| `test_linkedin_header_fallback_and_specific_location` | BAC-3 | CT / Functional |
+| `test_linkedin_page_location_respects_caps_and_failures` | BAC-9 | CT / Non-Functional |
+| `test_linkedin_search_title_and_company_never_set_location` | BAC-13, BAC-15 | CT / Functional |
+
+These extend the coverage below for search-discovered LinkedIn ads. See the
+[Story 18 spec](../../tasks/linkedin-page-header-location/spec.md) for assertions.
+
 ## BAC Coverage Matrix
 
 | BAC | Stories | Tests | Covered? |
@@ -639,6 +679,8 @@ graph LR
 - **`locations.py` chain:** S7 → S8 → S9 → S10.
 - **`scrape_jobs.py` chain:** S3 → S4 → S11 → S12 → S13 → S14 → S15. The two chains join at S14 (needs S7) and
   S15 (needs S10).
+  S18 follows S15 in that file, independently of S16–S17; it may ship before those
+  stories to address the reported LinkedIn location gap.
 - **Critical path:** S3 → S4 → S11 → S12 → S13 → S14 → S15 → S16 (8 stories). The `locations.py` chain (4) runs
   alongside it.
 - **Warm-up timing:** after S10 (cache version) and S17 (dispatch input) merge, the operator runs the warm-up
@@ -698,3 +740,4 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S15 | ✅ merged | #294 — see [finalisation](../../tasks/scrape-lookup-outage-exit/finalisation.md) |
 | S16 | 📝 specified | [spec](../../tasks/loop-no-retry-lookup-outage/spec.md) |
 | S17 | ⬜ not started | — |
+| S18 | 📝 specified | [spec](../../tasks/linkedin-page-header-location/spec.md) |
