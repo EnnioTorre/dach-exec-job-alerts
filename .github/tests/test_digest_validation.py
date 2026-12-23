@@ -353,3 +353,12 @@ def test_unresolved_header_cannot_hide_resolvable_structured_city(monkeypatch):
         return dict(place="—", region="—", country="—", coords=None, display="—, —, —")
     monkeypatch.setattr(validation, "normalize_location", normalize)
     assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Linz"
+
+
+def test_verified_foreign_city_is_excluded_not_unresolved_dach_error(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"London","addressCountry":"UK"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Vereinigtes Königreich", coords=None,
+        display="—, —, Vereinigtes Königreich"))
+    assert validation.validate_digest([row()]) == []
