@@ -178,17 +178,25 @@ def _linkedin_confirmation_counts(relevant: list[dict]) -> dict[str, int]:
     return counts
 
 
+def _non_it_discipline(job: dict) -> bool:
+    title = (job.get("title") or "").lower()
+    if not _contains_any(title, ["space engineering", "mechanical engineering",
+                                "electrical engineering", "industrial engineering"]):
+        return False
+    if _contains_any(title, ["software", "cloud", "devops", "platform", "fullstack"]):
+        return False
+    body = (job.get("body_text") or "").lower()
+    return not re.search(
+        r"\b(?:lead|manage|responsible for)\b[^\n.]{0,80}\bsoftware (?:engineering|development) teams?\b",
+        body,
+    )
+
+
 def _hard_reject_common(title: str, url: str, ai_rel: str, ai_url_quality: str) -> bool:
     """
     Reject checks shared by both the strict and relaxed relevance gates.
     Returns True when the job should be rejected outright.
     """
-    if (
-        _contains_any(title, ["space engineering", "mechanical engineering", "electrical engineering",
-                              "industrial engineering"])
-        and not _contains_any(title, ["software", "cloud", "devops", "platform", "fullstack"])
-    ):
-        return True
     if ai_rel == "reject":
         return True
     if ai_url_quality in {"search", "listing"}:
@@ -226,7 +234,7 @@ def is_relevant(job: dict) -> bool:
     ai_rel = (job.get("ai_relevance") or "").lower()
     ai_url_quality = (job.get("ai_url_quality") or "").lower()
 
-    if _hard_reject_common(title, url, ai_rel, ai_url_quality):
+    if _non_it_discipline(job) or _hard_reject_common(title, url, ai_rel, ai_url_quality):
         return False
 
     # If URL lacks typical job path hints, require stronger job-title signal.
@@ -301,7 +309,7 @@ def is_relevant_relaxed(job: dict) -> bool:
     ai_rel = (job.get("ai_relevance") or "").lower()
     ai_url_quality = (job.get("ai_url_quality") or "").lower()
 
-    if _hard_reject_common(title, url, ai_rel, ai_url_quality):
+    if _non_it_discipline(job) or _hard_reject_common(title, url, ai_rel, ai_url_quality):
         return False
     pf = position_filter.POSITION_FILTER
     if any(kw in title for kw in pf["excluded_areas"]):
@@ -324,7 +332,9 @@ def is_relevant_relaxed(job: dict) -> bool:
         return False
 
     # Same IT-only restriction as the strict gate.
-    return _has_it_signal(job)
+    return _has_it_signal(job) or (
+        not _hardware_dominated(job) and _has_linkedin_it_context(job)
+    )
 
 
 def _renormalize_rows(jobs: list[dict]) -> None:

@@ -28,6 +28,9 @@ def test_hofer_space_role_rejected_even_with_technology_company_and_ai(gate):
     assert not gate(job)
     job["title"] = "Head of Software Engineering"
     assert gate(job)
+    job["title"] = "Head of Space Engineering"
+    job["body_text"] = "You lead software engineering teams building cloud services."
+    assert gate(job)
 
 
 def test_location_budget_prioritizes_role_candidates(monkeypatch):
