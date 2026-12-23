@@ -75,6 +75,7 @@ _NAME_ALIASES = {
     "usa": "vereinigte staaten",
     "us": "vereinigte staaten",
     "tx": "texas",
+    "bolzano": "bozen",
 }
 _INHABITED_PLACE_TYPES = {
     "city", "town", "village", "municipality", "suburb",
@@ -165,7 +166,7 @@ _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _DEFAULT_GEOCODE_UA = (
     "dach-exec-job-alerts/1.0 (+https://github.com/EnnioTorre/dach-exec-job-alerts)"
 )
-_LOCATION_CACHE_VERSION = 2
+_LOCATION_CACHE_VERSION = 3
 _LOCATION_GEOCODE_MAX_ATTEMPTS = 3
 _LOCATION_CACHE: dict[str, dict | None] = {}
 _loc_geocode_used = 0
@@ -259,7 +260,7 @@ def _geocode_address_query(place: str, countrycodes: str | None = "at,de,ch,it")
         if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("coordinates are out of range")
         region, country = _to_german_market(address)
-        return {
+        record = {
             "place": _to_place(address),
             "region": region,
             "country": country,
@@ -267,6 +268,9 @@ def _geocode_address_query(place: str, countrycodes: str | None = "at,de,ch,it")
             "result_class": top.get("class"),
             "result_type": top.get("type"),
         }
+        if isinstance(top.get("name"), str) and top["name"]:
+            record["verified_name"] = top["name"]
+        return record
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
         raise GeocodeUnavailable(f"nominatim malformed result for {place!r}: {exc}") from exc
 
@@ -278,7 +282,8 @@ def _record_matches_query(place: str, record: dict) -> bool:
     if result_class == "place":
         names = (record.get("place", ""),)
     else:
-        names = (record.get("place", ""), record.get("region", ""), record.get("country", ""))
+        names = (record.get("place", ""), record.get("region", ""), record.get("country", ""),
+                 record.get("verified_name", ""))
     query = _match_name_alias(place)
     return any(name and name != PLACEHOLDER and _match_name_alias(name) == query for name in names)
 
@@ -404,7 +409,7 @@ def load_location_cache() -> None:
         if (
             not isinstance(raw, dict)
             or type(raw.get("version")) is not int
-            or raw["version"] != _LOCATION_CACHE_VERSION
+            or raw["version"] not in (2, _LOCATION_CACHE_VERSION)
             or not isinstance(raw.get("places"), dict)
         ):
             return
@@ -418,7 +423,9 @@ def load_location_cache() -> None:
                     "result_class": v.get("result_class"),
                     "result_type": v.get("result_type"),
                 }
-            else:
+                if v.get("verified_name"):
+                    _LOCATION_CACHE[k]["verified_name"] = v["verified_name"]
+            elif raw["version"] == _LOCATION_CACHE_VERSION:
                 _LOCATION_CACHE[k] = None
     except (OSError, json.JSONDecodeError, ValueError, TypeError, AttributeError):
         pass
@@ -443,6 +450,8 @@ def save_location_cache() -> None:
                     "result_class": v.get("result_class"),
                     "result_type": v.get("result_type"),
                 }
+                if v.get("verified_name"):
+                    serializable[k]["verified_name"] = v["verified_name"]
             else:
                 serializable[k] = None
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)

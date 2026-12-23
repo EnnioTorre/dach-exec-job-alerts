@@ -178,7 +178,7 @@ class TestGeocodeAddressDetails:
         locations._LOCATION_CACHE["nowhere"] = None  # negative cache entry
         locations.save_location_cache()
         stored = json.loads(path.read_text(encoding="utf-8"))
-        assert stored == {"version": 2, "places": {
+        assert stored == {"version": 3, "places": {
             "graz": {"place": "Graz", "region": "Steiermark", "country": "Österreich",
                      "lat": 47.0707, "lon": 15.4395, "result_class": "place", "result_type": "city"},
             "nowhere": None,
@@ -200,7 +200,7 @@ class TestGeocodeAddressDetails:
             locations.load_location_cache()
             assert locations._LOCATION_CACHE == {}
 
-        path.write_text(json.dumps({"version": 2, "places": {
+        path.write_text(json.dumps({"version": 3, "places": {
             "miss": None,
             "graz": {"place": "Graz", "region": "Steiermark", "country": "Österreich",
                      "lat": 47.0707, "lon": 15.4395, "result_class": "place", "result_type": "city"},
@@ -208,6 +208,36 @@ class TestGeocodeAddressDetails:
         locations.load_location_cache()
         assert locations._LOCATION_CACHE["miss"] is None
         assert locations._LOCATION_CACHE["graz"]["coords"] == (47.0707, 15.4395)
+
+    def test_cache_upgrade_keeps_verified_hits_but_retries_legacy_misses(self, monkeypatch, tmp_path):
+        path = tmp_path / "cache.json"
+        monkeypatch.setenv("LOCATION_CACHE_PATH", str(path))
+        path.write_text(json.dumps({"version": 2, "places": {
+            "bolzano": None, "graz": {"place": "Graz", "region": "Steiermark", "country": "Österreich",
+                                    "lat": 47.07, "lon": 15.43, "result_class": "place", "result_type": "city"},
+        }}))
+        locations.load_location_cache()
+        assert "bolzano" not in locations._LOCATION_CACHE
+        assert locations._LOCATION_CACHE["graz"]["place"] == "Graz"
+
+    def test_bolzano_county_matches_own_name_without_inventing_city(self, monkeypatch, tmp_path):
+        payload = [{"lat": "46.6559296", "lon": "11.2301833", "class": "boundary",
+                    "type": "administrative", "name": "Bozen", "address": {
+                        "county": "Bozen", "ISO3166-2-lvl6": "IT-BZ", "state": "Trentino-Südtirol",
+                        "country": "Italien", "country_code": "it"}}]
+        monkeypatch.setattr(locations.requests, "get", lambda *a, **k: type(
+            "Response", (), {"status_code": 200, "json": lambda self: payload})())
+        record = locations._geocode_address_query("Bolzano")
+        assert locations._record_matches_query("Bolzano", record)
+        assert not locations._record_matches_query("Rome", record)
+        assert record["place"] == "—"
+        assert record["region"] == "Südtirol"
+        monkeypatch.setenv("LOCATION_CACHE_PATH", str(tmp_path / "cache.json"))
+        locations._LOCATION_CACHE["bolzano"] = record
+        locations.save_location_cache()
+        locations._LOCATION_CACHE.clear()
+        locations.load_location_cache()
+        assert locations._record_matches_query("Bolzano", locations._LOCATION_CACHE["bolzano"])
 
     def test_addressdetails_cached_place_makes_no_second_call(self, monkeypatch):
         def _boom(*a, **k):
