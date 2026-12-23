@@ -8,6 +8,26 @@ prd: ./prd.md
 
 # Plan: Accurate Job Location: Keep the Stated City, Read It from the Job Ad, Never Invent It
 
+## Publication regression repair hold
+
+New functionality and additional PRDs are paused until the combined repair stack
+passes published-digest acceptance. Story 18 is not acceptance-complete merely
+because CI or a scrape Action succeeds. Repair planning is tracked in PR #307;
+implementation and review fixes are dependent PRs starting at #308.
+
+The publication boundary must collapse stable posting identities, propagate
+known closed/expired evidence across duplicates, exclude removed own ads, and
+fail on blocked or ambiguous own-ad evidence. Only approved HTTPS job boards are
+fetched, without redirects or insecure TLS fallback. Own structured/header/body
+workplace evidence is resolved before formatting the verified rows; absent
+evidence clears stale city/region coordinates. Final count, source diversity and
+non-Karriere coverage thresholds remain mandatory after exclusions.
+
+Offline tests are necessary but not final acceptance. Run the combined Action
+and audit its actual issue for duplicates, expired ads, non-IT roles and unknown
+places despite usable own-ad evidence. Keep the feature freeze active if any
+condition fails; do not modify old test digests to conceal their defects.
+
 ## Roadmap Overview
 
 This plan delivers the PRD in **18 stories** across four tracks:

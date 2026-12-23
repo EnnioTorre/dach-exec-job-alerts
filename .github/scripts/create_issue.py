@@ -497,7 +497,12 @@ def main() -> None:
         jobs = validate_digest(jobs)
         minimum = int(os.getenv("TEST_MIN_RANKED", "10"))
         sources = int(os.getenv("TEST_MIN_RANKED_SOURCES", "2"))
-        if len(jobs) < minimum or len({j.get("source_name") for j in jobs}) < sources:
+        source_names = {j["source_name"] for j in jobs if j.get("source_name")}
+        non_karriere = [j for j in jobs if j.get("source_name")
+                       and not j["source_name"].lower().startswith("karriere_")]
+        if (len(jobs) < minimum or len(source_names) < sources
+                or len({j["source_name"] for j in non_karriere}) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_SOURCES", "1"))
+                or len(non_karriere) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_JOBS", "1"))):
             raise RuntimeError("Verified final digest does not meet count/source thresholds")
     data["jobs"] = jobs
 

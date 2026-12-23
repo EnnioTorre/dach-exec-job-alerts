@@ -1,6 +1,8 @@
 """Bounded own-ad checks at the actual publication boundary."""
 
+import os
 import re
+from datetime import datetime
 from urllib.parse import urlsplit
 
 import requests
@@ -32,8 +34,12 @@ def fetch_own_page(url: str) -> tuple[int, str]:
             or not any(host == board or host.endswith("." + board) for board in _BOARDS)):
         raise RuntimeError("Final own-ad URL is not an approved HTTPS job-board URL")
     _polite_delay(url)
-    response = requests.get(url, timeout=(3.05, 20), allow_redirects=False,
-                            headers={"User-Agent": "dach-exec-job-alerts/1.0"})
+    try:
+        response = requests.get(url, timeout=(3.05, 20), allow_redirects=False,
+                                verify=os.getenv("SCRAPER_CA_BUNDLE") or True,
+                                headers={"User-Agent": "dach-exec-job-alerts/1.0"})
+    except requests.RequestException:
+        raise RuntimeError(f"Cannot verify final own-ad evidence on {host}: request failed") from None
     return response.status_code, response.text
 
 
@@ -71,8 +77,9 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         if own is None and card is None and not arbeitnow:
             raise RuntimeError("Cannot establish own-posting identity")
         if own and own.get("validThrough"):
-            from datetime import datetime
             try:
+                if not isinstance(own["validThrough"], str):
+                    raise TypeError("Expiry must be a string")
                 datetime.fromisoformat(own["validThrough"].replace("Z", "+00:00"))
             except (ValueError, TypeError) as exc:
                 raise RuntimeError("Unparseable own-posting expiry") from exc
@@ -106,7 +113,7 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             vague = _is_generic_location(location) or location.strip().lower() in {"at", "de", "ch"}
             if unknown and precise and vague and norm["country"] == job.get("country"):
                 job["location"] = job.get("display") or job["location"]
-            elif unknown and not _is_generic_location(location):
+            elif unknown and not vague:
                 raise RuntimeError("Explicit own-ad city/region could not be resolved")
             else:
                 job.update(norm)
