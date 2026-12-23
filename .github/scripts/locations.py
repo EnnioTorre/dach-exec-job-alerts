@@ -109,6 +109,8 @@ def clean_location_parts(raw: str) -> list[str]:
     metro = re.fullmatch(r"([A-ZÄÖÜ][\w]+(?:-[A-ZÄÖÜ][\w]+){2,})\s+[Aa]rea", text.strip())
     if metro:
         text = metro.group(1).replace("-", ",")
+    else:
+        text = re.sub(r"\s+(?:Metropolitan Area|Area|Region)$", "", text.strip(), flags=re.IGNORECASE)
     parts = [p.strip() for p in text.split(",")]
     parts = [p for p in parts if p]
     if len(parts) > MAX_LOCATION_PARTS:
