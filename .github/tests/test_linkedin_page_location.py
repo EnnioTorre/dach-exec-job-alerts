@@ -18,6 +18,7 @@ def reset(monkeypatch):
     monkeypatch.setattr(scraper, "_PAGE_HTML_CACHE", {})
     monkeypatch.setattr(scraper, "_PAGE_LOCATION_CACHE", {})
     monkeypatch.setattr(scraper, "_PAGE_LANG_CACHE", {})
+    monkeypatch.setattr(scraper, "_LINKEDIN_LOCATION_CACHE", {})
     monkeypatch.setattr(scraper, "_location_enrich_used", 0)
     monkeypatch.setattr(scraper, "_page_lang_enrich_used", 0)
     monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH", "true")
@@ -113,3 +114,30 @@ def test_ai_rewrite_does_not_discard_verified_place(monkeypatch, capsys):
     assert row["location"] == "Wien, Wien, Österreich"
     assert row["coords"] == (48.2, 16.4)
     assert "rewritten location lost its stated place" in capsys.readouterr().out
+
+
+def test_ai_country_correction_is_not_reverted(monkeypatch):
+    row = dict(location="United States", place="Wien", region="Wien", country="Österreich",
+               display="Wien, Wien, Österreich")
+    monkeypatch.setattr(rank_jobs, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Vereinigte Staaten", coords=None,
+        display="—, —, Vereinigte Staaten"))
+    rank_jobs._renormalize_rows([row])
+    assert row["country"] == "Vereinigte Staaten"
+
+
+def test_search_duplicate_reuses_own_linkedin_api_header_at_cap(monkeypatch):
+    monkeypatch.setattr(scraper, "_location_enrich_used", 1)
+    scraper._LINKEDIN_LOCATION_CACHE["4501149663"] = "Wien, Wien, Österreich"
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: pytest.fail("cached header must not fetch"))
+    row = dict(title="Head of Engineering", location="", application_url=URL)
+    scraper._enrich_locations([row])
+    assert row["location"] == "Wien, Wien, Österreich"
+
+
+def test_city_exonym_reuses_verified_cache_not_old_miss(monkeypatch):
+    record = dict(place="München", region="Bayern", country="Deutschland", coords=(48.1, 11.6),
+                  result_class="place", result_type="city")
+    monkeypatch.setattr(locations, "_LOCATION_CACHE", {"munich": None, "münchen": record})
+    monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: pytest.fail("cache must be reused"))
+    assert locations._geocode_address("Munich") == record

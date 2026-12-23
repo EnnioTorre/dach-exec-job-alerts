@@ -2038,6 +2038,10 @@ def _fetch_job_page_location(url: str) -> str | None:
         return None
     if url in _PAGE_LOCATION_CACHE:
         return _PAGE_LOCATION_CACHE[url] or None
+    header = _LINKEDIN_LOCATION_CACHE.get(_linkedin_posting_id(url), "")
+    if header and not _is_generic_location(header):
+        _PAGE_LOCATION_CACHE[url] = header
+        return header
 
     global _location_enrich_used
     if url in _PAGE_HTML_CACHE:

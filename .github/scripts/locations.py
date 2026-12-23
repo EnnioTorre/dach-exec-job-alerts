@@ -57,9 +57,12 @@ _NON_PLACE_QUALIFIER = re.compile(
     r"\s*[\(\[]\s*(?:remote|hybrid|home[\s-]+office|bundesweit)\s*[\)\]]\s*$",
     re.IGNORECASE,
 )
-_NAME_ALIASES = {
+_CITY_NAME_ALIASES = {
     "vienna": "wien",
     "munich": "münchen",
+}
+_NAME_ALIASES = {
+    **_CITY_NAME_ALIASES,
     "germany": "deutschland",
     "austria": "österreich",
     "switzerland": "schweiz",
@@ -347,6 +350,9 @@ def _geocode_address(place: str) -> dict | None:
     key = (place or "").strip().lower()
     if not key:
         return None
+    if key in _CITY_NAME_ALIASES:
+        place = _CITY_NAME_ALIASES[key]
+        key = place
     if key in _LOCATION_CACHE:
         cached = _LOCATION_CACHE[key]
         return cached if cached and _record_matches_query(place, cached) else None
