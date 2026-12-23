@@ -10,6 +10,11 @@ on:
     - cron: "7 4 * * *"
   workflow_dispatch:
     inputs:
+      location_geocode_max:
+        description: Location lookup budget (empty = 150; use 400 for one-off warm-up)
+        required: false
+        type: string
+        default: ""
       ai_enabled:
         description: Enable AI for this run
         required: false
@@ -127,6 +132,7 @@ jobs:
       - name: Scrape jobs
         run: python .github/scripts/scrape_jobs.py
         env:
+          LOCATION_GEOCODE_MAX: ${{ inputs.location_geocode_max || '150' }}
           SCRAPER_FAIL_ON_FETCH_ERROR: "false"
           # Local SearXNG started above (primary provider).
           SCRAPER_SEARXNG_URL: "http://localhost:8080"
@@ -182,6 +188,7 @@ jobs:
       - name: Validate scraper loop
         run: python .github/scripts/test_scraper_loop.py
         env:
+          LOCATION_GEOCODE_MAX: ${{ inputs.location_geocode_max || '150' }}
           SCRAPER_FAIL_ON_FETCH_ERROR: "false"
           # Geocoding config for the rank subprocesses the loop spawns; the
           # persisted cache (geocode_cache.json) is reused across passes.
