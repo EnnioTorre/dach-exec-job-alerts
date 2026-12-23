@@ -19,6 +19,8 @@ def test_same_title_different_posting_ids_survive():
 @pytest.mark.parametrize("url", [
     "https://www.linkedin.com/jobs/view/4501388190/",
     "https://de.linkedin.com/jobs/view/cto-at-journi-4501388190?trk=x",
+    "https://in.linkedin.com/jobs/view/cto-at-journi-4501388190",
+    "https://uk.linkedin.com/jobs/view/4501388190",
 ])
 def test_linkedin_identity_ignores_locale_slug_tracking(url):
     assert posting_identity(dict(application_url=url)) == "linkedin:4501388190"
