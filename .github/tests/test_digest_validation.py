@@ -222,3 +222,13 @@ def test_nonkarriere_threshold_applies_to_verified_rows(monkeypatch):
     monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
     with pytest.raises(RuntimeError, match="thresholds"):
         create_issue.main()
+
+
+@pytest.mark.parametrize("region,expected", [("—", 0), ("Südtirol", 1)])
+def test_own_geography_change_reapplies_dach_south_tyrol_gate(monkeypatch, region, expected):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressCountry":"Italy"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region=region, country="Italien", coords=None, display=f"—, {region}, Italien"))
+    jobs = validation.validate_digest([{**row(), "place": "Bern", "region": "Bern"}])
+    assert len(jobs) == expected
