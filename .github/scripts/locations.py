@@ -58,6 +58,8 @@ _NON_PLACE_QUALIFIER = re.compile(
     re.IGNORECASE,
 )
 _NAME_ALIASES = {
+    "vienna": "wien",
+    "munich": "münchen",
     "germany": "deutschland",
     "austria": "österreich",
     "switzerland": "schweiz",

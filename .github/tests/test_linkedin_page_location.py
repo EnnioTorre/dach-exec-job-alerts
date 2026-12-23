@@ -1,6 +1,8 @@
 """Own LinkedIn headers on search-discovered destination pages (Story 18)."""
 
+import locations
 import pytest
+import rank_jobs
 import scrape_jobs as scraper
 
 URL = "https://at.linkedin.com/jobs/view/head-of-engineering-hands-on-fullstack-at-imagetwin-4501149663"
@@ -94,3 +96,20 @@ def test_linkedin_search_title_and_company_never_set_location(monkeypatch):
     row = dict(title="CTO Wien", location="", application_url=URL)
     scraper._enrich_locations([row])
     assert row["location"] == ""
+
+
+@pytest.mark.parametrize("city,local", [("Vienna", "Wien"), ("Munich", "München")])
+def test_ai_city_spelling_matches_real_geocode_record(city, local):
+    assert locations._record_matches_query(city, dict(
+        place=local, region=local, country="Deutschland", result_class="place", result_type="city"))
+
+
+def test_ai_rewrite_does_not_discard_verified_place(monkeypatch, capsys):
+    row = dict(location="Vienna, Austria", place="Wien", region="Wien", country="Österreich",
+               coords=(48.2, 16.4), display="Wien, Wien, Österreich")
+    monkeypatch.setattr(rank_jobs, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Österreich", coords=(47.6, 14.1), display="—, —, Österreich"))
+    rank_jobs._renormalize_rows([row])
+    assert row["location"] == "Wien, Wien, Österreich"
+    assert row["coords"] == (48.2, 16.4)
+    assert "rewritten location lost its stated place" in capsys.readouterr().out
