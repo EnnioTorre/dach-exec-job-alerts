@@ -15,6 +15,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import position_filter
+from job_expiry import expired
+from job_identity import deduplicate_jobs, posting_identity
 from locations import (
     PLACEHOLDER,
     _is_out_of_geo,
@@ -76,7 +78,7 @@ def _has_it_signal(job: dict) -> bool:
     title = (job.get("title") or "").lower()
     company = (job.get("company") or "").lower()
     it_signal = position_filter.POSITION_FILTER["it_signal_terms"]
-    return _contains_any(title, it_signal) or _contains_any(company, it_signal)
+    return _contains_any(title, it_signal) or _contains_any(company, _strong_it_terms())
 
 
 def _title_excluded(title: str) -> bool:
@@ -181,6 +183,12 @@ def _hard_reject_common(title: str, url: str, ai_rel: str, ai_url_quality: str) 
     Reject checks shared by both the strict and relaxed relevance gates.
     Returns True when the job should be rejected outright.
     """
+    if (
+        _contains_any(title, ["space engineering", "mechanical engineering", "electrical engineering",
+                              "industrial engineering"])
+        and not _contains_any(title, ["software", "cloud", "devops", "platform", "fullstack"])
+    ):
+        return True
     if ai_rel == "reject":
         return True
     if ai_url_quality in {"search", "listing"}:
@@ -359,9 +367,7 @@ def _row_out_of_geo(job: dict) -> bool:
 # ---------------------------------------------------------------------------
 
 def fingerprint(job: dict) -> str:
-    t = re.sub(r"\s+", " ", (job.get("title") or "").lower().strip())
-    c = re.sub(r"\s+", " ", (job.get("company") or "").lower().strip())
-    return f"{t}|{c}"
+    return posting_identity(job)
 
 
 def _funnel_by(key_fn, pool_counts: dict, reached: list[dict],
@@ -418,7 +424,7 @@ def main() -> None:
     with open(in_path, encoding="utf-8") as f:
         data = json.load(f)
 
-    jobs: list[dict] = data["jobs"]
+    jobs: list[dict] = deduplicate_jobs([job for job in data["jobs"] if not expired(job)])
     # If AI pre-rank enrichment was applied, keep those corrected fields in the ranking input.
     ai_pre_rank = bool(data.get("ai_pre_rank_enriched", False))
     target_rank_count = int(os.getenv("RANK_TARGET_COUNT", "20"))
