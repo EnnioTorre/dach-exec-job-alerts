@@ -326,6 +326,15 @@ def _renormalize_rows(jobs: list[dict]) -> None:
     for j in jobs:
         if j.get("display") != j.get("location"):
             norm = normalize_location(j.get("location", ""))
+            if (
+                (norm["place"] == PLACEHOLDER and j.get("place") not in (None, "", PLACEHOLDER)
+                 or norm["region"] == PLACEHOLDER and j.get("region") not in (None, "", PLACEHOLDER))
+                and norm["country"] in (PLACEHOLDER, j.get("country"))
+                and j.get("display")
+            ):
+                print(f"Keeping verified location {j['display']!r}: rewritten location lost its stated place or region")
+                j["location"] = j["display"]
+                continue
             j["location"] = norm["display"]
             j["place"] = norm["place"]
             j["region"] = norm["region"]
