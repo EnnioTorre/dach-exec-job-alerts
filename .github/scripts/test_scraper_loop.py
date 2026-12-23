@@ -3,6 +3,7 @@ Live scraper validation loop.
 
 Runs scrape -> rank repeatedly and validates output quality.
 Stops early on success, otherwise exits non-zero after max attempts.
+Geolocation outages in scrape or rank abort immediately without retry.
 
 Validation checks:
 - jobs_raw.json exists and has at least MIN_RAW jobs
@@ -167,6 +168,9 @@ def main() -> int:
         print(out)
         if err.strip():
             print(err)
+        if rc == EXIT_GEOCODE_UNAVAILABLE:
+            print(f"scrape hit a geolocation outage (exit {rc}); aborting without retry")
+            return rc
         if rc != 0:
             last_reason = f"scrape step failed with exit {rc}"
             print(last_reason)
