@@ -27,6 +27,10 @@ _BOARDS = {"linkedin.com", "arbeitnow.com", "jobs.ch", "karriere.at", "stepstone
            "stepstone.de", "stepstone.ch", "indeed.com", "indeed.de"}
 
 
+def _vague(location: str) -> bool:
+    return _is_generic_location(location) or location.strip().lower() in {"at", "de", "ch"}
+
+
 def fetch_own_page(url: str) -> tuple[int, str]:
     parsed = urlsplit(url)
     host = parsed.hostname or ""
@@ -76,7 +80,7 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         )
         if own is None and card is None and not arbeitnow:
             raise RuntimeError("Cannot establish own-posting identity")
-        if own and own.get("validThrough"):
+        if own is not None and "validThrough" in own:
             try:
                 if not isinstance(own["validThrough"], str):
                     raise TypeError("Expiry must be a string")
@@ -97,20 +101,28 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         if not (is_relevant(job) or is_relevant_relaxed(job)):
             print("Publication reject: non-IT role")
             continue
-        location = _linkedin_own_page_location(url, html) or (_jsonld_job_location(own) if own else "")
+        evidence = [_linkedin_own_page_location(url, html), _jsonld_job_location(own) if own else ""]
         if arbeitnow:
             header = soup.select_one('h1[itemprop="title"]')
             own_card = header.find_parent("li", attrs={"data-slug": True}) if header else None
             place = own_card.select_one("p span.text-gray-600") if own_card else None
-            location = place.get_text(" ", strip=True) if place else location
-        if not location:
-            labeled = re.search(r"(?im)^(?:work location|location|arbeitsort|standort)\s*:\s*([^\n]{1,100})$", text)
-            location = labeled.group(1).strip() if labeled else ""
+            evidence.insert(0, place.get_text(" ", strip=True) if place else "")
+        labeled = re.search(r"(?im)^(?:work location|location|arbeitsort|standort)\s*:\s*([^\n]{1,100})$", text)
+        if labeled:
+            evidence.append(labeled.group(1).strip())
+        evidence = [value for value in evidence if value]
+        location = ""
+        for candidate in sorted(evidence, key=_vague):
+            location = candidate
+            norm = normalize_location(candidate)
+            if norm["place"] != "—" or norm["region"] != "—":
+                break
+            if not _vague(candidate):
+                raise RuntimeError("Explicit own-ad city/region could not be resolved")
         if location:
-            norm = normalize_location(location)
             precise = job.get("place") not in (None, "", "—") or job.get("region") not in (None, "", "—")
             unknown = norm["place"] == norm["region"] == "—"
-            vague = _is_generic_location(location) or location.strip().lower() in {"at", "de", "ch"}
+            vague = _vague(location)
             if unknown and precise and vague and norm["country"] == job.get("country"):
                 job["location"] = job.get("display") or job["location"]
             elif unknown and not vague:
