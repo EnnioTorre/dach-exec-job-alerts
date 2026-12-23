@@ -494,7 +494,7 @@ def create_issue(title: str, body: str, labels: list[str]) -> bool:
 def main() -> None:
     data = load_data()
     today = data.get("date", str(date.today()))
-    jobs = deduplicate_jobs([job for job in data.get("jobs", []) if not expired(job)])
+    jobs = [job for job in deduplicate_jobs(data.get("jobs", [])) if not expired(job)]
     if os.getenv("DIGEST_VERIFY_OWN_ADS", "false").lower() in {"true", "1", "yes"}:
         load_location_cache()
         _load_geocode_cache()
