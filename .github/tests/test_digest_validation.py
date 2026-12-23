@@ -338,3 +338,18 @@ def test_rank_cannot_resurrect_closed_duplicate(monkeypatch, tmp_path):
         monkeypatch.setattr(rank_jobs, name, lambda: None)
     rank_jobs.main()
     assert json.loads(output.read_text())["jobs"] == []
+
+
+def test_unresolved_header_cannot_hide_resolvable_structured_city(monkeypatch):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressLocality":"Linz","addressCountry":"AT"}}').replace(URL, url)
+    html += (f'<link rel="canonical" href="{url}"><div class="top-card-layout__card">'
+             '<span class="topcard__flavor--bullet">Linz-Wels-Steyr Area</span></div>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    def normalize(raw):
+        if raw == "Linz, AT":
+            return dict(place="Linz", region="Oberösterreich", country="Österreich",
+                        coords=(48.3, 14.3), display="Linz, Oberösterreich, Österreich")
+        return dict(place="—", region="—", country="—", coords=None, display="—, —, —")
+    monkeypatch.setattr(validation, "normalize_location", normalize)
+    assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Linz"

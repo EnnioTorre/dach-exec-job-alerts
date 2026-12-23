@@ -135,13 +135,16 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             evidence.append(labeled.group(1).strip())
         evidence = [value for value in evidence if value]
         location = ""
+        unresolved = []
         for candidate in sorted(evidence, key=_vague):
             location = candidate
             norm = normalize_location(candidate)
             if norm["place"] != "—" or norm["region"] != "—":
                 break
             if not _vague(candidate):
-                raise RuntimeError("Explicit own-ad city/region could not be resolved")
+                unresolved.append(candidate)
+        if unresolved and (not location or norm["place"] == norm["region"] == "—"):
+            raise RuntimeError(f"Explicit own-ad city/region could not be resolved: {unresolved[0]!r}")
         if location:
             precise = job.get("place") not in (None, "", "—") or job.get("region") not in (None, "", "—")
             unknown = norm["place"] == norm["region"] == "—"
