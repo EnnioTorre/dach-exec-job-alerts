@@ -119,6 +119,31 @@ legacy `Scraped / Unique / Shortlist / Top-15 / Yield` table.
 `detect_job_language` (scrape_jobs.py:1572) — see [patterns.md](patterns.md#language-detection-convention--never-trust-the-title).
 Unknown stays `""` for the AI pre-rank step to fill.
 
+## Maintainer: one-off location-cache warm-up
+
+After Stories 10 (versioned location cache) and 17 (budget input) are deployed:
+
+1. In Actions, select **dach-exec-job-alerts**, then **Run workflow** on the
+   shipped branch. Set `location_geocode_max` to `400`; leave AI disabled unless
+   intentionally enabled. This is a real scrape and may publish a digest issue.
+2. Run once, not repeatedly. The initial scrape and validation-loop re-scrape
+   inherit this location lookup budget; rank budgets remain 60. Page-fetch caps,
+   throttling and fail-loud outage handling remain unchanged.
+3. Confirm the run succeeded and the **Restore geocode + location caches**
+   action saved the updated `/tmp/jobs/location_cache.json` and
+   `/tmp/jobs/geocode_cache.json` in its post-job phase. On failure, investigate
+   the error rather than assuming the cache was saved.
+4. Leave the input empty for normal manual runs. Scheduled and empty-input runs
+   use **150** location lookups, with no permanent configuration change needed.
+5. On the first scheduled run after the successful warm-up, check the PRD's
+   `uat_location_target_after_warmup` (BAC-20), since Story 14 is deployed.
+   Record the run/digest link and actual unknown-region rate against the PRD
+   target. Passing tests alone does not prove this operational target.
+
+Use decimal integer input values. This is the existing location lookup budget,
+not permission for extra page fetches. A missing LinkedIn header cannot be
+repaired by raising the lookup budget.
+
 ## Log / event codes
 
 There is **no structured `APP-NNNN` code scheme.** Observability is plain stdout logging (rate-limit
