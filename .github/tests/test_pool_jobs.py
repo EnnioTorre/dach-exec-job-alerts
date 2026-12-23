@@ -45,9 +45,9 @@ def _scored(family, score, tag):
 def _scrape_row(family, i):
     """A scrape-shaped row with Vienna coords (so scoring needs no geocode)."""
     url = {
-        "google": "https://acme.com/j",
-        "linkedin": "https://www.linkedin.com/jobs/view/1",
-        "board": "https://www.karriere.at/j",
+        "google": f"https://acme.com/j/{i}",
+        "linkedin": f"https://www.linkedin.com/jobs/view/{i}",
+        "board": f"https://www.karriere.at/j/{i}",
     }[family]
     name = {"google": f"google_de_{i}", "linkedin": f"linkedin_at_{i}", "board": f"karriere_{i}"}[family]
     return {
