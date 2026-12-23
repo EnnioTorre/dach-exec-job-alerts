@@ -2605,7 +2605,7 @@ def _drop_expired_linkedin(jobs: list[dict]) -> list[dict]:
     def _expired(job: dict) -> bool:
         m = _LINKEDIN_JOB_ID_RE.search(job.get("application_url") or "")
         return bool(m and m.group(1) in _LINKEDIN_EXPIRED_IDS)
-    kept = [j for j in jobs if not _expired(j) and not expired(j)]
+    kept = [j for j in deduplicate_jobs(jobs) if not _expired(j) and not expired(j)]
     if len(kept) < len(jobs):
         print(f"Dropped {len(jobs) - len(kept)} expired LinkedIn postings (HTTP 404)")
     return kept

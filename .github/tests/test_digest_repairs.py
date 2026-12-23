@@ -41,3 +41,10 @@ def test_location_budget_prioritizes_role_candidates(monkeypatch):
     relevant = dict(title="Head of Software Engineering", location="", application_url="https://example.test/jobs/2")
     scrape_jobs._enrich_locations([irrelevant, relevant])
     assert calls[0] == relevant["application_url"]
+
+
+def test_scrape_drops_all_copies_when_own_posting_is_closed():
+    url = "https://at.linkedin.com/jobs/view/123"
+    rows = [dict(title="CTO", company="Acme", place="Wien", application_url=url),
+            dict(title="CTO search", availability="closed", application_url=url)]
+    assert scrape_jobs._drop_expired_linkedin(rows) == []
