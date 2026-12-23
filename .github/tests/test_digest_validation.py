@@ -232,3 +232,17 @@ def test_own_geography_change_reapplies_dach_south_tyrol_gate(monkeypatch, regio
         place="—", region=region, country="Italien", coords=None, display=f"—, {region}, Italien"))
     jobs = validation.validate_digest([{**row(), "place": "Bern", "region": "Bern"}])
     assert len(jobs) == expected
+
+
+def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch):
+    url = "https://it.linkedin.com/jobs/view/123"
+    canonical = "https://www.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressRegion":"Südtirol","addressCountry":"Italy"}}')
+    html = html.replace(f'"url":"{URL}",', "")
+    html += f'<link rel="canonical" href="{canonical}"><div class="top-card-layout"><h1>Head of Software Engineering</h1></div>'
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="Südtirol", country="Italien", coords=None, display="—, Südtirol, Italien"))
+    job = {**row(), "application_url": url}
+    assert validation.posting_identity(job) == "linkedin:123"
+    assert validation.validate_digest([job])[0]["region"] == "Südtirol"

@@ -2008,7 +2008,7 @@ def _own_jsonld_posting(url: str, html: str) -> dict | None:
 def _linkedin_posting_id(url: str) -> str:
     parsed = urlparse(url)
     if parsed.hostname not in {"linkedin.com", "www.linkedin.com", "at.linkedin.com",
-                               "de.linkedin.com", "ch.linkedin.com"}:
+                               "de.linkedin.com", "ch.linkedin.com", "it.linkedin.com"}:
         return ""
     match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?(\d+)/?", parsed.path)
     return match.group(1) if match else ""
