@@ -273,6 +273,8 @@ jobs:
       - name: Create digest issue
         run: python .github/scripts/create_issue.py
         env:
+          DIGEST_VERIFY_OWN_ADS: "true"
+          LOCATION_GEOCODE_MAX: "150"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ------------------------------------------------------------------
