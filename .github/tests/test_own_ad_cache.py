@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import own_ad_cache as cache
 import pytest
@@ -37,3 +38,11 @@ def test_disabled_cache_does_not_write(monkeypatch, tmp_path):
     monkeypatch.delenv("OWN_AD_CACHE_DIR")
     cache.save_own_page("https://www.jobs.ch/job/123", "own")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_workflow_cache_is_attempt_scoped_without_unavailable_runner_context():
+    workflow = Path(__file__).parents[1] / "workflows" / "dach-exec-job-alerts.yml"
+    line = next(line for line in workflow.read_text().splitlines() if "OWN_AD_CACHE_DIR:" in line)
+    assert "/tmp/own-ads-" in line
+    assert "github.run_id" in line and "github.run_attempt" in line
+    assert "runner." not in line
