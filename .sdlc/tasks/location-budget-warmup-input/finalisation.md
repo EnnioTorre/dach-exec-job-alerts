@@ -1,0 +1,52 @@
+## Finalisation Summary
+
+### Delivery
+
+- Story 17 implementation PR #300 merged as `be512197`.
+- The initial scrape and validation-loop scrape now receive a location lookup
+  budget of 150 by default. An optional string dispatch input
+  `location_geocode_max` supports a one-off warm-up at 400.
+- Rank budgets remain 60; page-fetch caps, cache paths, action and keys are unchanged.
+- `docs/scenarios.md` documents the maintainer warm-up procedure, cache-save
+  verification and first scheduled-run acceptance check.
+
+### Review Outcome
+
+- User reviewed and merged #300. No automated `/review-pr` was run.
+- No outstanding review findings were reported.
+
+### Validation
+
+- All 21 targeted workflow/loop cases and the full local pytest suite passed.
+- Offline tests cover default/override wiring, child-process inheritance,
+  lookup-budget exhaustion, page-fetch caps, cached reuse and disabled enrichment.
+- Ruff and `git diff --check` passed.
+- CI passed on `568e80c`: unit tests, Ruff advisory and secret scan.
+- Implementation: 115 added lines across three files.
+
+### Spec Deviations
+
+- The existing location budget reader silently falls back to 50 for invalid
+  nonnumeric input. That pre-existing behavior was preserved and clarified in
+  the implementation PR; the spec incorrectly implied otherwise.
+- Supply decimal integer values. No new input-validation policy was introduced.
+
+### Operational Acceptance Pending
+
+- No live warm-up was launched during implementation.
+- The maintainer must run the workflow once with `location_geocode_max=400`
+  and verify successful post-job cache saving, then return to default 150.
+  This is live scraping and may publish an issue.
+- BAC-20 (`uat_location_target_after_warmup`) remains unverified until the first
+  scheduled run after successful warm-up supplies actual run/digest evidence.
+- Increasing the geocode budget does not repair a missing LinkedIn header.
+
+### Artifact Updates and Next Story
+
+- Story 17 spec marked complete and the plan links this finalisation.
+- Story 18 is already specified and its documentation is merged (#296).
+  It is the next implementation target: recover LinkedIn posting-header
+  locations for search-discovered ads, including the reported Imagetwin example.
+
+---
+*Automated by `/rbi-sdlc-fundamentals:finalise-pr`*
