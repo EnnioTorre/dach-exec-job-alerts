@@ -107,7 +107,8 @@ def test_final_threshold_failure_cannot_publish(monkeypatch):
         create_issue.main()
 
 
-@pytest.mark.parametrize("extra", [',"validThrough":"bad"', ',"validThrough":42'])
+@pytest.mark.parametrize("extra", [',"validThrough":"bad"', ',"validThrough":42',
+                                 ',"validThrough":0', ',"validThrough":""', ',"validThrough":null'])
 def test_malformed_own_expiry_cannot_be_certified(monkeypatch, extra):
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(extra)))
     with pytest.raises(RuntimeError, match="Unparseable"):
@@ -137,6 +138,29 @@ def test_labeled_body_workplace_is_own_evidence(monkeypatch):
     monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
         place=raw, region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
     assert validation.validate_digest([row()])[0]["place"] == "Bern"
+
+
+def test_country_metadata_cannot_hide_labeled_body_city(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressCountry":"CH"}},"description":"Standort: Bern"')))
+    seen = []
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    assert validation.validate_digest([row()])[0]["place"] == "Bern"
+    assert seen == ["Bern"]
+
+
+def test_country_linkedin_header_cannot_hide_structured_city(monkeypatch):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressLocality":"Bern","addressCountry":"CH"}}').replace(URL, url)
+    html += f'<link rel="canonical" href="{url}"><div class="top-card-layout"><h1>Head of Software Engineering</h1></div>'
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    monkeypatch.setattr(validation, "_linkedin_own_page_location", lambda *a: "Switzerland")
+    seen = []
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Bern"
+    assert seen == ["Bern, CH"]
 
 
 def test_country_only_own_evidence_is_legitimate_unknown(monkeypatch):
