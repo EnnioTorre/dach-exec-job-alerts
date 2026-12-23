@@ -20,6 +20,7 @@ import json
 import os
 import random
 import re
+import sys
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -36,6 +37,7 @@ from locations import (
     normalize_location,
     save_location_cache,
 )
+from scoring import GeocodeUnavailable
 
 try:
     import certifi
@@ -2788,8 +2790,11 @@ def main() -> None:
     # warming the per-place cache across runs.
     jobs_out = all_jobs  # no cap: every deduped row flows to the score+pool stage (pool_jobs.py)
     load_location_cache()
-    _normalize_locations(jobs_out)
-    save_location_cache()
+    try:
+        _normalize_locations(jobs_out)
+    finally:
+        # Persist completed lookups even when an outage aborts the pass, so a retry does not repeat them.
+        save_location_cache()
 
     output = {
         "date": str(date.today()),
@@ -2805,5 +2810,18 @@ def main() -> None:
     print(f"Wrote {out_path}")
 
 
+# Same value as rank_jobs.EXIT_GEOCODE_UNAVAILABLE (importing it would be circular),
+# so the validation loop can tell a lookup outage from a generic failure. ADR-0002.
+EXIT_GEOCODE_UNAVAILABLE = 3
+
+
+def _cli() -> None:
+    try:
+        main()
+    except GeocodeUnavailable as exc:
+        print(f"GEOCODE_UNAVAILABLE: {exc}", file=sys.stderr)
+        raise SystemExit(EXIT_GEOCODE_UNAVAILABLE) from exc
+
+
 if __name__ == "__main__":
-    main()
+    _cli()
