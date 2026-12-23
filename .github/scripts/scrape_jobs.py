@@ -39,6 +39,7 @@ from locations import (
     normalize_location,
     save_location_cache,
 )
+from own_ad_cache import save_own_page
 from scoring import GeocodeUnavailable
 
 try:
@@ -537,6 +538,9 @@ def fetch(url: str, retries: int = 3, accept_language: str | None = None) -> str
             if fam == "linkedin.com":
                 _linkedin_429_streak = _linkedin_429_streak + 1 if r.status_code == 429 else 0
             if r.status_code == 200:
+                if (os.getenv("OWN_AD_CACHE_DIR") and verify_opt is not False and not r.history
+                        and urlparse(url).scheme == "https" and urlparse(url).username is None):
+                    save_own_page(url, r.text)
                 return r.text
             print(f"  HTTP {r.status_code} for {url}")
             if r.status_code == 404 and fam == "linkedin.com":
