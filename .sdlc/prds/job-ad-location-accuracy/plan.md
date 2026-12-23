@@ -36,6 +36,11 @@ records are retained; old negative entries are retried because they may predate
 administrative-name matching. The Bolzano/Bozen province therefore resolves to
 the existing South Tyrol exception with its city still unknown.
 
+Country-only rows with both place and region unknown always use the farthest
+distance band, even if an older cache contains a country centroid. The shared
+scorer must not re-geocode their country string after final evidence clears
+coordinates.
+
 Offline tests are necessary but not final acceptance. Run the combined Action
 and audit its actual issue for duplicates, expired ads, non-IT roles and unknown
 places despite usable own-ad evidence. Keep the feature freeze active if any
