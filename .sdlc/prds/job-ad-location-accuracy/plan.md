@@ -30,6 +30,12 @@ and verifies the top-card title link's posting ID when no canonical is present.
 Remaining HTTP 429 responses receive one bounded Retry-After-aware retry; an
 exhausted retry still fails publication rather than certifying unknown evidence.
 
+Location cache format v3 preserves Nominatim's verified administrative name for
+own-query matching without turning a county into a city. Existing v2 positive
+records are retained; old negative entries are retried because they may predate
+administrative-name matching. The Bolzano/Bozen province therefore resolves to
+the existing South Tyrol exception with its city still unknown.
+
 Offline tests are necessary but not final acceptance. Run the combined Action
 and audit its actual issue for duplicates, expired ads, non-IT roles and unknown
 places despite usable own-ad evidence. Keep the feature freeze active if any
