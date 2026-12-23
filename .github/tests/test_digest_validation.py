@@ -105,3 +105,96 @@ def test_final_threshold_failure_cannot_publish(monkeypatch):
     monkeypatch.setattr(create_issue, "create_issue", lambda *a: pytest.fail("must not publish"))
     with pytest.raises(RuntimeError, match="thresholds"):
         create_issue.main()
+
+
+@pytest.mark.parametrize("extra", [',"validThrough":"bad"', ',"validThrough":42'])
+def test_malformed_own_expiry_cannot_be_certified(monkeypatch, extra):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(extra)))
+    with pytest.raises(RuntimeError, match="Unparseable"):
+        validation.validate_digest([row()])
+
+
+def test_no_own_location_clears_stale_populated_city(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page()))
+    job = {**row(), "place": "Bern", "region": "Bern", "coords": (46.9, 7.4)}
+    result = validation.validate_digest([job])[0]
+    assert result["place"] == result["region"] == "—"
+    assert result["coords"] is None
+
+
+def test_explicit_unresolved_city_cannot_reuse_old_city(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"Zurich","addressCountry":"CH"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Schweiz", coords=None, display="—, —, Schweiz"))
+    with pytest.raises(RuntimeError, match="could not be resolved"):
+        validation.validate_digest([{**row(), "place": "Bern", "display": "Bern, Bern, Schweiz"}])
+
+
+def test_labeled_body_workplace_is_own_evidence(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"description":"Standort: Bern"')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place=raw, region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    assert validation.validate_digest([row()])[0]["place"] == "Bern"
+
+
+def test_country_only_own_evidence_is_legitimate_unknown(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressCountry":"CH"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Schweiz", coords=None, display="—, —, Schweiz"))
+    assert validation.validate_digest([row()])[0]["coords"] is None
+
+
+def test_arbeitnow_location_is_scoped_to_own_card_not_navigation(monkeypatch):
+    url = "https://www.arbeitnow.com/jobs/companies/rubrik/gtm-tech-lead-ai-munich-256699"
+    html = (f'<link rel="canonical" href="{url}"><nav><a href="/jobs/locations/aachen">Aachen</a></nav>'
+            f'<li data-slug="own"><h1 itemprop="title"><a itemprop="url" href="{url}">Head of Software Engineering</a></h1>'
+            '<p><span class="text-gray-600">Munich</span></p></li><div itemprop="description">Software</div>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    seen = []
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
+        place="München", region="Bayern", country="Deutschland", coords=(48.1, 11.6), display="München, Bayern, Deutschland"))
+    assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "München"
+    assert seen == ["Munich"]
+
+
+def test_final_source_coverage_cannot_be_counted_from_missing_source(monkeypatch):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
+    monkeypatch.setenv("TEST_MIN_RANKED", "1")
+    monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row()]})
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
+    with pytest.raises(RuntimeError, match="thresholds"):
+        create_issue.main()
+
+
+def test_verified_fetch_never_follows_redirects(monkeypatch):
+    calls = []
+    monkeypatch.setattr(validation, "_polite_delay", lambda url: None)
+    monkeypatch.setattr(validation.requests, "get", lambda *a, **k: calls.append(k) or type(
+        "Response", (), {"status_code": 302, "text": ""})())
+    assert validation.fetch_own_page(URL) == (302, "")
+    assert calls[0]["allow_redirects"] is False
+    assert calls[0]["verify"] is not False
+
+
+def test_timeout_is_explicit_and_does_not_leak_query_credentials(monkeypatch):
+    monkeypatch.setattr(validation, "_polite_delay", lambda url: None)
+    def timeout(*args, **kwargs):
+        raise validation.requests.Timeout("secret from query")
+    monkeypatch.setattr(validation.requests, "get", timeout)
+    with pytest.raises(RuntimeError, match="request failed") as error:
+        validation.fetch_own_page(URL + "?token=secret")
+    assert "secret" not in str(error.value)
+
+
+def test_nonkarriere_threshold_applies_to_verified_rows(monkeypatch):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
+    monkeypatch.setenv("TEST_MIN_RANKED", "1")
+    monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [{**row(), "source_name": "karriere_vienna"}]})
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
+    with pytest.raises(RuntimeError, match="thresholds"):
+        create_issue.main()
