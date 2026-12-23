@@ -141,3 +141,11 @@ def test_city_exonym_reuses_verified_cache_not_old_miss(monkeypatch):
     monkeypatch.setattr(locations, "_LOCATION_CACHE", {"munich": None, "münchen": record})
     monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: pytest.fail("cache must be reused"))
     assert locations._geocode_address("Munich") == record
+
+
+def test_current_linkedin_topcard_markup(monkeypatch):
+    html = page("Nürtingen").replace('class="top-card-layout"', 'class="top-card-layout__card"')
+    html = html.replace("top-card__flavor--bullet", "topcard__flavor--bullet")
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: html)
+    assert scraper._fetch_job_page_location(URL) == "Nürtingen"
+    assert scraper._parse_linkedin_header_location(html) == "Nürtingen"

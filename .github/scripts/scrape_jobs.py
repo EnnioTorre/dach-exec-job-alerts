@@ -2021,7 +2021,7 @@ def _linkedin_own_page_location(url: str, html: str) -> str:
     canonical = soup.find("link", rel="canonical")
     if canonical and _linkedin_posting_id(canonical.get("href", "")) != job_id:
         return ""
-    if not soup.select_one(".top-card-layout h1"):
+    if not soup.select_one(".top-card-layout h1, .top-card-layout__card h1"):
         return ""
     return _parse_linkedin_header_location(html)
 
@@ -2320,7 +2320,9 @@ def _parse_linkedin_criteria(soup: BeautifulSoup) -> dict[str, str]:
 def _parse_linkedin_header_location(html: str) -> str:
     """Read one place from LinkedIn's top-card flavor bullet, never page prose."""
     soup = BeautifulSoup(html or "", "html.parser")
-    bullet = soup.select_one(".top-card-layout .top-card__flavor--bullet")
+    bullet = soup.select_one(
+        ".top-card-layout .top-card__flavor--bullet, .top-card-layout__card .topcard__flavor--bullet"
+    )
     location = bullet.get_text(" ", strip=True) if bullet else ""
     normalized = unicodedata.normalize("NFKC", location)
     if re.search(r"(?:\s*[/;|·•&]\s*|\s+(?:or|and)\s+)", normalized, re.I):
