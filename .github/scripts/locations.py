@@ -103,6 +103,9 @@ def clean_location_parts(raw: str) -> list[str]:
             low = text.lower()
             idx = low.find(phrase)
 
+    metro = re.fullmatch(r"([A-ZÄÖÜ][\w]+(?:-[A-ZÄÖÜ][\w]+){2,})\s+[Aa]rea", text.strip())
+    if metro:
+        text = metro.group(1).replace("-", ",")
     parts = [p.strip() for p in text.split(",")]
     parts = [p for p in parts if p]
     if len(parts) > MAX_LOCATION_PARTS:

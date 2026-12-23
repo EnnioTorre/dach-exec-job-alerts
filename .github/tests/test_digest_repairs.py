@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+import locations
 import pytest
 import rank_jobs
 import scrape_jobs
@@ -48,3 +49,15 @@ def test_scrape_drops_all_copies_when_own_posting_is_closed():
     rows = [dict(title="CTO", company="Acme", place="Wien", application_url=url),
             dict(title="CTO search", availability="closed", application_url=url)]
     assert scrape_jobs._drop_expired_linkedin(rows) == []
+
+
+def test_explicit_multi_city_metro_label_reuses_normal_city_resolution(monkeypatch):
+    records = {
+        "Linz": dict(place="Linz", region="Oberösterreich", country="Österreich", coords=(48.3, 14.3)),
+        "Wels": dict(place="Wels", region="Oberösterreich", country="Österreich", coords=(48.16, 14.03)),
+        "Steyr": dict(place="Steyr", region="Oberösterreich", country="Österreich", coords=(48.04, 14.42)),
+    }
+    monkeypatch.setattr(locations, "_geocode_address", records.get)
+    assert locations.normalize_location("Linz-Wels-Steyr Area")["place"] in records
+    assert locations.clean_location_parts("Frankfurt-am-Main Area") == ["Frankfurt-am-Main Area"]
+    assert locations.clean_location_parts("Linz-Wels-Steyr") == ["Linz-Wels-Steyr"]
