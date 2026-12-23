@@ -1,6 +1,6 @@
 ---
 id: spec-scrape-lookup-outage-exit
-status: specified
+status: complete
 created: 2026-12-22
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 15"

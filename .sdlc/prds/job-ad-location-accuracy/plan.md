@@ -737,7 +737,7 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S12 | ✅ merged | #284 — see [finalisation](../../tasks/linkedin-header-location/finalisation.md) |
 | S13 | ✅ merged | #287 — see [finalisation](../../tasks/reuse-language-html-location/finalisation.md) |
 | S14 | ✅ merged | #289 — see [finalisation](../../tasks/multi-place-own-title/finalisation.md) |
-| S15 | ✅ merged | #294 — [spec](../../tasks/scrape-lookup-outage-exit/spec.md); finalisation pending |
-| S16 | ⬜ not started | — |
+| S15 | ✅ merged | #294 — see [finalisation](../../tasks/scrape-lookup-outage-exit/finalisation.md) |
+| S16 | 📝 specified | [spec](../../tasks/loop-no-retry-lookup-outage/spec.md) |
 | S17 | ⬜ not started | — |
 | S18 | 📝 specified | [spec](../../tasks/linkedin-page-header-location/spec.md) |
