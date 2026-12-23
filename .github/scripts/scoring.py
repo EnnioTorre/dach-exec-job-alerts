@@ -250,6 +250,8 @@ def _location_distance_score(job: dict) -> float:
     """Distance sub-score from the row's geolocated coords when present (so two
     spellings of a place score identically), else by geolocating the location
     string. Scores as the farthest band when coordinates cannot be resolved."""
+    if job.get("place") == "—" and job.get("region") == "—":
+        return _distance_to_score(None)
     origin = _origin()
     coords = job.get("coords")
     if origin is not None and isinstance(coords, (list, tuple)) and len(coords) == 2:
