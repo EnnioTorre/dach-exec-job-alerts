@@ -495,6 +495,11 @@ def main() -> None:
     jobs = deduplicate_jobs([job for job in data.get("jobs", []) if not expired(job)])
     if os.getenv("DIGEST_VERIFY_OWN_ADS", "false").lower() in {"true", "1", "yes"}:
         jobs = validate_digest(jobs)
+        minimum = int(os.getenv("TEST_MIN_RANKED", "10"))
+        sources = int(os.getenv("TEST_MIN_RANKED_SOURCES", "2"))
+        if len(jobs) < minimum or len({j.get("source_name") for j in jobs}) < sources:
+            raise RuntimeError("Verified final digest does not meet count/source thresholds")
+    data["jobs"] = jobs
 
     # Try to ensure the label exists, but don't fail if it doesn't
     label_created = ensure_label("job-digest", "0075ca")
