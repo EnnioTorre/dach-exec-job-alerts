@@ -139,11 +139,11 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         for candidate in sorted(evidence, key=_vague):
             location = candidate
             norm = normalize_location(candidate)
-            if norm["place"] != "—" or norm["region"] != "—":
+            if norm["place"] != "—" or norm["region"] != "—" or _row_out_of_geo(norm):
                 break
             if not _vague(candidate):
                 unresolved.append(candidate)
-        if unresolved and (not location or norm["place"] == norm["region"] == "—"):
+        if unresolved and (not location or norm["place"] == norm["region"] == "—") and not _row_out_of_geo(norm):
             raise RuntimeError(f"Explicit own-ad city/region could not be resolved: {unresolved[0]!r}")
         if location:
             precise = job.get("place") not in (None, "", "—") or job.get("region") not in (None, "", "—")
@@ -151,7 +151,7 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             vague = _vague(location)
             if unknown and precise and vague and norm["country"] == job.get("country"):
                 job["location"] = job.get("display") or job["location"]
-            elif unknown and not vague:
+            elif unknown and not vague and not _row_out_of_geo(norm):
                 raise RuntimeError("Explicit own-ad city/region could not be resolved")
             else:
                 job.update(norm)
