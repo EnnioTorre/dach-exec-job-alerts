@@ -1,6 +1,6 @@
 ---
 id: spec-location-budget-warmup-input
-status: specified
+status: complete
 created: 2026-12-23
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 17"
@@ -42,7 +42,9 @@ T - exact env/input wiring plus mocked budget-vs-fetch behavior.
    location-cache format.
 5. Preserve HTTP/page-fetch caps, retry policy, location validation and fail-loud
    outages. This input changes only the existing location lookup budget.
-   Existing invalid-integer handling remains unchanged; no silent fallback.
+   Existing invalid-integer handling remains unchanged: the reader falls back
+   to 50 for nonnumeric input. Supply decimal integer values; no new
+   input-validation policy is introduced.
 6. Document in `docs/scenarios.md` and the implementation PR description:
    after Stories 10 and 17 merge, manually run the workflow on the shipped branch
    with `location_geocode_max=400` once, leave AI disabled unless intentionally
