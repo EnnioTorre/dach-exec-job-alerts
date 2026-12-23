@@ -8,6 +8,8 @@ URL = "https://www.jobs.ch/en/vacancies/detail/123/"
 @pytest.fixture(autouse=True)
 def offline_score(monkeypatch):
     monkeypatch.setattr(validation, "score_job", lambda job: 5.0)
+    for name in ("load_location_cache", "save_location_cache", "_load_geocode_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(create_issue, name, lambda: None)
 
 
 def row():
@@ -246,3 +248,27 @@ def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch):
     job = {**row(), "application_url": url}
     assert validation.posting_identity(job) == "linkedin:123"
     assert validation.validate_digest([job])[0]["region"] == "Südtirol"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_publication_reuses_and_persists_caches_even_on_failure(monkeypatch, fails):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
+    monkeypatch.setenv("TEST_MIN_RANKED", "1")
+    monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [{**row(), "source_name": "jobs_ch"}]})
+    calls = []
+    for name in ("load_location_cache", "_load_geocode_cache", "save_location_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(create_issue, name, lambda name=name: calls.append(name))
+    def verify(jobs):
+        calls.append("verify")
+        if fails:
+            raise RuntimeError("Own-ad blocked")
+        return jobs
+    monkeypatch.setattr(create_issue, "validate_digest", verify)
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    monkeypatch.setattr(create_issue, "format_body", lambda data: "verified")
+    monkeypatch.setattr(create_issue, "create_issue", lambda *a: True)
+    with pytest.raises(RuntimeError if fails else SystemExit):
+        create_issue.main()
+    assert calls == ["load_location_cache", "_load_geocode_cache", "verify",
+                     "save_location_cache", "_save_geocode_cache"]

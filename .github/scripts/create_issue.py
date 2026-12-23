@@ -20,6 +20,8 @@ import copilot_client
 from digest_validation import validate_digest
 from job_expiry import expired
 from job_identity import deduplicate_jobs
+from locations import load_location_cache, save_location_cache
+from scoring import _load_geocode_cache, _save_geocode_cache
 
 RAW_JOBS_PATH = "/tmp/jobs/jobs_raw.json"
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
@@ -494,7 +496,13 @@ def main() -> None:
     today = data.get("date", str(date.today()))
     jobs = deduplicate_jobs([job for job in data.get("jobs", []) if not expired(job)])
     if os.getenv("DIGEST_VERIFY_OWN_ADS", "false").lower() in {"true", "1", "yes"}:
-        jobs = validate_digest(jobs)
+        load_location_cache()
+        _load_geocode_cache()
+        try:
+            jobs = validate_digest(jobs)
+        finally:
+            save_location_cache()
+            _save_geocode_cache()
         minimum = int(os.getenv("TEST_MIN_RANKED", "10"))
         sources = int(os.getenv("TEST_MIN_RANKED_SOURCES", "2"))
         source_names = {j["source_name"] for j in jobs if j.get("source_name")}
