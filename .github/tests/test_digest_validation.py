@@ -4,6 +4,11 @@ import pytest
 URL = "https://www.jobs.ch/en/vacancies/detail/123/"
 
 
+@pytest.fixture(autouse=True)
+def offline_score(monkeypatch):
+    monkeypatch.setattr(validation, "score_job", lambda job: 5.0)
+
+
 def row():
     return dict(title="Head of Software Engineering", company="Acme", application_url=URL,
                 location="—, —, Schweiz", place="—", region="—", country="Schweiz")

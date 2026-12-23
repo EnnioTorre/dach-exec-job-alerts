@@ -5,10 +5,13 @@ from job_expiry import expired
 from job_identity import deduplicate_jobs
 from locations import normalize_location
 from rank_jobs import is_relevant, is_relevant_relaxed
+from scoring import score_job
 from scrape_jobs import (
     _jsonld_job_location,
     _linkedin_own_page_location,
+    _linkedin_posting_id,
     _own_jsonld_posting,
+    extract_jsonld_jobs,
     fetch,
 )
 
@@ -27,6 +30,13 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         soup = BeautifulSoup(html, "html.parser")
         own = _own_jsonld_posting(url, html)
         card = soup.select_one(".top-card-layout, .top-card-layout__card")
+        canonical = soup.find("link", rel="canonical")
+        if own is None and card and canonical and _linkedin_posting_id(url):
+            if _linkedin_posting_id(canonical.get("href", "")) != _linkedin_posting_id(url):
+                raise RuntimeError(f"Mismatched own-posting identity: {url}")
+            postings = extract_jsonld_jobs(html)
+            if len(postings) == 1:
+                own = postings[0]
         closed = card and any(marker in card.get_text(" ", strip=True).lower() for marker in (
             "no longer accepting applications", "applications are closed", "keine bewerbungen mehr"))
         if closed or own and expired(own):
@@ -44,5 +54,6 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             job["location"] = norm["display"]
         if job.get("place") == "—" and job.get("region") == "—":
             job["coords"] = None
+        job["score"] = score_job(job)
         result.append(job)
     return result
