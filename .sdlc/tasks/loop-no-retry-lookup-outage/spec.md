@@ -1,6 +1,6 @@
 ---
 id: spec-loop-no-retry-lookup-outage
-status: specified
+status: complete
 created: 2026-12-23
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 16"
