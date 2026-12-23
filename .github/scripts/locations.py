@@ -60,6 +60,8 @@ _NON_PLACE_QUALIFIER = re.compile(
 _CITY_NAME_ALIASES = {
     "vienna": "wien",
     "munich": "münchen",
+    "sankt polten": "st. pölten",
+    "sankt pölten": "st. pölten",
 }
 _NAME_ALIASES = {
     **_CITY_NAME_ALIASES,
@@ -95,7 +97,7 @@ def clean_location_parts(raw: str) -> list[str]:
     MAX_LOCATION_PARTS parts — a filter/facet list, not a posting's location.
     Never raises.
     """
-    text = (raw or "")
+    text = re.sub(r"^Greater\s+(.+?)(?:\s+Area)?$", r"\1", raw or "", flags=re.IGNORECASE)
     low = text.lower()
     for phrase in _JUNK_PHRASES:
         idx = low.find(phrase)
@@ -130,7 +132,7 @@ def _normalize_match_name(value: str) -> str:
 
 def _match_name_alias(value: str) -> str:
     normalized = _normalize_match_name(value)
-    return _NAME_ALIASES.get(normalized, normalized)
+    return _normalize_match_name(_NAME_ALIASES.get(normalized, normalized))
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
