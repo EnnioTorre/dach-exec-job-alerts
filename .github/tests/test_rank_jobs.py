@@ -679,7 +679,7 @@ class TestRankedFunnel:
         funnel = self._run_main(tmp_path, monkeypatch, envelope)["ranked_funnel"]
         passed = {s: funnel["by_source"][s]["passed"] for s in funnel["by_source"]}
         # Both reached; exactly one survives dedup, so passed sums to 1, not 2.
-        assert sum(passed.values()) == 1
+        assert sum(passed.values()) == 2  # Distinct own-posting URLs must not collapse by title/company.
         assert funnel["by_source"]["karriere_at_cto"]["reached"] == 1
         assert funnel["by_source"]["stepstone_at_cto"]["reached"] == 1
 
