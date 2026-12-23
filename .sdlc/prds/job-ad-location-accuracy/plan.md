@@ -10,6 +10,12 @@ prd: ./prd.md
 
 ## Roadmap Overview
 
+**Delivery freeze (2026-12-23):** new functionality and additional PRDs are paused
+until expired ads, missing locations, duplicate postings and non-IT roles are
+fixed and the combined published-digest audit passes. See the
+[regression repair plan](regression-fix-plan.md). Green CI does not close these
+defects; Story 18 implementation #302 is not acceptance-complete.
+
 This plan delivers the PRD in **18 stories** across four tracks:
 - **Track A — bug fixes F1–F4** (S1–S6), small and independent, ship first. F4 is a blocked-source report plus a
   timeboxed StepStone spike (user decision 2026-12-04; BAC-25 dropped).
@@ -740,4 +746,4 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S15 | ✅ merged | #294 — see [finalisation](../../tasks/scrape-lookup-outage-exit/finalisation.md) |
 | S16 | ✅ merged | #298 — see [finalisation](../../tasks/loop-no-retry-lookup-outage/finalisation.md) |
 | S17 | ✅ merged; operational acceptance pending | #300 — see [finalisation](../../tasks/location-budget-warmup-input/finalisation.md); warm-up/BAC-20 pending |
-| S18 | 📝 specified | [spec](../../tasks/linkedin-page-header-location/spec.md) |
+| S18 | ⚠ implementation open; acceptance failed | #302 — [spec](../../tasks/linkedin-page-header-location/spec.md); [repair plan](regression-fix-plan.md) |
