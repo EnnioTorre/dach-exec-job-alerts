@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 from job_expiry import expired
 from job_identity import deduplicate_jobs, posting_identity
 from locations import normalize_location
-from rank_jobs import is_relevant, is_relevant_relaxed
+from rank_jobs import _row_out_of_geo, is_relevant, is_relevant_relaxed
 from scoring import score_job
 from scrape_jobs import (
     _is_generic_location,
@@ -135,6 +135,9 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             job["location"] = job["display"]
         if job.get("place") == "—" and job.get("region") == "—":
             job["coords"] = None
+        if _row_out_of_geo(job):
+            print("Publication reject: own posting outside DACH/South Tyrol")
+            continue
         job["score"] = score_job(job)
         result.append(job)
     return result
