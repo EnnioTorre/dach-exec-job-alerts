@@ -17,6 +17,9 @@ from datetime import date
 from pathlib import Path
 
 import copilot_client
+from digest_validation import validate_digest
+from job_expiry import expired
+from job_identity import deduplicate_jobs
 
 RAW_JOBS_PATH = "/tmp/jobs/jobs_raw.json"
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
@@ -489,7 +492,9 @@ def create_issue(title: str, body: str, labels: list[str]) -> bool:
 def main() -> None:
     data = load_data()
     today = data.get("date", str(date.today()))
-    jobs = data.get("jobs", [])
+    jobs = deduplicate_jobs([job for job in data.get("jobs", []) if not expired(job)])
+    if os.getenv("DIGEST_VERIFY_OWN_ADS", "false").lower() in {"true", "1", "yes"}:
+        jobs = validate_digest(jobs)
 
     # Try to ensure the label exists, but don't fail if it doesn't
     label_created = ensure_label("job-digest", "0075ca")
