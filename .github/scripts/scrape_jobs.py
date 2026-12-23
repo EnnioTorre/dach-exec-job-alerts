@@ -30,6 +30,8 @@ from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlparse, urlu
 import position_filter
 import requests
 from bs4 import BeautifulSoup
+from job_expiry import expired
+from job_identity import deduplicate_jobs
 from locations import (
     PLACEHOLDER,
     _is_out_of_geo,
@@ -971,6 +973,7 @@ def normalize_jsonld(job: dict, source_name: str) -> dict:
         "source_url": job.get("url", job.get("sameAs", "")),
         "application_url": job.get("url", ""),
         "publish_date": job.get("datePosted", ""),
+        "valid_through": job.get("validThrough", ""),
         "salary_text": salary,
         "language_hint": lang_hint,
     }
@@ -2084,7 +2087,10 @@ def _enrich_locations(jobs: list[dict]) -> None:
     """
     if os.getenv("SCRAPER_PAGE_LOCATION_ENRICH", "true").lower() not in {"1", "true", "yes"}:
         return
-    for j in jobs:
+    from rank_jobs import is_relevant, is_relevant_relaxed
+
+    candidates = sorted(jobs, key=lambda j: not (is_relevant(j) or is_relevant_relaxed(j)))
+    for j in candidates:
         if not _is_generic_location(j.get("location", "")):
             continue
         url = (j.get("application_url") or j.get("source_url") or "").strip()
@@ -2595,7 +2601,7 @@ def _drop_expired_linkedin(jobs: list[dict]) -> list[dict]:
     def _expired(job: dict) -> bool:
         m = _LINKEDIN_JOB_ID_RE.search(job.get("application_url") or "")
         return bool(m and m.group(1) in _LINKEDIN_EXPIRED_IDS)
-    kept = [j for j in jobs if not _expired(j)]
+    kept = [j for j in jobs if not _expired(j) and not expired(j)]
     if len(kept) < len(jobs):
         print(f"Dropped {len(jobs) - len(kept)} expired LinkedIn postings (HTTP 404)")
     return kept
@@ -2792,6 +2798,7 @@ def main() -> None:
     # Deduplicate within each source family so different job boards can keep
     # distinct copies of the same role while local duplicates are collapsed.
     all_jobs = _dedup_by_source_family(all_jobs)
+    all_jobs = deduplicate_jobs(all_jobs)
     print(f"After raw dedup: {len(all_jobs)} unique jobs")
 
     # Recover a specific city/region for country-only rows (bounded, cached).
