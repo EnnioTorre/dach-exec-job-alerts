@@ -23,6 +23,13 @@ workplace evidence is resolved before formatting the verified rows; absent
 evidence clears stale city/region coordinates. Final count, source diversity and
 non-Karriere coverage thresholds remain mandatory after exclusions.
 
+Own-ad HTML fetched with verified TLS and without redirects is shared only within
+the current Action attempt, under the runner temporary directory. Evidence older
+than two hours must be fetched again. LinkedIn uses its own guest posting endpoint
+and verifies the top-card title link's posting ID when no canonical is present.
+Remaining HTTP 429 responses receive one bounded Retry-After-aware retry; an
+exhausted retry still fails publication rather than certifying unknown evidence.
+
 Offline tests are necessary but not final acceptance. Run the combined Action
 and audit its actual issue for duplicates, expired ads, non-IT roles and unknown
 places despite usable own-ad evidence. Keep the feature freeze active if any

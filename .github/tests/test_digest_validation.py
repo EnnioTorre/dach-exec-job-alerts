@@ -10,6 +10,7 @@ def offline_score(monkeypatch):
     monkeypatch.setattr(validation, "score_job", lambda job: 5.0)
     for name in ("load_location_cache", "save_location_cache", "_load_geocode_cache", "_save_geocode_cache"):
         monkeypatch.setattr(create_issue, name, lambda: None)
+    monkeypatch.delenv("OWN_AD_CACHE_DIR", raising=False)
 
 
 def row():
@@ -272,3 +273,43 @@ def test_publication_reuses_and_persists_caches_even_on_failure(monkeypatch, fai
         create_issue.main()
     assert calls == ["load_location_cache", "_load_geocode_cache", "verify",
                      "save_location_cache", "_save_geocode_cache"]
+
+
+def test_fresh_scraped_guest_page_avoids_final_network(monkeypatch, tmp_path):
+    monkeypatch.setenv("OWN_AD_CACHE_DIR", str(tmp_path))
+    validation.save_own_page("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/123", "own")
+    monkeypatch.setattr(validation.requests, "get", lambda *a, **k: pytest.fail("must reuse fresh own evidence"))
+    assert validation.fetch_own_page("https://at.linkedin.com/jobs/view/123") == (200, "own")
+
+
+@pytest.mark.parametrize("final_status", [200, 429])
+def test_rate_limited_guest_fetch_has_only_one_bounded_retry(monkeypatch, final_status):
+    calls, waits = [], []
+    monkeypatch.setattr(validation, "_polite_delay", lambda url: None)
+    monkeypatch.setattr(validation.time, "sleep", waits.append)
+    def get(url, **kwargs):
+        calls.append(url)
+        return type("Response", (), {"status_code": 429 if len(calls) == 1 else final_status,
+                                     "text": "own" if len(calls) == 2 and final_status == 200 else "",
+                                     "headers": {"Retry-After": "120"}})()
+    monkeypatch.setattr(validation.requests, "get", get)
+    assert validation.fetch_own_page("https://at.linkedin.com/jobs/view/123")[0] == final_status
+    assert calls == ["https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/123"] * 2
+    assert waits == [60]
+
+
+@pytest.mark.parametrize("link_id", ["123", "456"])
+def test_guest_own_title_link_proves_identity_without_canonical(monkeypatch, link_id):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = ('<section class="top-card-layout__card"><a class="topcard__link" '
+            f'href="https://www.linkedin.com/jobs/view/{link_id}?trk=title">'
+            '<h2>Head of Software Engineering</h2></a>'
+            '<span class="topcard__flavor--bullet">Bern, Switzerland</span></section>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    if link_id == "123":
+        assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Bern"
+    else:
+        with pytest.raises(RuntimeError, match="identity"):
+            validation.validate_digest([{**row(), "application_url": url}])

@@ -43,6 +43,7 @@ jobs:
       AI_ENRICHMENT: ${{ inputs.ai_enabled && 'on' || vars.AI_ENRICHMENT || 'off' }}
       AI_FORCE_THIN: ${{ inputs.force_thin_suggestions }}
       AI_MODEL: gpt-6-luna
+      OWN_AD_CACHE_DIR: ${{ runner.temp }}/own-ads-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Checkout
