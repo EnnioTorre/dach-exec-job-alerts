@@ -3,6 +3,8 @@
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from job_expiry import expired
+
 
 def posting_identity(job: dict) -> str:
     url = (job.get("application_url") or job.get("source_url") or "").strip()
@@ -11,8 +13,11 @@ def posting_identity(job: dict) -> str:
     except ValueError:
         parsed = None
     if parsed and parsed.scheme in {"http", "https"} and parsed.hostname:
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("Posting URLs must not contain credentials")
         host = parsed.hostname.lower()
-        if host == "linkedin.com" or host.endswith(".linkedin.com"):
+        if host in {"linkedin.com", "www.linkedin.com", "at.linkedin.com",
+                    "de.linkedin.com", "ch.linkedin.com"}:
             match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?(\d+)/?", parsed.path)
             if match:
                 return f"linkedin:{match.group(1)}"
@@ -30,6 +35,7 @@ def deduplicate_jobs(jobs: list[dict]) -> list[dict]:
     for job in jobs:
         key = posting_identity(job)
         quality = (
+            expired(job),
             job.get("place") not in (None, "", "—"),
             job.get("region") not in (None, "", "—"),
             bool(job.get("body_text")),
