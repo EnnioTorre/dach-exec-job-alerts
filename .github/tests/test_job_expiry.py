@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from job_expiry import expired
@@ -10,7 +10,7 @@ from job_expiry import expired
     ("", False), ("bad", False),
 ])
 def test_expiry_clock(value, expected):
-    assert expired(dict(valid_through=value), datetime(2026, 12, 23, 10, tzinfo=timezone.utc)) == expected
+    assert expired(dict(valid_through=value), datetime(2026, 12, 23, 10, tzinfo=UTC)) == expected
 
 
 def test_closed_posting_excluded_without_date():
