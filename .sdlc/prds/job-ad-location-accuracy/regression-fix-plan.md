@@ -117,6 +117,8 @@ unknown rather than acquire a fabricated city.
   statement that the advertised role is based in a place counts as evidence.
   Incidental mentions of offices, customers, headquarters, or recommended jobs
   do not identify this posting's workplace.
+- An EU-wide label is not a city or proof of a workplace in the target area.
+  Exclude EU-only ads unless their own posting supplies a verifiable location.
 - Distinguish genuinely absent evidence, unparseable evidence, exhausted lookup/
   page budgets, blocked fetches and AI precision loss. Do not conflate them.
 - Retain verified coordinates/region through safe AI spelling rewrites, while
