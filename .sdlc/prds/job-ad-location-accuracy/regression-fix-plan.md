@@ -108,6 +108,8 @@ unknown rather than acquire a fabricated city.
 - Reuse #302's tested LinkedIn old/current header selectors, own-page guards,
   API/search header reuse, Vienna/Munich cache aliases and same-country precision
   preservation, reviewing each against saved actual HTML.
+- Resolve `Zurich` through the verified `Zürich` cache entry before consulting
+  any legacy negative result for the English spelling.
 - Trace the remaining Bern failure through raw -> pool -> AI -> rank -> digest,
   including fetch-cap exhaustion and cache behavior. Fix coverage at the relevant
   bounded stage, not by hardcoding an example or guessing from search titles.

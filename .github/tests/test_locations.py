@@ -249,6 +249,20 @@ class TestGeocodeAddressDetails:
         assert locations.normalize_location("Greater Sankt Polten Area")["place"] == "St. Pölten"
         assert locations.clean_location_parts("Greater Berlin") == ["Berlin"]
 
+    def test_english_zurich_reuses_verified_local_cache_over_negative_alias(self, monkeypatch):
+        coords = (47.3744489, 8.5410422)
+        locations._LOCATION_CACHE.update({
+            "zurich": None,
+            "zürich": dict(place="Zürich", region="Zürich", country="Schweiz", coords=coords,
+                           result_class="boundary", result_type="administrative"),
+            "switzerland": dict(place="—", region="—", country="Schweiz", coords=(46.8, 8.2),
+                                result_class="boundary", result_type="administrative"),
+        })
+        monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: pytest.fail("unexpected lookup"))
+        result = locations.normalize_location("Zurich, Zurich, Switzerland")
+        assert result["display"] == "Zürich, Zürich, Schweiz"
+        assert result["coords"] == coords
+
     def test_addressdetails_cached_place_makes_no_second_call(self, monkeypatch):
         def _boom(*a, **k):
             raise AssertionError("network called for a cached place")

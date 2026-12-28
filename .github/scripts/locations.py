@@ -60,6 +60,7 @@ _NON_PLACE_QUALIFIER = re.compile(
 _CITY_NAME_ALIASES = {
     "vienna": "wien",
     "munich": "münchen",
+    "zurich": "zürich",
     "sankt polten": "st. pölten",
     "sankt pölten": "st. pölten",
 }
