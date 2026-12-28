@@ -381,6 +381,42 @@ class TestGeocodeAddressDetails:
         assert result["coords"] is None
         assert rank_jobs._row_out_of_geo(result) is True
 
+    def test_localized_us_response_and_classification_cache(self, monkeypatch, tmp_path):
+        calls = []
+
+        def get(*args, **kwargs):
+            calls.append(kwargs["params"])
+            return _FakeResp(200, [] if "countrycodes" in kwargs["params"] else [{
+                "lat": "37.77", "lon": "-122.42", "class": "boundary", "type": "administrative",
+                "address": {"city": "San Francisco", "state": "Kalifornien",
+                            "country": "Vereinigte Staaten von Amerika", "country_code": "us",
+                            "ISO3166-2-lvl4": "US-CA"},
+            }])
+
+        monkeypatch.setattr(locations.requests, "get", get)
+        result = locations.normalize_location("San Francisco, CA, USA")
+        assert result["country"] == "Vereinigte Staaten von Amerika"
+        assert result["place"] == result["region"] == "—"
+        assert result["coords"] is None
+        assert rank_jobs._row_out_of_geo(result)
+        monkeypatch.setenv("LOCATION_CACHE_PATH", str(tmp_path / "locations.json"))
+        locations.save_location_cache()
+        locations._LOCATION_CACHE.clear()
+        locations.load_location_cache()
+        count = len(calls)
+        assert locations.normalize_location("San Francisco, CA, USA") == result
+        assert len(calls) == count
+
+    @pytest.mark.parametrize("country,state_code", [
+        ("Kanada", "US-CA"), ("—", "US-CA"), ("Schweiz", "US-CA"),
+        ("Vereinigte Staaten von Amerika", "US-NY"),
+    ])
+    def test_localized_state_identifier_does_not_override_country_or_state(self, country, state_code):
+        record = dict(place="San Francisco", region="Kalifornien", country=country,
+                      state_code=state_code, coords=(37.77, -122.42),
+                      result_class="boundary", result_type="administrative")
+        assert not locations._record_matches_components(["San Francisco", "CA"], record)
+
     @pytest.mark.parametrize("country", ["Kanada", "—", "Schweiz"])
     def test_us_alias_requires_verified_us_country(self, country):
         record = dict(place="San Francisco", region="California", country=country,

@@ -74,6 +74,7 @@ _NAME_ALIASES = {
     "uk": "vereinigtes königreich",
     "great britain": "vereinigtes königreich",
     "united states": "vereinigte staaten",
+    "vereinigte staaten von amerika": "vereinigte staaten",
     "united states of america": "vereinigte staaten",
     "usa": "vereinigte staaten",
     "us": "vereinigte staaten",
@@ -287,6 +288,8 @@ def _geocode_address_query(place: str, countrycodes: str | None = "at,de,ch,it")
             "result_class": top.get("class"),
             "result_type": top.get("type"),
         }
+        if isinstance(address.get("ISO3166-2-lvl4"), str) and address["ISO3166-2-lvl4"]:
+            record["state_code"] = address["ISO3166-2-lvl4"]
         if isinstance(top.get("name"), str) and top["name"]:
             record["verified_name"] = top["name"]
         return record
@@ -332,6 +335,11 @@ def _record_matches_components(parts: list[str], record: dict) -> bool:
             if _match_name_alias(record.get("country", "")) == "vereinigte staaten"
             else query
         )
+        us_state = (
+            query in _US_STATE_ALIASES
+            and _match_name_alias(record.get("country", "")) == "vereinigte staaten"
+            and str(record.get("state_code", "")).upper() == f"US-{query.upper()}"
+        )
         candidates = range(3) if index == 0 else (1, 2)
         match = next(
             (
@@ -339,7 +347,8 @@ def _record_matches_components(parts: list[str], record: dict) -> bool:
                 if field_index not in used
                 and fields[field_index]
                 and fields[field_index] != PLACEHOLDER
-                and _match_name_alias(fields[field_index]) == (state_query if field_index == 1 else query)
+                and (field_index == 1 and us_state
+                     or _match_name_alias(fields[field_index]) == (state_query if field_index == 1 else query))
             ),
             None,
         )
@@ -447,6 +456,8 @@ def load_location_cache() -> None:
                     "result_class": v.get("result_class"),
                     "result_type": v.get("result_type"),
                 }
+                if v.get("state_code"):
+                    _LOCATION_CACHE[k]["state_code"] = v["state_code"]
                 if v.get("verified_name"):
                     _LOCATION_CACHE[k]["verified_name"] = v["verified_name"]
             elif raw["version"] == _LOCATION_CACHE_VERSION:
@@ -474,6 +485,8 @@ def save_location_cache() -> None:
                     "result_class": v.get("result_class"),
                     "result_type": v.get("result_type"),
                 }
+                if v.get("state_code"):
+                    serializable[k]["state_code"] = v["state_code"]
                 if v.get("verified_name"):
                     serializable[k]["verified_name"] = v["verified_name"]
             else:

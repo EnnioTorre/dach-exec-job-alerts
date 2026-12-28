@@ -14,6 +14,9 @@ Budget-skipped lookups are not cached; existing tests cover both restricted and
 classification paths. US postal state abbreviations (and DC) now match only
 the region field of a verified US address. They are not global city or country
 aliases: `CA` does not classify Canada or an unknown-country result as California.
+German Nominatim country names are normalized for matching, and verified
+ISO3166-2 state identifiers are retained through cache persistence so localized
+state names such as Kalifornien can match CA without guessing a translation.
 The ordinary DACH/South Tyrol lookup and classification-only output are unchanged.
 
 ## Context

@@ -6,6 +6,10 @@ The state-alias limitation below is historical: the follow-up adds US postal
 state abbreviations and DC, scoped to a verified US country and region field.
 Tests cover CA, MA, WA, NY, FL and TX, ambiguous CA, foreign-country rejection,
 and classification output with no place, region or coordinates.
+The review follow-up also covers Nominatim's actual German-language payload:
+Kalifornien and Vereinigte Staaten von Amerika, with verified US-CA identity.
+That state identity survives cache save/load, and mismatched country or state
+identifiers are rejected. All 791 repository tests and Ruff passed.
 Budget exhaustion is already covered by no-cache-on-skip tests.
 This follow-up still requires merge before the delivery caveat is closed on main.
 
