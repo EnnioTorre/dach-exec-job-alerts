@@ -248,6 +248,25 @@ def test_unresolved_body_workplace_cannot_publish_as_unknown(monkeypatch):
         validation.validate_digest([row()])
 
 
+@pytest.mark.parametrize("label", ["European Union", "Europäische Union", "EU"])
+def test_eu_wide_label_does_not_establish_a_dach_workplace(monkeypatch, label):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (
+        200, page(',"description":' + json.dumps(f"Location: {label}"))))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: pytest.fail(f"Geocoded {raw}"))
+    assert validation.validate_digest([{**row(), "place": "Bern"}]) == []
+
+
+def test_eu_wide_label_does_not_hide_verified_city(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"Bern","addressCountry":"CH"}},'
+        '"description":"Location: European Union"')))
+    seen = []
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    assert validation.validate_digest([row()])[0]["place"] == "Bern"
+    assert seen == ["Bern, CH"]
+
+
 def test_country_metadata_cannot_hide_labeled_body_city(monkeypatch):
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
         ',"jobLocation":{"address":{"addressCountry":"CH"}},"description":"Standort: Bern"')))
