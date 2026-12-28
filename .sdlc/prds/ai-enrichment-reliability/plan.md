@@ -1,12 +1,18 @@
 ---
 id: plan-ai-enrichment-reliability
-status: revised
+status: closed
 created: 2026-11-12
 revised: 2026-12-03
 revision-count: 3
 parent: ./ai-enrichment-reliability/prd.md
 prd: ./prd.md
 ---
+
+## Delivery closeout (2026-12-28)
+
+All accepted implementation stories are delivered. Story 13 remains rejected.
+Story 12's Copilot-terms check is retained as an external acceptance follow-up,
+not reported as completed by this administrative closeout.
 
 # Plan: Working, Visible AI Enrichment (via GitHub Copilot)
 
