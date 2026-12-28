@@ -20,6 +20,8 @@ import copilot_client
 from digest_validation import validate_digest
 from job_expiry import expired
 from job_identity import deduplicate_jobs
+from locations import load_location_cache, save_location_cache
+from scoring import _load_geocode_cache, _save_geocode_cache
 
 RAW_JOBS_PATH = "/tmp/jobs/jobs_raw.json"
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
@@ -492,12 +494,23 @@ def create_issue(title: str, body: str, labels: list[str]) -> bool:
 def main() -> None:
     data = load_data()
     today = data.get("date", str(date.today()))
-    jobs = deduplicate_jobs([job for job in data.get("jobs", []) if not expired(job)])
+    jobs = [job for job in deduplicate_jobs(data.get("jobs", [])) if not expired(job)]
     if os.getenv("DIGEST_VERIFY_OWN_ADS", "false").lower() in {"true", "1", "yes"}:
-        jobs = validate_digest(jobs)
+        load_location_cache()
+        _load_geocode_cache()
+        try:
+            jobs = validate_digest(jobs)
+        finally:
+            save_location_cache()
+            _save_geocode_cache()
         minimum = int(os.getenv("TEST_MIN_RANKED", "10"))
         sources = int(os.getenv("TEST_MIN_RANKED_SOURCES", "2"))
-        if len(jobs) < minimum or len({j.get("source_name") for j in jobs}) < sources:
+        source_names = {j["source_name"] for j in jobs if j.get("source_name")}
+        non_karriere = [j for j in jobs if j.get("source_name")
+                       and not j["source_name"].lower().startswith("karriere_")]
+        if (len(jobs) < minimum or len(source_names) < sources
+                or len({j["source_name"] for j in non_karriere}) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_SOURCES", "1"))
+                or len(non_karriere) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_JOBS", "1"))):
             raise RuntimeError("Verified final digest does not meet count/source thresholds")
     data["jobs"] = jobs
 
