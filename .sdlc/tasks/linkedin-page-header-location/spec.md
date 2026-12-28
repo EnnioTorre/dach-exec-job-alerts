@@ -1,12 +1,22 @@
 ---
 id: spec-linkedin-page-header-location
-status: specified
+status: complete
 created: 2026-12-23
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 18"
 ---
 
 # Specification: LinkedIn posting-header location for search-discovered ads
+
+## Closeout
+
+The Story 18 implementation merged in #302. The combined regression repair
+passed [run 51389244453](https://github.com/EnnioTorre/dach-exec-job-alerts/actions/runs/51389244453);
+the audit of [digest #339](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/339)
+is recorded in the [delivery plan](../../prds/job-ad-location-accuracy/plan.md).
+The original Imagetwin posting showed `Wien, Wien, Österreich` in
+[digest #333](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/333).
+That earlier digest is evidence for Imagetwin, not the combined acceptance run.
 
 ## Context
 

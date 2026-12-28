@@ -8,7 +8,7 @@ prd: ./prd.md
 
 # Plan: Accurate Job Location: Keep the Stated City, Read It from the Job Ad, Never Invent It
 
-## Publication regression repair hold
+## Publication regression repair closeout
 
 ### Verified combined acceptance
 
@@ -27,15 +27,9 @@ The actual published table was audited, not merely the ranked artifact:
 - Published rows cover 15 source names, including non-Karriere sources.
 
 All 736 offline tests, Ruff and GitHub tests/lint/secret checks passed.
-The review/fix loop's findings are resolved; no formal approval or merge was
-performed. The combined stack is ready for user merge review. Merge dependent
-PRs in base order and do not deploy an intermediate repair head. Keep the
-new-functionality freeze active until the complete repair stack is merged.
-
-New functionality and additional PRDs are paused until the combined repair stack
-passes published-digest acceptance. Story 18 is not acceptance-complete merely
-because CI or a scrape Action succeeds. Repair planning is tracked in PR #307;
-implementation and review fixes are dependent PRs starting at #308.
+The dependent repairs and acceptance documentation have been consolidated
+into one integration branch. Merging this closeout into `main` completes
+Story 18 and ends the delivery freeze for these four regressions.
 
 The publication boundary must collapse stable posting identities, propagate
 known closed/expired evidence across duplicates, exclude removed own ads, and
@@ -63,18 +57,14 @@ distance band, even if an older cache contains a country centroid. The shared
 scorer must not re-geocode their country string after final evidence clears
 coordinates.
 
-Offline tests are necessary but not final acceptance. Run the combined Action
-and audit its actual issue for duplicates, expired ads, non-IT roles and unknown
-places despite usable own-ad evidence. Keep the feature freeze active if any
-condition fails; do not modify old test digests to conceal their defects.
+For future regressions, audit the actual published issue rather than CI or the
+ranked artifact alone. Keep old test digests unchanged as historical evidence.
 
 ## Roadmap Overview
 
-**Delivery freeze (2026-12-23):** new functionality and additional PRDs are paused
-until expired ads, missing locations, duplicate postings and non-IT roles are
-fixed and the combined published-digest audit passes. See the
-[regression repair plan](regression-fix-plan.md). Green CI does not close these
-defects; Story 18 implementation #302 is not acceptance-complete.
+The [regression repair plan](regression-fix-plan.md) records the defects that
+triggered the December 23 delivery freeze. The combined published-digest audit
+passed; the closeout above records the evidence and merge condition.
 
 This plan delivers the PRD in **18 stories** across four tracks:
 - **Track A — bug fixes F1–F4** (S1–S6), small and independent, ship first. F4 is a blocked-source report plus a
@@ -576,6 +566,7 @@ graph LR
 
 ### Story 18: LinkedIn posting-header location for search-discovered ads
 
+- **Status:** Complete; implementation #302 and verified combined regression repair.
 - **Slug:** `linkedin-page-header-location`
 - **Description:** Extend generic destination-page location enrichment to read the
   existing LinkedIn posting-header helper for verified own-ad LinkedIn URLs, even

@@ -1,19 +1,16 @@
 # Regression repair plan: published digest correctness
 
-Status: planned, implementation required.
+Status: implemented and verified in combined acceptance.
 Requested: 2026-12-23.
 Parent: [existing location-accuracy PRD](prd.md).
 
 ## Delivery freeze
 
-Pause new functionality and additional PRDs until all four defect classes below
-are repaired and their combined publication acceptance passes. This is a repair
-backlog under the existing PRD, not a new feature PRD.
-
-Story 18 implementation PR #302 is open and **not acceptance-complete**.
-Do not treat successful Actions or unit tests as proof of a correct digest.
-Retain its verified fixes as repair work; do not merge it on the strength of
-green CI alone. No additional feature stories are authorized by this plan.
+This repair backlog paused new functionality and additional PRDs until all four
+defect classes passed combined publication acceptance. The audit of digest
+[#339](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/339) is recorded
+in the [delivery plan](plan.md#publication-regression-repair-closeout). The
+freeze ends when the consolidated repairs and closeout are merged into `main`.
 
 The user regards these as regressions. Treat all four as release-blocking defects;
 establish introduction commits with saved-output comparisons or git history
