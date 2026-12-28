@@ -20,7 +20,8 @@ def test_scrape_steps_set_location_geocode_max_150():
     text = _WORKFLOW.read_text(encoding="utf-8")
     for name in ("Scrape jobs", "Validate scraper loop"):
         assert _BUDGET in _step(text, name)
-    assert text.count("LOCATION_GEOCODE_MAX:") == 2
+    assert text.count("LOCATION_GEOCODE_MAX:") == 3
+    assert 'LOCATION_GEOCODE_MAX: "150"' in _step(text, "Create digest issue")
     assert text.count('RANK_GEOCODE_MAX: "60"') == 3
     assert text.count("uses: actions/cache@v4") == 1
     cache = _step(text, "Restore geocode + location caches")
