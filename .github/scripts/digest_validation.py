@@ -84,6 +84,18 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         canonical = soup.find("link", rel="canonical")
         canonical_url = canonical.get("href", "") if canonical else ""
         linkedin = _linkedin_posting_id(url)
+        if own is None and urlsplit(url).hostname in {"www.karriere.at", "karriere.at"}:
+            posting = re.fullmatch(r"/jobs/(\d+)/?", urlsplit(url).path)
+            if posting and _same_job_url(url, canonical_url):
+                matches = [
+                    item for item in extract_jsonld_jobs(html)
+                    if isinstance(item.get("identifier"), dict)
+                    and item["identifier"].get("name") == "karriere.at"
+                    and str(item["identifier"].get("value")) == posting.group(1)
+                    and not (item.get("url") or item.get("sameAs"))
+                ]
+                if len(matches) == 1:
+                    own = matches[0]
         card = soup.select_one(".top-card-layout, .top-card-layout__card") if linkedin else None
         if card:
             title_links = card.select("a.topcard__link")
@@ -139,11 +151,11 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         for candidate in sorted(evidence, key=_vague):
             location = candidate
             norm = normalize_location(candidate)
-            if norm["place"] != "—" or norm["region"] != "—":
+            if norm["place"] != "—" or norm["region"] != "—" or _row_out_of_geo(norm):
                 break
             if not _vague(candidate):
                 unresolved.append(candidate)
-        if unresolved and (not location or norm["place"] == norm["region"] == "—"):
+        if unresolved and (not location or norm["place"] == norm["region"] == "—") and not _row_out_of_geo(norm):
             raise RuntimeError(f"Explicit own-ad city/region could not be resolved: {unresolved[0]!r}")
         if location:
             precise = job.get("place") not in (None, "", "—") or job.get("region") not in (None, "", "—")
@@ -151,7 +163,7 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             vague = _vague(location)
             if unknown and precise and vague and norm["country"] == job.get("country"):
                 job["location"] = job.get("display") or job["location"]
-            elif unknown and not vague:
+            elif unknown and not vague and not _row_out_of_geo(norm):
                 raise RuntimeError("Explicit own-ad city/region could not be resolved")
             else:
                 job.update(norm)
