@@ -23,6 +23,16 @@ import scoring
 _VIENNA_COORDS = (48.2082, 16.3738)
 
 
+@pytest.mark.parametrize("coords", [None, (47.59397, 14.12456)])
+def test_country_only_unknown_location_cannot_use_country_centroid(monkeypatch, coords):
+    monkeypatch.setattr(scoring, "_distance_from_vienna_km", lambda location: pytest.fail(
+        "Unknown own place/region must not resolve a country centroid"))
+    job = dict(title="Chief Technology Officer", language_hint="en", place="—", region="—",
+               location="—, —, Österreich", coords=coords)
+    assert scoring._location_distance_score(job) == 1.8
+    assert scoring.score_job(job) == 3.9
+
+
 @pytest.fixture(autouse=True)
 def _geocoding_off_by_default(monkeypatch):
     # Distance scoring geolocates both the origin and the location; keep tests
