@@ -35,6 +35,23 @@ def _vague(location: str) -> bool:
     return _is_generic_location(location) or location.strip().lower() in {"at", "de", "ch"}
 
 
+def _linkedin_card_posting(html: str, posting_id: str) -> dict | None:
+    postings = extract_jsonld_jobs(html)
+    matches = []
+    for posting in postings:
+        url = posting.get("url") or posting.get("sameAs")
+        if isinstance(url, str) and url.startswith(("https://", "http://")):
+            if _linkedin_posting_id(url) == posting_id:
+                matches.append(posting)
+    if len(matches) > 1:
+        raise RuntimeError("Ambiguous LinkedIn own-posting metadata")
+    if matches:
+        return matches[0]
+    if len(postings) == 1 and not (postings[0].get("url") or postings[0].get("sameAs")):
+        return postings[0]
+    return None
+
+
 def fetch_own_page(url: str) -> tuple[int, str]:
     parsed = urlsplit(url)
     host = parsed.hostname or ""
@@ -103,9 +120,7 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             if ((canonical_url and _linkedin_posting_id(canonical_url) != linkedin)
                     or not canonical_url and not own_title_link):
                 raise RuntimeError("Mismatched LinkedIn own-posting canonical identity")
-            postings = extract_jsonld_jobs(html)
-            if own is None and len(postings) == 1 and not (postings[0].get("url") or postings[0].get("sameAs")):
-                own = postings[0]  # Canonical identifies a URL-less posting on its own detail page.
+            own = _linkedin_card_posting(html, linkedin)
         arbeitnow = (
             urlsplit(url).hostname in {"www.arbeitnow.com", "arbeitnow.com"}
             and _same_job_url(url, canonical_url)
@@ -158,16 +173,8 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         if unresolved and (not location or norm["place"] == norm["region"] == "—") and not _row_out_of_geo(norm):
             raise RuntimeError(f"Explicit own-ad city/region could not be resolved: {unresolved[0]!r}")
         if location:
-            precise = job.get("place") not in (None, "", "—") or job.get("region") not in (None, "", "—")
-            unknown = norm["place"] == norm["region"] == "—"
-            vague = _vague(location)
-            if unknown and precise and vague and norm["country"] == job.get("country"):
-                job["location"] = job.get("display") or job["location"]
-            elif unknown and not vague and not _row_out_of_geo(norm):
-                raise RuntimeError("Explicit own-ad city/region could not be resolved")
-            else:
-                job.update(norm)
-                job["location"] = norm["display"]
+            job.update(norm)
+            job["location"] = norm["display"]
         else:
             job.update(place="—", region="—", coords=None, display=f"—, —, {job.get('country') or '—'}")
             job["location"] = job["display"]

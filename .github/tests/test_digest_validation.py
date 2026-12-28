@@ -40,6 +40,31 @@ def test_expired_200_never_publishes(monkeypatch):
     assert validation.validate_digest([row()]) == []
 
 
+@pytest.mark.parametrize("structured_url", [
+    "https://www.linkedin.com/jobs/view/123",
+    "https://at.linkedin.com/jobs/view/123?trk=guest",
+    "https://de.linkedin.com/jobs/view/software-engineering-123?trk=guest",
+    "https://www.linkedin.com/jobs/view/456",
+])
+def test_linkedin_expiry_applies_only_to_matching_posting_id(monkeypatch, structured_url):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page(',"validThrough":"2000-01-01"').replace(URL, structured_url)
+    html += f'<link rel="canonical" href="{url}"><div class="top-card-layout"></div>'
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    jobs = validation.validate_digest([{**row(), "application_url": url}])
+    assert len(jobs) == int(structured_url.endswith("/456"))
+
+
+def test_ambiguous_linkedin_metadata_cannot_bypass_expiry(monkeypatch):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page().replace(URL, url)
+    html += page(',"validThrough":"2000-01-01"').replace(URL, "https://www.linkedin.com/jobs/view/123")
+    html += f'<link rel="canonical" href="{url}"><div class="top-card-layout"></div>'
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    with pytest.raises(RuntimeError, match="Ambiguous LinkedIn"):
+        validation.validate_digest([{**row(), "application_url": url}])
+
+
 def test_blocked_page_not_certified_as_no_location(monkeypatch):
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (429, ""))
     with pytest.raises(RuntimeError, match="Cannot verify"):
@@ -59,13 +84,18 @@ def test_removed_posting_is_dropped_not_blocked(monkeypatch, status):
     assert validation.validate_digest([row()]) == []
 
 
-def test_country_only_does_not_erase_verified_city(monkeypatch):
+def test_country_only_clears_unverified_upstream_city(monkeypatch):
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
         ',"jobLocation":{"address":{"addressCountry":"CH"}}')))
     monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
         place="—", region="—", country="Schweiz", coords=None, display="—, —, Schweiz"))
-    job = {**row(), "place": "Bern", "region": "Bern", "display": "Bern, Bern, Schweiz", "coords": (46.9, 7.4)}
-    assert validation.validate_digest([job])[0]["location"] == "Bern, Bern, Schweiz"
+    job = {**row(), "place": "Bern", "region": "Bern", "display": "Bern, Bern, Schweiz",
+           "location": "Bern, Bern, Schweiz", "coords": (46.9, 7.4)}
+    result = validation.validate_digest([job])[0]
+    assert result["location"] == result["display"] == "—, —, Schweiz"
+    assert result["place"] == result["region"] == "—"
+    assert result["country"] == "Schweiz"
+    assert result["coords"] is None
 
 
 @pytest.mark.parametrize("url", ["http://www.jobs.ch/job", "https://127.0.0.1/job",
@@ -155,10 +185,11 @@ def test_country_metadata_cannot_hide_labeled_body_city(monkeypatch):
 
 def test_country_linkedin_header_cannot_hide_structured_city(monkeypatch):
     url = "https://at.linkedin.com/jobs/view/123"
-    html = page(',"jobLocation":{"address":{"addressLocality":"Bern","addressCountry":"CH"}}').replace(URL, url)
-    html += f'<link rel="canonical" href="{url}"><div class="top-card-layout"><h1>Head of Software Engineering</h1></div>'
+    html = page(',"jobLocation":{"address":{"addressLocality":"Bern","addressCountry":"CH"}}').replace(
+        URL, "https://www.linkedin.com/jobs/view/123?trk=guest")
+    html += (f'<link rel="canonical" href="{url}"><div class="top-card-layout__card">'
+             '<span class="topcard__flavor--bullet">Switzerland</span></div>')
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
-    monkeypatch.setattr(validation, "_linkedin_own_page_location", lambda *a: "Switzerland")
     seen = []
     monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
         place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))

@@ -35,8 +35,11 @@ The publication boundary must collapse stable posting identities, propagate
 known closed/expired evidence across duplicates, exclude removed own ads, and
 fail on blocked or ambiguous own-ad evidence. Only approved HTTPS job boards are
 fetched, without redirects or insecure TLS fallback. Own structured/header/body
-workplace evidence is resolved before formatting the verified rows; absent
-evidence clears stale city/region coordinates. Final count, source diversity and
+workplace evidence is resolved before formatting the verified rows. Country-only
+or absent own-ad evidence clears unverified upstream city, region, and coordinates.
+For verified LinkedIn cards, the numeric posting ID identifies the unique
+JSON-LD record across locale, slug, and tracking URL variants so its expiry
+still applies. Final count, source diversity and
 non-Karriere coverage thresholds remain mandatory after exclusions.
 
 Own-ad HTML fetched with verified TLS and without redirects is shared only within
