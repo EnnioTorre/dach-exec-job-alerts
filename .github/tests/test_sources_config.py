@@ -10,7 +10,7 @@ loader is behaviour-preserving and that the config stays internally consistent.
 
 import json
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import position_filter as P
 import pytest
@@ -87,6 +87,17 @@ def test_google_proxy_urls_encode_query_num(raw_config):
             "num": str(entry.get("num", 20)),
         })
         assert by_name[entry["name"]]["url"] == expected
+
+
+@pytest.mark.parametrize("region", ["AT", "DE", "CH"])
+def test_linkedin_discovery_searches_it_leadership_variants(region):
+    phrases = {"head of it", "it-leiter", "leiter it", "engineering manager",
+               "head of product", "head of development"}
+    searches = [parse_qs(urlsplit(source["url"]).query) for source in S.SOURCES
+                if source["type"] == "linkedin_api" and source["region"] == region]
+    assert any(query["start"] == ["0"] and set(query["keywords"][0].lower().split(" or ")) == phrases
+               for query in searches)
+    assert any(query["start"] == ["0"] and "Head of Engineering" in query["keywords"][0] for query in searches)
 
 
 def test_html_and_json_sources_use_literal_url(raw_config):

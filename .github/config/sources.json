@@ -55,10 +55,10 @@
     {"name": "linkedin_vienna_0",       "type": "linkedin_api", "region": "AT", "keyword_set": "city", "location": "Vienna, Austria", "start": 0},
     {"name": "linkedin_berlin_0",       "type": "linkedin_api", "region": "DE", "keyword_set": "city", "location": "Berlin, Germany", "start": 0},
 
-    {"name": "linkedin_at_leader_4",    "type": "linkedin_api", "region": "AT", "keyword_set": "leader",       "location": "Austria",           "start": 40},
+    {"name": "linkedin_at_it_lead_0",   "type": "linkedin_api", "region": "AT", "keyword_set": "it_leadership","location": "Austria",           "start": 0},
     {"name": "linkedin_de_leader_3",    "type": "linkedin_api", "region": "DE", "keyword_set": "leader",       "location": "Germany",           "start": 30},
-    {"name": "linkedin_de_leader_4",    "type": "linkedin_api", "region": "DE", "keyword_set": "leader",       "location": "Germany",           "start": 40},
-    {"name": "linkedin_ch_leader_2",    "type": "linkedin_api", "region": "CH", "keyword_set": "leader",       "location": "Switzerland",       "start": 20},
+    {"name": "linkedin_de_it_lead_0",   "type": "linkedin_api", "region": "DE", "keyword_set": "it_leadership","location": "Germany",           "start": 0},
+    {"name": "linkedin_ch_it_lead_0",   "type": "linkedin_api", "region": "CH", "keyword_set": "it_leadership","location": "Switzerland",       "start": 0},
     {"name": "linkedin_dach_transform_0", "type": "linkedin_api", "region": "DACH", "keyword_set": "transformation", "location": "DACH",         "start": 0},
 
     {"name": "linkedin_vienna_1",       "type": "linkedin_api", "region": "AT", "keyword_set": "city",         "location": "Vienna, Austria",   "start": 10},

@@ -109,7 +109,7 @@ class TestIsRelevant:
         for title in ("Engineering Manager", "Director of Software Engineering",
                       "VP of Engineering", "Head of Platform"):
             job = {"title": title, "application_url": "https://acme.com/jobs/123",
-                   "company": "Acme Software GmbH"}
+                   "company": "Acme Software GmbH", "body_text": "Lead our software engineering team."}
             assert rank_jobs.is_relevant(job) is True, title
 
 
@@ -190,7 +190,7 @@ class TestIsRelevantRelaxed:
     def test_relaxed_fill_adds_only_in_focus_leadership(self):
         # BAC-5: the relaxed fallback admits IT leadership but never ICs.
         lead = {"title": "Engineering Manager", "source_url": "https://acme.io/jobs/1",
-                "company": "Acme Software GmbH"}
+                "body_text": "Manage our software development team."}
         ic = {"title": "Senior Backend Developer", "source_url": "https://acme.io/jobs/2",
               "company": "Acme Software GmbH"}
         assert rank_jobs.is_relevant_relaxed(lead) is True
@@ -268,9 +268,35 @@ class TestTitleExclusionGate:
     def test_head_of_product_stays_eligible(self):
         # BAC-15: "product" is not a commercial term; "Head of Product" stays eligible.
         job = {"title": "Head of Product", "application_url": "https://acme.com/jobs/123",
-               "company": "Acme Software GmbH"}
+               "body_text": "Own the SaaS roadmap."}
         assert rank_jobs.is_relevant(job) is True
 
+
+@pytest.mark.parametrize(("title", "body", "company", "expected"), [
+    ("Head of IT - Food & Beverage Solutions (m/f/d)", "", "AGRANA Group", True),
+    ("IT-Leiter (m/w/d)", "", "Example Foods", True),
+    ("Leiter IT", "", "Example Foods", True),
+    ("Engineering Manager", "Lead our software engineering team.", "Example Foods", True),
+    ("Head of Product", "Own the SaaS product roadmap.", "Example Foods", True),
+    ("Head of Development", "Manage the software development team.", "Example Foods", True),
+    ("Head of Product - SaaS", "", "Example Foods", True),
+    ("Head of Development - Food & Beverage", "Use software to track recipes.", "Example Foods", False),
+    ("Head of Product", "Own the packaging portfolio.", "Example Software", False),
+    ("Engineering Manager", "Lead renovations and use software to track deadlines.", "Example Software", False),
+    ("Head of Product Marketing - SaaS", "", "Example Software", False),
+    ("Head of IT Security", "", "Example Software", False),
+    ("Junior Software Engineering Manager", "", "Example Software", False),
+    ("Head of Mechanical Engineering Manager", "", "Example Software", False),
+])
+def test_named_it_leadership_in_both_gates(title, body, company, expected):
+    job = {"title": title, "body_text": body, "company": company,
+           "application_url": "https://at.linkedin.com/jobs/view/4502529589",
+           "source_name": "linkedin_at_leader_0", "industries": "Food and Beverage Manufacturing"}
+    assert rank_jobs.is_relevant(job) is expected
+    assert rank_jobs.is_relevant_relaxed(job) is expected
+
+
+class TestExplicitTitleBoundaries:
     def test_data_plane_software_title_not_excluded(self):
         # BAC-17: whole-word/phrase matching — "Data Plane" does not hit the
         # "data science"/"head of data" off-focus phrases; a software title stays eligible.
