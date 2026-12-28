@@ -72,6 +72,33 @@ BAD_URL_PATTERNS = [
     "/news",
 ]
 
+_EXPLICIT_IT_HEAD_TITLES = ["head of it", "it-leiter", "leiter it"]
+_CONTEXTUAL_LEADERSHIP_TITLES = ["engineering manager", "head of product", "head of development"]
+_SOFTWARE_OWNERSHIP = re.compile(
+    r"(?:^|[.!?;]\s+)[ \t]*(?:[-*•]\s*)?"
+    r"(?:(?:you|the role|this role|the position|this position)\s+(?:will\s+|is\s+|are\s+)?)?"
+    r"(?:lead(?:s|ing)?|manag(?:e|es|ing)|oversee(?:s|ing)?|own(?:s|ing)?|responsible for)"
+    r"\s+(?:(?:the|our|a|global|cross-functional|enterprise)\s+){0,4}"
+    r"(?:software (?:engineering|development|products?|platforms?|teams?|roadmap)|"
+    r"saas (?:products?|platforms?|roadmap)|cloud (?:engineering|platforms?|infrastructure)|"
+    r"it (?:operations|infrastructure|organization|teams?))\b",
+    re.MULTILINE,
+)
+
+
+def _named_leadership_it_focus(job: dict, title: str) -> bool | None:
+    if _contains_any(title, _EXPLICIT_IT_HEAD_TITLES):
+        return True
+    if not _contains_any(title, _CONTEXTUAL_LEADERSHIP_TITLES):
+        return None
+    if _contains_any(title, _strong_it_terms()):
+        return True
+    if _hardware_dominated(job):
+        return False
+    if _SOFTWARE_OWNERSHIP.search((job.get("body_text") or "").lower()):
+        return True
+    return _contains_keyword(title, "engineering manager") and _has_linkedin_it_context(job)
+
 
 def _has_it_signal(job: dict) -> bool:
     """True when the title or company carries an explicit software/IT signal."""
@@ -282,6 +309,10 @@ def is_relevant(job: dict) -> bool:
     if not (cto_like or has_management):
         return False
 
+    named_focus = _named_leadership_it_focus(job, title)
+    if named_focus is not None:
+        return named_focus
+
     # Hardware-dominated body excludes an ambiguous/weak-title row before the
     # IT-signal step (Story 4): a software or CTO title is never hit by it.
     if _hardware_dominated(job):
@@ -321,6 +352,10 @@ def is_relevant_relaxed(job: dict) -> bool:
         return False
     if _seniority_excluded(job):
         return False
+
+    named_focus = _named_leadership_it_focus(job, title)
+    if named_focus is not None:
+        return named_focus
 
     # Allow strong leadership even without the full strict role+domain pair, but
     # never individual contributors — the shortfall fill stays leadership-only.
