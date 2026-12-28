@@ -25,6 +25,7 @@ import json
 import os
 from collections import Counter, defaultdict
 
+from job_identity import deduplicate_jobs
 from rank_jobs import is_relevant, is_relevant_relaxed
 from scoring import (
     GeocodeUnavailable,
@@ -210,6 +211,7 @@ def main() -> None:
             raw = json.load(f)
         raw_jobs = raw.get("jobs", [])
         jobs, relaxed_ids, gate = _role_gate(raw_jobs)
+        jobs = deduplicate_jobs(jobs)
         print(f"Scoring {len(jobs)} rows for the pool")
         score_all(jobs)  # fail-loud: GeocodeUnavailable propagates past the finally
         capped = _cap_relaxed(jobs, relaxed_ids, _target_size())
