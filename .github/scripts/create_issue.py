@@ -355,35 +355,7 @@ def _source_perf_legacy_section(data: dict, stats: dict, jobs: list[dict],
     return out
 
 
-def format_body(data: dict) -> str:
-    today = data.get("date", str(date.today()))
-    jobs: list[dict] = data.get("jobs", [])
-    stats: dict = data.get("source_stats", {})
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-
-    if not copilot_client.ai_enabled():
-        ai_status = "**AI enrichment: disabled**"
-    elif data.get("ai_pre_rank_enriched"):
-        ai_status = "**AI pre-rank cleanup: Yes**"
-    else:
-        ai_status = "**AI pre-rank cleanup: ran, no changes needed**"
-
-    lines: list[str] = []
-    lines += [
-        f"**Date:** {today}",
-        f"**Sources scraped:** {len(stats)}",
-        f"**Total raw listings:** {data.get('total_raw', '?')}",
-        f"**After filter + dedup:** {data.get('total_deduped', '?')}",
-        "**Ranking:** weighted formula (distance 35% · language 35% · IT relevance 30%)",
-        f"**MCP/AI source merge:** {'✅ Yes' if data.get('extra_sources_merged') else '⚠️ No — Python sources only'}",
-        ai_status,
-        "",
-    ]
-    blocked_lines = _blocked_source_lines(data.get("blocked_sources"))
-    if blocked_lines:
-        lines.extend(blocked_lines)
-        lines.append("")
-
+def _select_digest_jobs(jobs: list[dict]) -> list[dict]:
     def _is_job_ad_url(url: str) -> bool:
         u = (url or "").lower()
         if not u:
@@ -416,11 +388,42 @@ def format_body(data: dict) -> str:
     useful_jobs = [j for j in jobs if _looks_useful(j)]
     # Rank strictly by the weighted score (distance 35%, language 35%,
     # IT relevance 30%) computed in rank_jobs.py.
-    digest_jobs = sorted(
+    return sorted(
         useful_jobs,
         key=lambda j: j.get("score", 0),
         reverse=True,
     )[:15]
+
+
+def format_body(data: dict) -> str:
+    today = data.get("date", str(date.today()))
+    jobs: list[dict] = data.get("jobs", [])
+    stats: dict = data.get("source_stats", {})
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+
+    if not copilot_client.ai_enabled():
+        ai_status = "**AI enrichment: disabled**"
+    elif data.get("ai_pre_rank_enriched"):
+        ai_status = "**AI pre-rank cleanup: Yes**"
+    else:
+        ai_status = "**AI pre-rank cleanup: ran, no changes needed**"
+
+    lines: list[str] = [
+        f"**Date:** {today}",
+        f"**Sources scraped:** {len(stats)}",
+        f"**Total raw listings:** {data.get('total_raw', '?')}",
+        f"**After filter + dedup:** {data.get('total_deduped', '?')}",
+        "**Ranking:** weighted formula (distance 35% · language 35% · IT relevance 30%)",
+        f"**MCP/AI source merge:** {'✅ Yes' if data.get('extra_sources_merged') else '⚠️ No — Python sources only'}",
+        ai_status,
+        "",
+    ]
+    blocked_lines = _blocked_source_lines(data.get("blocked_sources"))
+    if blocked_lines:
+        lines.extend(blocked_lines)
+        lines.append("")
+
+    digest_jobs = _select_digest_jobs(jobs)
 
     # ---- Top 15 ranked roles (weighted score) ----
     def _cell(text: str) -> str:
@@ -505,13 +508,17 @@ def main() -> None:
             _save_geocode_cache()
         minimum = int(os.getenv("TEST_MIN_RANKED", "10"))
         sources = int(os.getenv("TEST_MIN_RANKED_SOURCES", "2"))
-        source_names = {j["source_name"] for j in jobs if j.get("source_name")}
-        non_karriere = [j for j in jobs if j.get("source_name")
+        digest_jobs = _select_digest_jobs(jobs)
+        source_names = {j["source_name"] for j in digest_jobs if j.get("source_name")}
+        non_karriere = [j for j in digest_jobs if j.get("source_name")
                        and not j["source_name"].lower().startswith("karriere_")]
-        if (len(jobs) < minimum or len(source_names) < sources
+        if (len(digest_jobs) < minimum or len(source_names) < sources
                 or len({j["source_name"] for j in non_karriere}) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_SOURCES", "1"))
                 or len(non_karriere) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_JOBS", "1"))):
-            raise RuntimeError("Verified final digest does not meet count/source thresholds")
+            raise RuntimeError(
+                f"Verified Top 15 does not meet count/source thresholds "
+                f"({len(digest_jobs)} rows, {len(source_names)} sources, {len(non_karriere)} non-Karriere rows)"
+            )
     data["jobs"] = jobs
 
     # Try to ensure the label exists, but don't fail if it doesn't

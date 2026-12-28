@@ -111,9 +111,10 @@ unknown rather than acquire a fabricated city.
 - Trace the remaining Bern failure through raw -> pool -> AI -> rank -> digest,
   including fetch-cap exhaustion and cache behavior. Fix coverage at the relevant
   bounded stage, not by hardcoding an example or guessing from search titles.
-- Explicit own-ad location metadata or a provider's labeled workplace field
-  counts as evidence. Body mention of an office, customer, company headquarters,
-  or recommended job does not automatically identify this posting's workplace.
+- Explicit own-ad location metadata, a labeled workplace field, or a direct
+  statement that the advertised role is based in a place counts as evidence.
+  Incidental mentions of offices, customers, headquarters, or recommended jobs
+  do not identify this posting's workplace.
 - Distinguish genuinely absent evidence, unparseable evidence, exhausted lookup/
   page budgets, blocked fetches and AI precision loss. Do not conflate them.
 - Retain verified coordinates/region through safe AI spelling rewrites, while
@@ -175,8 +176,8 @@ positively certified by AI; low-count fallback cannot reintroduce rejected rows.
      inaccessible/capped rows are unresolved and cannot pass acceptance;
    - Journi appears once with Vienna, Rubrik with Munich, Imagetwin with Vienna,
      and the jobs.ch example with its stated Bern region if still active;
-   - existing count/source thresholds remain satisfied, without relaxing gates
-     or inventing data to reach them.
+   - existing count/source thresholds are met by the rendered Top 15 itself.
+     Rows filtered out or ranked below the cutoff cannot satisfy those floors.
 6. Attach run/digest links and the actual audit results to the repair PRs.
    A failing criterion keeps the backlog open and feature delivery frozen.
 

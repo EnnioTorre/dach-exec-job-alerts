@@ -30,6 +30,22 @@ from scrape_jobs import (
 _BOARDS = {"linkedin.com", "arbeitnow.com", "jobs.ch", "karriere.at", "stepstone.at",
            "stepstone.de", "stepstone.ch", "indeed.com", "indeed.de"}
 
+_LABELED_WORKPLACE = re.compile(
+    r"(?im)^[ \t]*(?:work location|location|arbeitsort|standort)[ \t]*:[ \t]*([^\n]{1,100})$"
+)
+# Require an explicit workplace statement; keep periods in names such as St. Pölten.
+_STATED_WORKPLACE = re.compile(
+    r"(?im)(?:^|(?<=[.!?])[ \t]+)[ \t]*"
+    r"(?:(?:this|the) (?:role|position|job) is (?:based|located) in|you will be based in"
+    r"|(?:der )?arbeitsort ist)[ \t]+"
+    r"((?:\b(?:st|ste|sankt)\.(?=[ \t])|[^.!?;\n]){1,100}?)(?=[.!?;\n]|$)"
+)
+
+
+def _body_workplaces(text: str) -> list[str]:
+    return [match[1].strip() for pattern in (_LABELED_WORKPLACE, _STATED_WORKPLACE)
+            for match in pattern.finditer(text)]
+
 
 def _vague(location: str) -> bool:
     return _is_generic_location(location) or location.strip().lower() in {"at", "de", "ch"}
@@ -157,9 +173,7 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             own_card = header.find_parent("li", attrs={"data-slug": True}) if header else None
             place = own_card.select_one("p span.text-gray-600") if own_card else None
             evidence.insert(0, place.get_text(" ", strip=True) if place else "")
-        labeled = re.search(r"(?im)^(?:work location|location|arbeitsort|standort)\s*:\s*([^\n]{1,100})$", text)
-        if labeled:
-            evidence.append(labeled.group(1).strip())
+        evidence.extend(_body_workplaces(text))
         evidence = [value for value in evidence if value]
         location = ""
         unresolved = []

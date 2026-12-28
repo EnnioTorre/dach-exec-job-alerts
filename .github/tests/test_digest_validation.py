@@ -1,3 +1,5 @@
+import json
+
 import create_issue
 import digest_validation as validation
 import pytest
@@ -140,6 +142,43 @@ def test_final_threshold_failure_cannot_publish(monkeypatch):
         create_issue.main()
 
 
+@pytest.mark.parametrize("second_source", ["below_cutoff", "filtered_out", "rendered"])
+def test_final_thresholds_apply_to_rendered_rows(monkeypatch, second_source):
+    rows = [
+        {**row(), "application_url": f"https://www.karriere.at/jobs/{i}",
+         "source_name": "karriere_vienna", "score": 4.5}
+        for i in range(1, 16)
+    ]
+    other_url = "https://www.jobs.ch/en/search/" if second_source == "filtered_out" else URL
+    rows.append({**row(), "application_url": other_url, "source_name": "jobs_ch",
+                 "score": 4.0 if second_source == "below_cutoff" else 5.0})
+    for key, value in {
+        "DIGEST_VERIFY_OWN_ADS": "true",
+        "TEST_MIN_RANKED": "15",
+        "TEST_MIN_RANKED_SOURCES": "2",
+        "TEST_MIN_NON_KARRIERE_RANKED_SOURCES": "1",
+        "TEST_MIN_NON_KARRIERE_RANKED_JOBS": "1",
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": rows})
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    published = []
+    monkeypatch.setattr(create_issue, "create_issue", lambda title, body, labels: published.append(body) or True)
+    if second_source == "rendered":
+        with pytest.raises(SystemExit) as exc:
+            create_issue.main()
+        assert exc.value.code == 0
+        top_rows = [line for line in published[0].splitlines() if line.startswith(
+            tuple(f"| {i} |" for i in range(1, 16)))]
+        assert len(top_rows) == 15
+        assert URL in top_rows[0]
+    else:
+        with pytest.raises(RuntimeError, match="thresholds"):
+            create_issue.main()
+        assert not published
+
+
 @pytest.mark.parametrize("extra", [',"validThrough":"bad"', ',"validThrough":42',
                                  ',"validThrough":0', ',"validThrough":""', ',"validThrough":null'])
 def test_malformed_own_expiry_cannot_be_certified(monkeypatch, extra):
@@ -171,6 +210,42 @@ def test_labeled_body_workplace_is_own_evidence(monkeypatch):
     monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
         place=raw, region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
     assert validation.validate_digest([row()])[0]["place"] == "Bern"
+
+
+@pytest.mark.parametrize(("description", "workplace"), [
+    ("<p>This role is based in Bern, Switzerland.</p>", "Bern, Switzerland"),
+    ("<p>Join our team. The position is based in St. Pölten, Austria. Apply now.</p>", "St. Pölten, Austria"),
+    ("<p>You will be based in Wien, Austria.</p>", "Wien, Austria"),
+    ("<p>Der Arbeitsort ist Bern, Schweiz.</p>", "Bern, Schweiz"),
+    ("<p>Our headquarters is based in Bern. The role serves clients in Zurich.</p>", None),
+    ("<p>Our office is based in Bern. This role is not based in Zurich.</p>", None),
+    ("<p>A different role is based in Bern. Visit the client office in Zurich.</p>", None),
+])
+def test_body_workplace_requires_explicit_own_role_statement(monkeypatch, description, workplace):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (
+        200, page(',"description":' + json.dumps(description))))
+    seen = []
+
+    def normalize(raw):
+        seen.append(raw)
+        place, country_name = raw.split(", ")
+        country = {"Switzerland": "Schweiz", "Austria": "Österreich", "Schweiz": "Schweiz"}[country_name]
+        return dict(place=place, region="Region", country=country, coords=None,
+                    display=f"{place}, Region, {country}")
+
+    monkeypatch.setattr(validation, "normalize_location", normalize)
+    result = validation.validate_digest([row()])[0]
+    assert seen == ([workplace] if workplace else [])
+    assert result["place"] == (workplace.split(", ")[0] if workplace else "—")
+
+
+def test_unresolved_body_workplace_cannot_publish_as_unknown(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"description":"This job is located in Exampleville, Switzerland."')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Schweiz", coords=None, display="—, —, Schweiz"))
+    with pytest.raises(RuntimeError, match="could not be resolved"):
+        validation.validate_digest([row()])
 
 
 def test_country_metadata_cannot_hide_labeled_body_city(monkeypatch):
