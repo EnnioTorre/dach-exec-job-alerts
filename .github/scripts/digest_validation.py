@@ -29,6 +29,7 @@ from scrape_jobs import (
 
 _BOARDS = {"linkedin.com", "arbeitnow.com", "jobs.ch", "karriere.at", "stepstone.at",
            "stepstone.de", "stepstone.ch", "indeed.com", "indeed.de"}
+_EU_WIDE_LOCATIONS = {"eu", "european union", "europäische union"}
 
 _LABELED_WORKPLACE = re.compile(
     r"(?im)^[ \t]*(?:work location|location|arbeitsort|standort)[ \t]*:[ \t]*([^\n]{1,100})$"
@@ -174,7 +175,8 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
             place = own_card.select_one("p span.text-gray-600") if own_card else None
             evidence.insert(0, place.get_text(" ", strip=True) if place else "")
         evidence.extend(_body_workplaces(text))
-        evidence = [value for value in evidence if value]
+        eu_wide = any(value.strip().casefold() in _EU_WIDE_LOCATIONS for value in evidence)
+        evidence = [value for value in evidence if value and value.strip().casefold() not in _EU_WIDE_LOCATIONS]
         location = ""
         unresolved = []
         for candidate in sorted(evidence, key=_vague):
@@ -186,6 +188,9 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
                 unresolved.append(candidate)
         if unresolved and (not location or norm["place"] == norm["region"] == "—") and not _row_out_of_geo(norm):
             raise RuntimeError(f"Explicit own-ad city/region could not be resolved: {unresolved[0]!r}")
+        if eu_wide and (not location or norm["country"] in {"", "—"}):
+            print("Publication reject: EU-wide posting has no verified country or region")
+            continue
         if location:
             job.update(norm)
             job["location"] = norm["display"]
