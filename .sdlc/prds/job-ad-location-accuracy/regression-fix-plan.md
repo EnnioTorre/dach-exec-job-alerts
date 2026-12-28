@@ -10,7 +10,9 @@ This repair backlog paused new functionality and additional PRDs until all four
 defect classes passed combined publication acceptance. The audit of digest
 [#339](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/339) is recorded
 in the [delivery plan](plan.md#publication-regression-repair-closeout). The
-freeze ends when the consolidated repairs and closeout are merged into `main`.
+freeze ended when #345 merged into `main` on 2026-12-28. Follow-up fixes merged
+in #351 and passed the combined live audit of digest #352. Story 17's separate
+operational acceptance remains pending; see the delivery plan.
 
 The user regards these as regressions. Treat all four as release-blocking defects;
 establish introduction commits with saved-output comparisons or git history

@@ -1,6 +1,6 @@
 ---
 id: plan-job-ad-location-accuracy
-status: planned
+status: delivered
 created: 2026-12-04
 parent: ./prd.md
 prd: ./prd.md
@@ -9,6 +9,30 @@ prd: ./prd.md
 # Plan: Accurate Job Location: Keep the Stated City, Read It from the Job Ad, Never Invent It
 
 ## Publication regression repair closeout
+
+### Finalised on main (2026-12-28)
+
+Integration #345 merged as `4f36c63`. Story 18 and the publication regression
+repair are delivered; the feature freeze has ended. Follow-up fixes #351,
+#349 and #348 also merged on December 28.
+
+The combined revision `2993348` passed
+[Action 52312727744](https://github.com/EnnioTorre/dach-exec-job-alerts/actions/runs/52312727744)
+and published [digest #352](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/352).
+Its 15 rows had 15 distinct posting identities, no double-unknown city/region,
+Journi once, and no reported Hofer posting. EU-only evidence was excluded rather
+than treated as an unresolved city. All 780 combined tests and Ruff passed.
+
+Implementation delivery is complete, but full PRD acceptance is not closed:
+Story 17's budget-400 warm-up and first subsequent scheduled-run BAC-20 audit
+remain outstanding. The historical Story 9 alias-coverage caveat is also
+retained; the delivery audit does not prove every foreign state abbreviation.
+
+The separate IT leadership discovery story #347 is finalised in
+[its closeout](../../tasks/it-leadership-title-coverage/finalisation.md).
+AGRANA was not returned in the live acceptance run. A later targeted Vienna
+search found it; a dedicated discovery slot is a future change, not delivered
+by this closeout.
 
 ### Verified combined acceptance
 
@@ -800,4 +824,4 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S15 | ✅ merged | #294 — see [finalisation](../../tasks/scrape-lookup-outage-exit/finalisation.md) |
 | S16 | ✅ merged | #298 — see [finalisation](../../tasks/loop-no-retry-lookup-outage/finalisation.md) |
 | S17 | ✅ merged; operational acceptance pending | #300 — see [finalisation](../../tasks/location-budget-warmup-input/finalisation.md); warm-up/BAC-20 pending |
-| S18 | ⚠ implementation open; acceptance failed | #302 — [spec](../../tasks/linkedin-page-header-location/spec.md); [repair plan](regression-fix-plan.md) |
+| S18 | ✅ merged and verified | #302, #345 — digests #339, #346 and #352; [finalisation](../../tasks/linkedin-page-header-location/finalisation.md) |
