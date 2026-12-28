@@ -84,6 +84,18 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         canonical = soup.find("link", rel="canonical")
         canonical_url = canonical.get("href", "") if canonical else ""
         linkedin = _linkedin_posting_id(url)
+        if own is None and urlsplit(url).hostname in {"www.karriere.at", "karriere.at"}:
+            posting = re.fullmatch(r"/jobs/(\d+)/?", urlsplit(url).path)
+            if posting and _same_job_url(url, canonical_url):
+                matches = [
+                    item for item in extract_jsonld_jobs(html)
+                    if isinstance(item.get("identifier"), dict)
+                    and item["identifier"].get("name") == "karriere.at"
+                    and str(item["identifier"].get("value")) == posting.group(1)
+                    and not (item.get("url") or item.get("sameAs"))
+                ]
+                if len(matches) == 1:
+                    own = matches[0]
         card = soup.select_one(".top-card-layout, .top-card-layout__card") if linkedin else None
         if card:
             title_links = card.select("a.topcard__link")
