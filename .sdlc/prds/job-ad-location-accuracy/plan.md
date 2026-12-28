@@ -8,13 +8,66 @@ prd: ./prd.md
 
 # Plan: Accurate Job Location: Keep the Stated City, Read It from the Job Ad, Never Invent It
 
+## Publication regression repair closeout
+
+### Verified combined acceptance
+
+The combined code head `c871fe0975573b2f3148ee389ea7760815304e0e`
+passed [Action 51389244453](https://github.com/EnnioTorre/dach-exec-job-alerts/actions/runs/51389244453)
+and published [digest #339](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/339).
+The actual published table was audited, not merely the ranked artifact:
+
+- 15 rows and 15 stable posting identities; Journi appears exactly once.
+- No reported Hofer space-engineering role or known expired posting metadata.
+- Every published row passes the role and DACH/South Tyrol geography gates.
+- No published row has both place and region unknown. IDV has verified South
+  Tyrol province evidence without an invented city.
+- jobs.ch recovers Bern; the earlier unknown Camunda row recovers St. Pölten.
+- Country-only Toptal uses score 3.9 and does not enter the published Top 15.
+- Published rows cover 15 source names, including non-Karriere sources.
+
+All 736 offline tests, Ruff and GitHub tests/lint/secret checks passed.
+The dependent repairs and acceptance documentation have been consolidated
+into one integration branch. Merging this closeout into `main` completes
+Story 18 and ends the delivery freeze for these four regressions.
+
+The publication boundary must collapse stable posting identities, propagate
+known closed/expired evidence across duplicates, exclude removed own ads, and
+fail on blocked or ambiguous own-ad evidence. Only approved HTTPS job boards are
+fetched, without redirects or insecure TLS fallback. Own structured/header/body
+workplace evidence is resolved before formatting the verified rows. Country-only
+or absent own-ad evidence clears unverified upstream city, region, and coordinates.
+For verified LinkedIn cards, the numeric posting ID identifies the unique
+JSON-LD record across locale, slug, and tracking URL variants so its expiry
+still applies. Final count, source diversity and
+non-Karriere coverage thresholds remain mandatory after exclusions.
+
+Own-ad HTML fetched with verified TLS and without redirects is shared only within
+the current Action attempt, under the runner temporary directory. Evidence older
+than two hours must be fetched again. LinkedIn uses its own guest posting endpoint
+and verifies the top-card title link's posting ID when no canonical is present.
+Remaining HTTP 429 responses receive one bounded Retry-After-aware retry; an
+exhausted retry still fails publication rather than certifying unknown evidence.
+
+Location cache format v3 preserves Nominatim's verified administrative name for
+own-query matching without turning a county into a city. Existing v2 positive
+records are retained; old negative entries are retried because they may predate
+administrative-name matching. The Bolzano/Bozen province therefore resolves to
+the existing South Tyrol exception with its city still unknown.
+
+Country-only rows with both place and region unknown always use the farthest
+distance band, even if an older cache contains a country centroid. The shared
+scorer must not re-geocode their country string after final evidence clears
+coordinates.
+
+For future regressions, audit the actual published issue rather than CI or the
+ranked artifact alone. Keep old test digests unchanged as historical evidence.
+
 ## Roadmap Overview
 
-**Delivery freeze (2026-12-23):** new functionality and additional PRDs are paused
-until expired ads, missing locations, duplicate postings and non-IT roles are
-fixed and the combined published-digest audit passes. See the
-[regression repair plan](regression-fix-plan.md). Green CI does not close these
-defects; Story 18 implementation #302 is not acceptance-complete.
+The [regression repair plan](regression-fix-plan.md) records the defects that
+triggered the December 23 delivery freeze. The combined published-digest audit
+passed; the closeout above records the evidence and merge condition.
 
 This plan delivers the PRD in **18 stories** across four tracks:
 - **Track A — bug fixes F1–F4** (S1–S6), small and independent, ship first. F4 is a blocked-source report plus a
@@ -516,6 +569,7 @@ graph LR
 
 ### Story 18: LinkedIn posting-header location for search-discovered ads
 
+- **Status:** Complete; implementation #302 and verified combined regression repair.
 - **Slug:** `linkedin-page-header-location`
 - **Description:** Extend generic destination-page location enrichment to read the
   existing LinkedIn posting-header helper for verified own-ad LinkedIn URLs, even

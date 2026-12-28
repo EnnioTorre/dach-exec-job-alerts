@@ -43,6 +43,11 @@ jobs:
       AI_ENRICHMENT: ${{ inputs.ai_enabled && 'on' || vars.AI_ENRICHMENT || 'off' }}
       AI_FORCE_THIN: ${{ inputs.force_thin_suggestions }}
       AI_MODEL: gpt-6-luna
+      OWN_AD_CACHE_DIR: /tmp/own-ads-${{ github.run_id }}-${{ github.run_attempt }}
+      TEST_MIN_RANKED: "10"
+      TEST_MIN_RANKED_SOURCES: "2"
+      TEST_MIN_NON_KARRIERE_RANKED_SOURCES: "1"
+      TEST_MIN_NON_KARRIERE_RANKED_JOBS: "1"
 
     steps:
       - name: Checkout
@@ -196,11 +201,7 @@ jobs:
           RANK_GEOCODE_USER_AGENT: "dach-exec-job-alerts/1.0 (+https://github.com/${{ github.repository }})"
           TEST_ATTEMPTS: "3"
           TEST_MIN_RAW: "10"
-          TEST_MIN_RANKED: "10"
           TEST_MIN_ACTIVE_SOURCES: "2"
-          TEST_MIN_RANKED_SOURCES: "2"
-          TEST_MIN_NON_KARRIERE_RANKED_SOURCES: "1"
-          TEST_MIN_NON_KARRIERE_RANKED_JOBS: "1"
           TEST_AUTO_ENABLE_INSECURE_SSL_ON_FAIL: "true"
           SCRAPER_SSL_FALLBACK_INSECURE: "false"
           # Local SearXNG started above (primary provider).
@@ -273,6 +274,8 @@ jobs:
       - name: Create digest issue
         run: python .github/scripts/create_issue.py
         env:
+          DIGEST_VERIFY_OWN_ADS: "true"
+          LOCATION_GEOCODE_MAX: "150"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ------------------------------------------------------------------

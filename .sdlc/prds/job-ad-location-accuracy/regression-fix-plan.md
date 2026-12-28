@@ -1,19 +1,16 @@
 # Regression repair plan: published digest correctness
 
-Status: planned, implementation required.
+Status: implemented and verified in combined acceptance.
 Requested: 2026-12-23.
 Parent: [existing location-accuracy PRD](prd.md).
 
 ## Delivery freeze
 
-Pause new functionality and additional PRDs until all four defect classes below
-are repaired and their combined publication acceptance passes. This is a repair
-backlog under the existing PRD, not a new feature PRD.
-
-Story 18 implementation PR #302 is open and **not acceptance-complete**.
-Do not treat successful Actions or unit tests as proof of a correct digest.
-Retain its verified fixes as repair work; do not merge it on the strength of
-green CI alone. No additional feature stories are authorized by this plan.
+This repair backlog paused new functionality and additional PRDs until all four
+defect classes passed combined publication acceptance. The audit of digest
+[#339](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/339) is recorded
+in the [delivery plan](plan.md#publication-regression-repair-closeout). The
+freeze ends when the consolidated repairs and closeout are merged into `main`.
 
 The user regards these as regressions. Treat all four as release-blocking defects;
 establish introduction commits with saved-output comparisons or git history
@@ -111,12 +108,15 @@ unknown rather than acquire a fabricated city.
 - Reuse #302's tested LinkedIn old/current header selectors, own-page guards,
   API/search header reuse, Vienna/Munich cache aliases and same-country precision
   preservation, reviewing each against saved actual HTML.
+- Resolve `Zurich` through the verified `Zürich` cache entry before consulting
+  any legacy negative result for the English spelling.
 - Trace the remaining Bern failure through raw -> pool -> AI -> rank -> digest,
   including fetch-cap exhaustion and cache behavior. Fix coverage at the relevant
   bounded stage, not by hardcoding an example or guessing from search titles.
-- Explicit own-ad location metadata or a provider's labeled workplace field
-  counts as evidence. Body mention of an office, customer, company headquarters,
-  or recommended job does not automatically identify this posting's workplace.
+- Explicit own-ad location metadata, a labeled workplace field, or a direct
+  statement that the advertised role is based in a place counts as evidence.
+  Incidental mentions of offices, customers, headquarters, or recommended jobs
+  do not identify this posting's workplace.
 - Distinguish genuinely absent evidence, unparseable evidence, exhausted lookup/
   page budgets, blocked fetches and AI precision loss. Do not conflate them.
 - Retain verified coordinates/region through safe AI spelling rewrites, while
@@ -178,8 +178,8 @@ positively certified by AI; low-count fallback cannot reintroduce rejected rows.
      inaccessible/capped rows are unresolved and cannot pass acceptance;
    - Journi appears once with Vienna, Rubrik with Munich, Imagetwin with Vienna,
      and the jobs.ch example with its stated Bern region if still active;
-   - existing count/source thresholds remain satisfied, without relaxing gates
-     or inventing data to reach them.
+   - existing count/source thresholds are met by the rendered Top 15 itself.
+     Rows filtered out or ranked below the cutoff cannot satisfy those floors.
 6. Attach run/digest links and the actual audit results to the repair PRs.
    A failing criterion keeps the backlog open and feature delivery frozen.
 
