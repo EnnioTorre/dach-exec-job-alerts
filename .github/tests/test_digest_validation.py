@@ -237,8 +237,9 @@ def test_own_geography_change_reapplies_dach_south_tyrol_gate(monkeypatch, regio
     assert len(jobs) == expected
 
 
-def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch):
-    url = "https://it.linkedin.com/jobs/view/123"
+@pytest.mark.parametrize("locale", ["it", "in", "uk"])
+def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch, locale):
+    url = f"https://{locale}.linkedin.com/jobs/view/123"
     canonical = "https://www.linkedin.com/jobs/view/123"
     html = page(',"jobLocation":{"address":{"addressRegion":"Südtirol","addressCountry":"Italy"}}')
     html = html.replace(f'"url":"{URL}",', "")
@@ -310,6 +311,70 @@ def test_guest_own_title_link_proves_identity_without_canonical(monkeypatch, lin
         place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
     if link_id == "123":
         assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Bern"
+    else:
+        with pytest.raises(RuntimeError, match="identity"):
+            validation.validate_digest([{**row(), "application_url": url}])
+
+
+def test_issue_cannot_resurrect_closed_duplicate_before_verification(monkeypatch):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "false")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row(), {**row(), "availability": "closed"}]})
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    titles = []
+    monkeypatch.setattr(create_issue, "create_issue", lambda title, *a: titles.append(title) or True)
+    with pytest.raises(SystemExit):
+        create_issue.main()
+    assert "No Listings Retrieved" in titles[0]
+
+
+def test_rank_cannot_resurrect_closed_duplicate(monkeypatch, tmp_path):
+    import json
+
+    import rank_jobs
+    source, output = tmp_path / "input.json", tmp_path / "output.json"
+    source.write_text(json.dumps({"jobs": [row(), {**row(), "availability": "closed"}]}))
+    monkeypatch.setattr(rank_jobs, "_input_path", lambda: str(source))
+    monkeypatch.setattr(rank_jobs, "_OUTPUT_PATH", str(output))
+    for name in ("load_location_cache", "save_location_cache", "_load_geocode_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(rank_jobs, name, lambda: None)
+    rank_jobs.main()
+    assert json.loads(output.read_text())["jobs"] == []
+
+
+def test_unresolved_header_cannot_hide_resolvable_structured_city(monkeypatch):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressLocality":"Linz","addressCountry":"AT"}}').replace(URL, url)
+    html += (f'<link rel="canonical" href="{url}"><div class="top-card-layout__card">'
+             '<span class="topcard__flavor--bullet">Linz-Wels-Steyr Area</span></div>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    def normalize(raw):
+        if raw == "Linz, AT":
+            return dict(place="Linz", region="Oberösterreich", country="Österreich",
+                        coords=(48.3, 14.3), display="Linz, Oberösterreich, Österreich")
+        return dict(place="—", region="—", country="—", coords=None, display="—, —, —")
+    monkeypatch.setattr(validation, "normalize_location", normalize)
+    assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Linz"
+
+
+def test_verified_foreign_city_is_excluded_not_unresolved_dach_error(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"London","addressCountry":"UK"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Vereinigtes Königreich", coords=None,
+        display="—, —, Vereinigtes Königreich"))
+    assert validation.validate_digest([row()]) == []
+
+
+@pytest.mark.parametrize("identifier,canonical", [("7914935", "7914935"), ("123", "7914935"),
+                                               ("7914935", "123")])
+def test_karriere_own_identifier_requires_matching_canonical(monkeypatch, identifier, canonical):
+    url = "https://www.karriere.at/jobs/7914935"
+    html = (f'<link rel="canonical" href="https://www.karriere.at/jobs/{canonical}">'
+            '<script type="application/ld+json">{"@type":"JobPosting","title":"Head of Software Engineering",'
+            f'"identifier":{{"name":"karriere.at","value":"{identifier}"}}}}</script>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    if identifier == canonical == "7914935":
+        assert len(validation.validate_digest([{**row(), "application_url": url}])) == 1
     else:
         with pytest.raises(RuntimeError, match="identity"):
             validation.validate_digest([{**row(), "application_url": url}])
