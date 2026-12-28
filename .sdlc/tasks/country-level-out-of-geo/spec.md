@@ -4,16 +4,17 @@ status: complete
 created: 2026-12-07
 parent: ../../prds/job-ad-location-accuracy/plan.md
 story: "Story 9"
-deviations:
-  - description: "Budget-exhausted restricted and classification lookups can be persisted as negative cache entries."
-    reason: "PR #261 review found that a skipped request is indistinguishable from a genuine miss in the cache."
-    spec-update-needed: false
-  - description: "The finite state alias map currently includes TX but not other common abbreviations such as CA."
-    reason: "PR #261 review found that strict validation leaves some foreign locations with unknown country."
-    spec-update-needed: true
 ---
 
 # Specification: Non-DACH places are out of geography
+
+## Follow-up implementation (2026-12-28)
+
+Budget-skipped lookups are not cached; existing tests cover both restricted and
+classification paths. US postal state abbreviations (and DC) now match only
+the region field of a verified US address. They are not global city or country
+aliases: `CA` does not classify Canada or an unknown-country result as California.
+The ordinary DACH/South Tyrol lookup and classification-only output are unchanged.
 
 ## Context
 

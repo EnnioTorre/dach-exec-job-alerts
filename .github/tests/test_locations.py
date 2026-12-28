@@ -359,22 +359,41 @@ class TestGeocodeAddressDetails:
         assert len(requests_seen) == 4
         assert "countrycodes" not in requests_seen[-1]
 
-    def test_us_state_abbreviation_out_of_geo(self, monkeypatch):
+    @pytest.mark.parametrize("city,code,state", [
+        ("Austin", "TX", "Texas"), ("San Francisco", "CA", "California"),
+        ("Boston", "MA", "Massachusetts"), ("Seattle", "WA", "Washington"),
+        ("New York", "NY", "New York"), ("Miami", "FL", "Florida"),
+    ])
+    def test_us_state_abbreviation_out_of_geo(self, monkeypatch, city, code, state):
         def get(*args, **kwargs):
             params = kwargs["params"]
             if "countrycodes" in params:
                 return _FakeResp(200, [])
             return _FakeResp(200, [{
                 "lat": "30.2672", "lon": "-97.7431", "class": "place", "type": "city",
-                "address": {"city": "Austin", "state": "Texas", "country": "Vereinigte Staaten"},
+                "address": {"city": city, "state": state, "country": "Vereinigte Staaten"},
             }])
 
         monkeypatch.setattr(locations.requests, "get", get)
-        result = locations.normalize_location("Austin, TX")
+        result = locations.normalize_location(f"{city}, {code}, USA")
         assert result["country"] == "Vereinigte Staaten"
         assert result["place"] == result["region"] == locations.PLACEHOLDER
         assert result["coords"] is None
         assert rank_jobs._row_out_of_geo(result) is True
+
+    @pytest.mark.parametrize("country", ["Kanada", "—", "Schweiz"])
+    def test_us_alias_requires_verified_us_country(self, country):
+        record = dict(place="San Francisco", region="California", country=country,
+                      coords=(37.77, -122.42), result_class="place", result_type="city")
+        assert not locations._record_matches_components(["San Francisco", "CA"], record)
+
+    def test_ca_is_not_a_country_or_city_alias(self):
+        record = dict(place="Toronto", region="Ontario", country="Kanada",
+                      coords=(43.65, -79.38), result_class="place", result_type="city")
+        assert not locations._record_matches_components(["Toronto", "CA"], record)
+        assert locations._record_matches_components(["Toronto", "Ontario", "Kanada"], record)
+        assert not locations._record_matches_components(
+            ["CA"], {**record, "place": "California", "country": "Vereinigte Staaten", "region": "—"})
 
     def test_ambiguous_dach_names_stay_in_dach(self, monkeypatch):
         responses = {
