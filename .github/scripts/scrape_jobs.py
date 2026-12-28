@@ -2002,11 +2002,35 @@ def _own_jsonld_posting(url: str, html: str) -> dict | None:
     return job
 
 
+def _linkedin_posting_id(url: str) -> str:
+    parsed = urlparse(url)
+    if parsed.hostname not in {"linkedin.com", "www.linkedin.com", "at.linkedin.com",
+                               "de.linkedin.com", "ch.linkedin.com"}:
+        return ""
+    match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?(\d+)/?", parsed.path)
+    return match.group(1) if match else ""
+
+
+def _linkedin_own_page_location(url: str, html: str) -> str:
+    job_id = _linkedin_posting_id(url)
+    if not job_id:
+        return ""
+    soup = BeautifulSoup(html, "html.parser")
+    if _is_search_or_category_result(_text(soup.title), url):
+        return ""
+    canonical = soup.find("link", rel="canonical")
+    if canonical and _linkedin_posting_id(canonical.get("href", "")) != job_id:
+        return ""
+    if not soup.select_one(".top-card-layout h1, .top-card-layout__card h1"):
+        return ""
+    return _parse_linkedin_header_location(html)
+
+
 def _fetch_job_page_location(url: str) -> str | None:
     """
     Fetch a destination job page and recover a specific location (city or
     region) when the listing exposes only a country. Reads JSON-LD
-    ``JobPosting.jobLocation.address`` only. Returns the string, or
+    ``JobPosting.jobLocation.address`` or the own LinkedIn posting header. Returns the string, or
     None if unavailable. Cached per URL and capped per run
     (SCRAPER_PAGE_LOCATION_ENRICH_MAX, default 40) to bound runtime and 429 risk.
     """
@@ -2014,6 +2038,10 @@ def _fetch_job_page_location(url: str) -> str | None:
         return None
     if url in _PAGE_LOCATION_CACHE:
         return _PAGE_LOCATION_CACHE[url] or None
+    header = _LINKEDIN_LOCATION_CACHE.get(_linkedin_posting_id(url), "")
+    if header and not _is_generic_location(header):
+        _PAGE_LOCATION_CACHE[url] = header
+        return header
 
     global _location_enrich_used
     if url in _PAGE_HTML_CACHE:
@@ -2029,6 +2057,10 @@ def _fetch_job_page_location(url: str) -> str | None:
         _PAGE_LOCATION_CACHE[url] = ""
         return None
 
+    location = _linkedin_own_page_location(url, html)
+    if location and not _is_generic_location(location):
+        _PAGE_LOCATION_CACHE[url] = location
+        return location
     job = _own_jsonld_posting(url, html)
     if job is None:
         _PAGE_LOCATION_CACHE[url] = ""
@@ -2288,7 +2320,9 @@ def _parse_linkedin_criteria(soup: BeautifulSoup) -> dict[str, str]:
 def _parse_linkedin_header_location(html: str) -> str:
     """Read one place from LinkedIn's top-card flavor bullet, never page prose."""
     soup = BeautifulSoup(html or "", "html.parser")
-    bullet = soup.select_one(".top-card-layout .top-card__flavor--bullet")
+    bullet = soup.select_one(
+        ".top-card-layout .top-card__flavor--bullet, .top-card-layout__card .topcard__flavor--bullet"
+    )
     location = bullet.get_text(" ", strip=True) if bullet else ""
     normalized = unicodedata.normalize("NFKC", location)
     if re.search(r"(?:\s*[/;|·•&]\s*|\s+(?:or|and)\s+)", normalized, re.I):

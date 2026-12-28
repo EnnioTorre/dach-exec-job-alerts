@@ -1,0 +1,151 @@
+"""Own LinkedIn headers on search-discovered destination pages (Story 18)."""
+
+import locations
+import pytest
+import rank_jobs
+import scrape_jobs as scraper
+
+URL = "https://at.linkedin.com/jobs/view/head-of-engineering-hands-on-fullstack-at-imagetwin-4501149663"
+
+
+def page(location="Wien, Wien, Österreich", canonical=URL):
+    return (f'<link rel="canonical" href="{canonical}"><div class="top-card-layout">'
+            f'<h1>Head of Engineering</h1><span class="top-card__flavor--bullet">{location}</span></div>')
+
+
+@pytest.fixture(autouse=True)
+def reset(monkeypatch):
+    monkeypatch.setattr(scraper, "_PAGE_HTML_CACHE", {})
+    monkeypatch.setattr(scraper, "_PAGE_LOCATION_CACHE", {})
+    monkeypatch.setattr(scraper, "_PAGE_LANG_CACHE", {})
+    monkeypatch.setattr(scraper, "_LINKEDIN_LOCATION_CACHE", {})
+    monkeypatch.setattr(scraper, "_location_enrich_used", 0)
+    monkeypatch.setattr(scraper, "_page_lang_enrich_used", 0)
+    monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH", "true")
+    monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH_MAX", "1")
+
+
+def test_search_discovered_linkedin_header_location(monkeypatch):
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: page())
+    seen = []
+
+    def normalize(raw):
+        seen.append(raw)
+        return dict(place="Wien", region="Wien", country="Österreich",
+                    coords=(48.2082, 16.3738), display="Wien, Wien, Österreich")
+
+    monkeypatch.setattr(scraper, "normalize_location", normalize)
+    row = dict(title="Head of Engineering", application_url=URL, location="", source_name="search_proxy")
+    scraper._enrich_locations([row])
+    scraper._normalize_locations([row])
+    assert seen == ["Wien, Wien, Österreich"]
+    assert row["display"] == "Wien, Wien, Österreich"
+    assert row["coords"] == (48.2082, 16.3738)
+
+
+def test_linkedin_header_reuses_language_stage_html(monkeypatch):
+    calls = []
+    monkeypatch.setattr(scraper, "fetch", lambda u, **k: calls.append(u) or page())
+    monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "5")
+    scraper._fetch_job_page_language(URL)
+    assert scraper._fetch_job_page_location(URL) == "Wien, Wien, Österreich"
+    assert calls == [URL]
+
+
+@pytest.mark.parametrize("url,html", [
+    ("https://linkedin.com.evil.test/jobs/view/4501149663", page()),
+    ("https://at.linkedin.com/company/imagetwin", page()),
+    ("https://at.linkedin.com/jobs/search", page()),
+    (URL, page(canonical="https://www.linkedin.com/jobs/view/123")),
+    (URL, '<div class="recommendation"><span class="top-card__flavor--bullet">Wien</span></div>'),
+])
+def test_linkedin_page_header_requires_own_ad(url, html):
+    assert scraper._linkedin_own_page_location(url, html) == ""
+
+
+def test_linkedin_header_fallback_and_specific_location(monkeypatch):
+    structured = ('<script type="application/ld+json">{"@type":"JobPosting",'
+                  f'"url":"{URL}","title":"CTO","jobLocation":{{"address":'
+                  '{"addressLocality":"Graz","addressCountry":"Österreich"}}}</script>')
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: page() + structured)
+    assert scraper._fetch_job_page_location(URL) == "Wien, Wien, Österreich"
+    scraper._PAGE_LOCATION_CACHE.clear()
+    scraper._PAGE_HTML_CACHE[URL] = page("Wien / Graz") + structured
+    assert scraper._fetch_job_page_location(URL) == "Graz, Österreich"
+    row = dict(location="Linz", application_url=URL)
+    scraper._enrich_locations([row])
+    assert row["location"] == "Linz"
+    assert scraper._linkedin_own_page_location("https://www.linkedin.com/jobs/view/4501149663", page()) == "Wien, Wien, Österreich"
+
+
+def test_linkedin_page_location_respects_caps_and_failures(monkeypatch):
+    calls = []
+    monkeypatch.setattr(scraper, "fetch", lambda u, **k: calls.append(u) or "")
+    assert scraper._fetch_job_page_location(URL) is None
+    assert scraper._fetch_job_page_location(URL) is None
+    other = "https://www.linkedin.com/jobs/view/123"
+    assert scraper._fetch_job_page_location(other) is None
+    scraper._PAGE_HTML_CACHE[other] = page(canonical=other)
+    assert scraper._fetch_job_page_location(other) == "Wien, Wien, Österreich"
+    monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH", "false")
+    scraper._enrich_locations([dict(location="", application_url=other)])
+    assert calls == [URL]
+
+
+def test_linkedin_search_title_and_company_never_set_location(monkeypatch):
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: '<h1>CTO Wien</h1><p>Company offices in Wien</p>')
+    row = dict(title="CTO Wien", location="", application_url=URL)
+    scraper._enrich_locations([row])
+    assert row["location"] == ""
+
+
+@pytest.mark.parametrize("city,local", [("Vienna", "Wien"), ("Munich", "München")])
+def test_ai_city_spelling_matches_real_geocode_record(city, local):
+    assert locations._record_matches_query(city, dict(
+        place=local, region=local, country="Deutschland", result_class="place", result_type="city"))
+
+
+def test_ai_rewrite_does_not_discard_verified_place(monkeypatch, capsys):
+    row = dict(location="Vienna, Austria", place="Wien", region="Wien", country="Österreich",
+               coords=(48.2, 16.4), display="Wien, Wien, Österreich")
+    monkeypatch.setattr(rank_jobs, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Österreich", coords=(47.6, 14.1), display="—, —, Österreich"))
+    rank_jobs._renormalize_rows([row])
+    assert row["location"] == "Wien, Wien, Österreich"
+    assert row["coords"] == (48.2, 16.4)
+    assert "rewritten location lost its stated place" in capsys.readouterr().out
+
+
+def test_ai_country_correction_is_not_reverted(monkeypatch):
+    row = dict(location="United States", place="Wien", region="Wien", country="Österreich",
+               display="Wien, Wien, Österreich")
+    monkeypatch.setattr(rank_jobs, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Vereinigte Staaten", coords=None,
+        display="—, —, Vereinigte Staaten"))
+    rank_jobs._renormalize_rows([row])
+    assert row["country"] == "Vereinigte Staaten"
+
+
+def test_search_duplicate_reuses_own_linkedin_api_header_at_cap(monkeypatch):
+    monkeypatch.setattr(scraper, "_location_enrich_used", 1)
+    scraper._LINKEDIN_LOCATION_CACHE["4501149663"] = "Wien, Wien, Österreich"
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: pytest.fail("cached header must not fetch"))
+    row = dict(title="Head of Engineering", location="", application_url=URL)
+    scraper._enrich_locations([row])
+    assert row["location"] == "Wien, Wien, Österreich"
+
+
+def test_city_exonym_reuses_verified_cache_not_old_miss(monkeypatch):
+    record = dict(place="München", region="Bayern", country="Deutschland", coords=(48.1, 11.6),
+                  result_class="place", result_type="city")
+    monkeypatch.setattr(locations, "_LOCATION_CACHE", {"munich": None, "münchen": record})
+    monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: pytest.fail("cache must be reused"))
+    assert locations._geocode_address("Munich") == record
+
+
+def test_current_linkedin_topcard_markup(monkeypatch):
+    html = page("Nürtingen").replace('class="top-card-layout"', 'class="top-card-layout__card"')
+    html = html.replace("top-card__flavor--bullet", "topcard__flavor--bullet")
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: html)
+    assert scraper._fetch_job_page_location(URL) == "Nürtingen"
+    assert scraper._parse_linkedin_header_location(html) == "Nürtingen"
