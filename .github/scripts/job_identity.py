@@ -16,8 +16,7 @@ def posting_identity(job: dict) -> str:
         if parsed.username is not None or parsed.password is not None:
             raise ValueError("Posting URLs must not contain credentials")
         host = parsed.hostname.lower()
-        if host in {"linkedin.com", "www.linkedin.com", "at.linkedin.com",
-                    "de.linkedin.com", "ch.linkedin.com", "it.linkedin.com"}:
+        if host in {"linkedin.com", "www.linkedin.com"} or re.fullmatch(r"[a-z]{2}\.linkedin\.com", host):
             match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?(\d+)/?", parsed.path)
             if match:
                 return f"linkedin:{match.group(1)}"
