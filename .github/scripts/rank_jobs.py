@@ -74,16 +74,15 @@ BAD_URL_PATTERNS = [
 
 _EXPLICIT_IT_HEAD_TITLES = ["head of it", "it-leiter", "leiter it"]
 _CONTEXTUAL_LEADERSHIP_TITLES = ["engineering manager", "head of product", "head of development"]
-_SOFTWARE_LEADERSHIP_SIGNALS = [
-    "software", "saas", "cloud", "devops", "backend", "frontend",
-    "fullstack", "full stack", "information technology", "it",
-]
 _SOFTWARE_OWNERSHIP = re.compile(
-    r"\b(?:lead(?:ing)?|manag(?:e|ing)|oversee(?:ing)?|own(?:ing)?|responsible for)"
+    r"(?:^|[.!?;]\s+)[ \t]*(?:[-*•]\s*)?"
+    r"(?:(?:you|the role|this role|the position|this position)\s+(?:will\s+|is\s+|are\s+)?)?"
+    r"(?:lead(?:s|ing)?|manag(?:e|es|ing)|oversee(?:s|ing)?|own(?:s|ing)?|responsible for)"
     r"\s+(?:(?:the|our|a|global|cross-functional|enterprise)\s+){0,4}"
     r"(?:software (?:engineering|development|products?|platforms?|teams?|roadmap)|"
     r"saas (?:products?|platforms?|roadmap)|cloud (?:engineering|platforms?|infrastructure)|"
-    r"it (?:operations|infrastructure|organization|teams?))\b"
+    r"it (?:operations|infrastructure|organization|teams?))\b",
+    re.MULTILINE,
 )
 
 
@@ -92,7 +91,7 @@ def _named_leadership_it_focus(job: dict, title: str) -> bool | None:
         return True
     if not _contains_any(title, _CONTEXTUAL_LEADERSHIP_TITLES):
         return None
-    if _contains_any(title, _SOFTWARE_LEADERSHIP_SIGNALS):
+    if _contains_any(title, _strong_it_terms()):
         return True
     if _hardware_dominated(job):
         return False
