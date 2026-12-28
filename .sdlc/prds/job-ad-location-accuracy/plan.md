@@ -1,6 +1,6 @@
 ---
 id: plan-job-ad-location-accuracy
-status: delivered
+status: closed
 created: 2026-12-04
 parent: ./prd.md
 prd: ./prd.md
@@ -23,7 +23,7 @@ Its 15 rows had 15 distinct posting identities, no double-unknown city/region,
 Journi once, and no reported Hofer posting. EU-only evidence was excluded rather
 than treated as an unresolved city. All 780 combined tests and Ruff passed.
 
-Implementation delivery is complete, but full PRD acceptance is not closed:
+The PRD delivery backlog is closed; operational acceptance is carried forward:
 Story 17's budget-400 warm-up and first subsequent scheduled-run BAC-20 audit
 remain outstanding. The historical Story 9 alias-coverage caveat is also
 retained; the delivery audit does not prove every foreign state abbreviation.

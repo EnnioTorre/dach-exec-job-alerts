@@ -1,11 +1,20 @@
 ---
 id: prd-precise-location-ranking
-status: refined
+status: closed
 created: 2026-11-06
-updated: 2026-11-06
-phase: start
+updated: 2026-12-28
+phase: closeout
 author: "EnnioTorre"
 ---
+
+## Delivery closeout (2026-12-28)
+
+This original location-ranking PRD is closed as superseded by the delivered
+[job-ad-location-accuracy PRD](../job-ad-location-accuracy/prd.md).
+Its country-distance fallback and failure behavior are historical design,
+not the current contract. The successor implements own-ad evidence, verified
+geocoding and fail-loud outages; its outstanding acceptance follow-ups remain
+explicit in the [successor plan](../job-ad-location-accuracy/plan.md).
 
 # PRD: Precise Job Location for Distance-Based Ranking
 

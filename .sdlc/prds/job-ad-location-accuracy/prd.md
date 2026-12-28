@@ -1,6 +1,6 @@
 ---
 id: prd-job-ad-location-accuracy
-status: delivered
+status: closed
 created: 2026-11-12
 updated: 2026-12-28
 phase: start
@@ -14,7 +14,7 @@ author: "EnnioTorre"
 All implementation stories are delivered on main. Story 18 and the regression
 repair were finalised through #345; follow-up publication handling merged in
 #351. See the [delivery plan](plan.md) for the successful published-digest audits.
-Full acceptance remains open for Story 17's budget-400 warm-up and the first
+The delivery backlog is closed. Acceptance follow-ups remain for Story 17's budget-400 warm-up and the first
 subsequent scheduled-run BAC-20 check. This delivery status does not certify
 that operational check or waive the retained Story 9 alias-coverage caveat.
 

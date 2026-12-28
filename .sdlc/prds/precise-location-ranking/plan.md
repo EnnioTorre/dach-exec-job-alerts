@@ -1,10 +1,17 @@
 ---
 id: plan-precise-location-ranking
-status: planned
+status: closed
 created: 2026-11-06
 parent: ./precise-location-ranking/prd.md
 prd: ./prd.md
 ---
+
+## Delivery closeout (2026-12-28)
+
+Closed as superseded by the delivered
+[job-ad-location-accuracy plan](../job-ad-location-accuracy/plan.md).
+The original stories and acceptance statements below are historical; synthetic
+country-distance fallback is not the current implementation contract.
 
 # Plan: Precise Job Location for Distance-Based Ranking
 

@@ -1,11 +1,18 @@
 ---
 id: prd-ai-enrichment-reliability
-status: refined
+status: closed
 created: 2026-11-12
-updated: 2026-12-03
-phase: start
+updated: 2026-12-28
+phase: closeout
 author: "EnnioTorre"
 ---
+
+## Delivery closeout (2026-12-28)
+
+The implementation backlog is closed: all accepted stories are delivered and
+Story 13 remains rejected by owner decision. The [plan](plan.md) records the
+merge and switch-on evidence. The Story 12 Copilot-terms check remains an
+external follow-up; closure does not certify legal or service-terms approval.
 
 # PRD: Working, Visible AI Enrichment (via GitHub Copilot)
 
