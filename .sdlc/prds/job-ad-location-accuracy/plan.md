@@ -10,6 +10,28 @@ prd: ./prd.md
 
 ## Publication regression repair hold
 
+### Verified combined acceptance
+
+The combined code head `c871fe0975573b2f3148ee389ea7760815304e0e`
+passed [Action 51389244453](https://github.com/EnnioTorre/dach-exec-job-alerts/actions/runs/51389244453)
+and published [digest #339](https://github.com/EnnioTorre/dach-exec-job-alerts/issues/339).
+The actual published table was audited, not merely the ranked artifact:
+
+- 15 rows and 15 stable posting identities; Journi appears exactly once.
+- No reported Hofer space-engineering role or known expired posting metadata.
+- Every published row passes the role and DACH/South Tyrol geography gates.
+- No published row has both place and region unknown. IDV has verified South
+  Tyrol province evidence without an invented city.
+- jobs.ch recovers Bern; the earlier unknown Camunda row recovers St. Pölten.
+- Country-only Toptal uses score 3.9 and does not enter the published Top 15.
+- Published rows cover 15 source names, including non-Karriere sources.
+
+All 736 offline tests, Ruff and GitHub tests/lint/secret checks passed.
+The review/fix loop's findings are resolved; no formal approval or merge was
+performed. The combined stack is ready for user merge review. Merge dependent
+PRs in base order and do not deploy an intermediate repair head. Keep the
+new-functionality freeze active until the complete repair stack is merged.
+
 New functionality and additional PRDs are paused until the combined repair stack
 passes published-digest acceptance. Story 18 is not acceptance-complete merely
 because CI or a scrape Action succeeds. Repair planning is tracked in PR #307;
@@ -22,6 +44,24 @@ fetched, without redirects or insecure TLS fallback. Own structured/header/body
 workplace evidence is resolved before formatting the verified rows; absent
 evidence clears stale city/region coordinates. Final count, source diversity and
 non-Karriere coverage thresholds remain mandatory after exclusions.
+
+Own-ad HTML fetched with verified TLS and without redirects is shared only within
+the current Action attempt, under the runner temporary directory. Evidence older
+than two hours must be fetched again. LinkedIn uses its own guest posting endpoint
+and verifies the top-card title link's posting ID when no canonical is present.
+Remaining HTTP 429 responses receive one bounded Retry-After-aware retry; an
+exhausted retry still fails publication rather than certifying unknown evidence.
+
+Location cache format v3 preserves Nominatim's verified administrative name for
+own-query matching without turning a county into a city. Existing v2 positive
+records are retained; old negative entries are retried because they may predate
+administrative-name matching. The Bolzano/Bozen province therefore resolves to
+the existing South Tyrol exception with its city still unknown.
+
+Country-only rows with both place and region unknown always use the farthest
+distance band, even if an older cache contains a country centroid. The shared
+scorer must not re-geocode their country string after final evidence clears
+coordinates.
 
 Offline tests are necessary but not final acceptance. Run the combined Action
 and audit its actual issue for duplicates, expired ads, non-IT roles and unknown

@@ -8,6 +8,9 @@ URL = "https://www.jobs.ch/en/vacancies/detail/123/"
 @pytest.fixture(autouse=True)
 def offline_score(monkeypatch):
     monkeypatch.setattr(validation, "score_job", lambda job: 5.0)
+    for name in ("load_location_cache", "save_location_cache", "_load_geocode_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(create_issue, name, lambda: None)
+    monkeypatch.delenv("OWN_AD_CACHE_DIR", raising=False)
 
 
 def row():
@@ -107,7 +110,8 @@ def test_final_threshold_failure_cannot_publish(monkeypatch):
         create_issue.main()
 
 
-@pytest.mark.parametrize("extra", [',"validThrough":"bad"', ',"validThrough":42'])
+@pytest.mark.parametrize("extra", [',"validThrough":"bad"', ',"validThrough":42',
+                                 ',"validThrough":0', ',"validThrough":""', ',"validThrough":null'])
 def test_malformed_own_expiry_cannot_be_certified(monkeypatch, extra):
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(extra)))
     with pytest.raises(RuntimeError, match="Unparseable"):
@@ -137,6 +141,29 @@ def test_labeled_body_workplace_is_own_evidence(monkeypatch):
     monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
         place=raw, region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
     assert validation.validate_digest([row()])[0]["place"] == "Bern"
+
+
+def test_country_metadata_cannot_hide_labeled_body_city(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressCountry":"CH"}},"description":"Standort: Bern"')))
+    seen = []
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    assert validation.validate_digest([row()])[0]["place"] == "Bern"
+    assert seen == ["Bern"]
+
+
+def test_country_linkedin_header_cannot_hide_structured_city(monkeypatch):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressLocality":"Bern","addressCountry":"CH"}}').replace(URL, url)
+    html += f'<link rel="canonical" href="{url}"><div class="top-card-layout"><h1>Head of Software Engineering</h1></div>'
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    monkeypatch.setattr(validation, "_linkedin_own_page_location", lambda *a: "Switzerland")
+    seen = []
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: seen.append(raw) or dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Bern"
+    assert seen == ["Bern, CH"]
 
 
 def test_country_only_own_evidence_is_legitimate_unknown(monkeypatch):
@@ -198,3 +225,156 @@ def test_nonkarriere_threshold_applies_to_verified_rows(monkeypatch):
     monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
     with pytest.raises(RuntimeError, match="thresholds"):
         create_issue.main()
+
+
+@pytest.mark.parametrize("region,expected", [("—", 0), ("Südtirol", 1)])
+def test_own_geography_change_reapplies_dach_south_tyrol_gate(monkeypatch, region, expected):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressCountry":"Italy"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region=region, country="Italien", coords=None, display=f"—, {region}, Italien"))
+    jobs = validation.validate_digest([{**row(), "place": "Bern", "region": "Bern"}])
+    assert len(jobs) == expected
+
+
+@pytest.mark.parametrize("locale", ["it", "in", "uk"])
+def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch, locale):
+    url = f"https://{locale}.linkedin.com/jobs/view/123"
+    canonical = "https://www.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressRegion":"Südtirol","addressCountry":"Italy"}}')
+    html = html.replace(f'"url":"{URL}",', "")
+    html += f'<link rel="canonical" href="{canonical}"><div class="top-card-layout"><h1>Head of Software Engineering</h1></div>'
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="Südtirol", country="Italien", coords=None, display="—, Südtirol, Italien"))
+    job = {**row(), "application_url": url}
+    assert validation.posting_identity(job) == "linkedin:123"
+    assert validation.validate_digest([job])[0]["region"] == "Südtirol"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_publication_reuses_and_persists_caches_even_on_failure(monkeypatch, fails):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
+    monkeypatch.setenv("TEST_MIN_RANKED", "1")
+    monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [{**row(), "source_name": "jobs_ch"}]})
+    calls = []
+    for name in ("load_location_cache", "_load_geocode_cache", "save_location_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(create_issue, name, lambda name=name: calls.append(name))
+    def verify(jobs):
+        calls.append("verify")
+        if fails:
+            raise RuntimeError("Own-ad blocked")
+        return jobs
+    monkeypatch.setattr(create_issue, "validate_digest", verify)
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    monkeypatch.setattr(create_issue, "format_body", lambda data: "verified")
+    monkeypatch.setattr(create_issue, "create_issue", lambda *a: True)
+    with pytest.raises(RuntimeError if fails else SystemExit):
+        create_issue.main()
+    assert calls == ["load_location_cache", "_load_geocode_cache", "verify",
+                     "save_location_cache", "_save_geocode_cache"]
+
+
+def test_fresh_scraped_guest_page_avoids_final_network(monkeypatch, tmp_path):
+    monkeypatch.setenv("OWN_AD_CACHE_DIR", str(tmp_path))
+    validation.save_own_page("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/123", "own")
+    monkeypatch.setattr(validation.requests, "get", lambda *a, **k: pytest.fail("must reuse fresh own evidence"))
+    assert validation.fetch_own_page("https://at.linkedin.com/jobs/view/123") == (200, "own")
+
+
+@pytest.mark.parametrize("final_status", [200, 429])
+def test_rate_limited_guest_fetch_has_only_one_bounded_retry(monkeypatch, final_status):
+    calls, waits = [], []
+    monkeypatch.setattr(validation, "_polite_delay", lambda url: None)
+    monkeypatch.setattr(validation.time, "sleep", waits.append)
+    def get(url, **kwargs):
+        calls.append(url)
+        return type("Response", (), {"status_code": 429 if len(calls) == 1 else final_status,
+                                     "text": "own" if len(calls) == 2 and final_status == 200 else "",
+                                     "headers": {"Retry-After": "120"}})()
+    monkeypatch.setattr(validation.requests, "get", get)
+    assert validation.fetch_own_page("https://at.linkedin.com/jobs/view/123")[0] == final_status
+    assert calls == ["https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/123"] * 2
+    assert waits == [60]
+
+
+@pytest.mark.parametrize("link_id", ["123", "456"])
+def test_guest_own_title_link_proves_identity_without_canonical(monkeypatch, link_id):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = ('<section class="top-card-layout__card"><a class="topcard__link" '
+            f'href="https://www.linkedin.com/jobs/view/{link_id}?trk=title">'
+            '<h2>Head of Software Engineering</h2></a>'
+            '<span class="topcard__flavor--bullet">Bern, Switzerland</span></section>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="Bern", region="Bern", country="Schweiz", coords=(46.9, 7.4), display="Bern, Bern, Schweiz"))
+    if link_id == "123":
+        assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Bern"
+    else:
+        with pytest.raises(RuntimeError, match="identity"):
+            validation.validate_digest([{**row(), "application_url": url}])
+
+
+def test_issue_cannot_resurrect_closed_duplicate_before_verification(monkeypatch):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "false")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row(), {**row(), "availability": "closed"}]})
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    titles = []
+    monkeypatch.setattr(create_issue, "create_issue", lambda title, *a: titles.append(title) or True)
+    with pytest.raises(SystemExit):
+        create_issue.main()
+    assert "No Listings Retrieved" in titles[0]
+
+
+def test_rank_cannot_resurrect_closed_duplicate(monkeypatch, tmp_path):
+    import json
+
+    import rank_jobs
+    source, output = tmp_path / "input.json", tmp_path / "output.json"
+    source.write_text(json.dumps({"jobs": [row(), {**row(), "availability": "closed"}]}))
+    monkeypatch.setattr(rank_jobs, "_input_path", lambda: str(source))
+    monkeypatch.setattr(rank_jobs, "_OUTPUT_PATH", str(output))
+    for name in ("load_location_cache", "save_location_cache", "_load_geocode_cache", "_save_geocode_cache"):
+        monkeypatch.setattr(rank_jobs, name, lambda: None)
+    rank_jobs.main()
+    assert json.loads(output.read_text())["jobs"] == []
+
+
+def test_unresolved_header_cannot_hide_resolvable_structured_city(monkeypatch):
+    url = "https://at.linkedin.com/jobs/view/123"
+    html = page(',"jobLocation":{"address":{"addressLocality":"Linz","addressCountry":"AT"}}').replace(URL, url)
+    html += (f'<link rel="canonical" href="{url}"><div class="top-card-layout__card">'
+             '<span class="topcard__flavor--bullet">Linz-Wels-Steyr Area</span></div>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    def normalize(raw):
+        if raw == "Linz, AT":
+            return dict(place="Linz", region="Oberösterreich", country="Österreich",
+                        coords=(48.3, 14.3), display="Linz, Oberösterreich, Österreich")
+        return dict(place="—", region="—", country="—", coords=None, display="—, —, —")
+    monkeypatch.setattr(validation, "normalize_location", normalize)
+    assert validation.validate_digest([{**row(), "application_url": url}])[0]["place"] == "Linz"
+
+
+def test_verified_foreign_city_is_excluded_not_unresolved_dach_error(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"London","addressCountry":"UK"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="Vereinigtes Königreich", coords=None,
+        display="—, —, Vereinigtes Königreich"))
+    assert validation.validate_digest([row()]) == []
+
+
+@pytest.mark.parametrize("identifier,canonical", [("7914935", "7914935"), ("123", "7914935"),
+                                               ("7914935", "123")])
+def test_karriere_own_identifier_requires_matching_canonical(monkeypatch, identifier, canonical):
+    url = "https://www.karriere.at/jobs/7914935"
+    html = (f'<link rel="canonical" href="https://www.karriere.at/jobs/{canonical}">'
+            '<script type="application/ld+json">{"@type":"JobPosting","title":"Head of Software Engineering",'
+            f'"identifier":{{"name":"karriere.at","value":"{identifier}"}}}}</script>')
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, html))
+    if identifier == canonical == "7914935":
+        assert len(validation.validate_digest([{**row(), "application_url": url}])) == 1
+    else:
+        with pytest.raises(RuntimeError, match="identity"):
+            validation.validate_digest([{**row(), "application_url": url}])
