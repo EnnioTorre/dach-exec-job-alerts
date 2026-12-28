@@ -46,3 +46,20 @@ def test_workflow_cache_is_attempt_scoped_without_unavailable_runner_context():
     assert "/tmp/own-ads-" in line
     assert "github.run_id" in line and "github.run_attempt" in line
     assert "runner." not in line
+
+
+@pytest.mark.parametrize("redirected,verify,expected", [(False, True, "own"), (True, True, None),
+                                                       (False, False, None)])
+def test_scrape_shares_only_verified_nonredirected_pages(monkeypatch, redirected, verify, expected):
+    from types import SimpleNamespace
+
+    import scrape_jobs
+    url = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/123"
+    response = SimpleNamespace(status_code=200, text="own", history=[object()] if redirected else [])
+    monkeypatch.setattr(scrape_jobs.requests, "Session", lambda: SimpleNamespace(
+        headers={}, get=lambda *a, **k: response))
+    monkeypatch.setattr(scrape_jobs, "_ssl_verify_option", lambda: verify)
+    monkeypatch.setattr(scrape_jobs, "_get_rate_limiter", lambda fam: SimpleNamespace(consume=lambda n: 0))
+    monkeypatch.setattr(scrape_jobs, "_polite_delay", lambda url: None)
+    assert scrape_jobs.fetch(url, retries=1) == "own"
+    assert cache.load_own_page("https://at.linkedin.com/jobs/view/123") == expected
