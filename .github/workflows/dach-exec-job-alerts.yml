@@ -43,6 +43,7 @@ jobs:
       AI_ENRICHMENT: ${{ inputs.ai_enabled && 'on' || vars.AI_ENRICHMENT || 'off' }}
       AI_FORCE_THIN: ${{ inputs.force_thin_suggestions }}
       AI_MODEL: gpt-6-luna
+      OWN_AD_CACHE_DIR: /tmp/own-ads-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Checkout
@@ -273,6 +274,8 @@ jobs:
       - name: Create digest issue
         run: python .github/scripts/create_issue.py
         env:
+          DIGEST_VERIFY_OWN_ADS: "true"
+          LOCATION_GEOCODE_MAX: "150"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ------------------------------------------------------------------
