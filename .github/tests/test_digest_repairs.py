@@ -59,5 +59,11 @@ def test_explicit_multi_city_metro_label_reuses_normal_city_resolution(monkeypat
     }
     monkeypatch.setattr(locations, "_geocode_address", records.get)
     assert locations.normalize_location("Linz-Wels-Steyr Area")["place"] in records
-    assert locations.clean_location_parts("Frankfurt-am-Main Area") == ["Frankfurt-am-Main Area"]
+    assert locations.clean_location_parts("Frankfurt-am-Main Area") == ["Frankfurt-am-Main"]
     assert locations.clean_location_parts("Linz-Wels-Steyr") == ["Linz-Wels-Steyr"]
+
+
+@pytest.mark.parametrize("raw,place", [("Stuttgart Region", "Stuttgart"), ("Berlin Metropolitan Area", "Berlin"),
+                                    ("Greater Munich Area", "Munich"), ("Nürnberg Region", "Nürnberg")])
+def test_explicit_linkedin_metro_suffix_keeps_named_place(raw, place):
+    assert locations.clean_location_parts(raw) == [place]
