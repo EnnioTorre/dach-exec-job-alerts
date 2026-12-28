@@ -239,6 +239,16 @@ class TestGeocodeAddressDetails:
         locations.load_location_cache()
         assert locations._record_matches_query("Bolzano", locations._LOCATION_CACHE["bolzano"])
 
+    def test_greater_sankt_polten_resolves_verified_own_city_not_negative_area_cache(self, monkeypatch):
+        locations._LOCATION_CACHE["greater sankt polten"] = None
+        locations._LOCATION_CACHE["sankt polten"] = None
+        record = dict(place="St. Pölten", region="Niederösterreich", country="Österreich",
+                      coords=(48.2043985, 15.6229118), result_class="boundary", result_type="administrative")
+        locations._LOCATION_CACHE["st. pölten"] = record
+        assert locations.normalize_location("Greater Sankt Polten")["place"] == "St. Pölten"
+        assert locations.normalize_location("Greater Sankt Polten Area")["place"] == "St. Pölten"
+        assert locations.clean_location_parts("Greater Berlin") == ["Berlin"]
+
     def test_addressdetails_cached_place_makes_no_second_call(self, monkeypatch):
         def _boom(*a, **k):
             raise AssertionError("network called for a cached place")

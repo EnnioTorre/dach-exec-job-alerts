@@ -237,8 +237,9 @@ def test_own_geography_change_reapplies_dach_south_tyrol_gate(monkeypatch, regio
     assert len(jobs) == expected
 
 
-def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch):
-    url = "https://it.linkedin.com/jobs/view/123"
+@pytest.mark.parametrize("locale", ["it", "in", "uk"])
+def test_south_tyrol_linkedin_host_has_same_canonical_identity(monkeypatch, locale):
+    url = f"https://{locale}.linkedin.com/jobs/view/123"
     canonical = "https://www.linkedin.com/jobs/view/123"
     html = page(',"jobLocation":{"address":{"addressRegion":"Südtirol","addressCountry":"Italy"}}')
     html = html.replace(f'"url":"{URL}",', "")
