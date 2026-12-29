@@ -6,6 +6,10 @@ sources, ranks them deterministically, and publishes a daily digest as a GitHub 
 
 ## Architecture
 
+All seven role-fit outcome values come from `role_fit` in
+[scoring.json](.github/config/scoring.json); title classification and relevance
+gates remain unchanged. Excluded and no-signal are separate keys, both default 1.
+
 Five-stage pipeline (all Python scripts live in [.github/scripts/](.github/scripts/), orchestrated by [.github/workflows/dach-exec-job-alerts.yml](.github/workflows/dach-exec-job-alerts.yml)):
 
 1. **Scrape** — [scrape_jobs.py](.github/scripts/scrape_jobs.py) reads [.github/config/sources.json](.github/config/sources.json), dispatches each source to a parser by its `type`, writes `/tmp/jobs/jobs_raw.json` (every deduped row — no arrival-order cap).

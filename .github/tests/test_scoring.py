@@ -21,6 +21,7 @@ import subprocess
 import sys
 
 import pytest
+import rank_jobs
 import scoring
 import scoring_config
 
@@ -74,6 +75,7 @@ def test_distance_config_only_override_uses_real_loader(tmp_path):
     cfg = scoring_config.load_scoring_config()
     cfg["weights"] = {"location": 0.35, "language": 0.35, "it_relevance": 0.30}
     cfg["language"]["en"] = 5.0
+    cfg["role_fit"]["it_leadership"] = 5
     cfg["distance"] = {"tiers": [{"max_km": 25, "score": 4.5}], "beyond": 2, "unknown": 3}
     path = tmp_path / "scoring.json"
     path.write_text(json.dumps(cfg), encoding="utf-8")
@@ -219,6 +221,7 @@ def test_language_config_only_override_uses_real_loader(tmp_path, language, expe
     cfg["weights"] = {"location": 0.35, "language": 0.35, "it_relevance": 0.30}
     cfg["distance"]["unknown"] = 1.8
     cfg["language"] = language
+    cfg["role_fit"]["it_leadership"] = 5
     path = tmp_path / "scoring.json"
     path.write_text(json.dumps(cfg), encoding="utf-8")
     env = dict(os.environ, SCORING_CONFIG=str(path), RANK_GEOCODE="false",
@@ -251,6 +254,74 @@ class TestLanguageScore:
 # ---------------------------------------------------------------------------
 # it_management_focus_score
 # ---------------------------------------------------------------------------
+
+_ROLE_CASES = [
+    ("it_leadership", "Head of Software Engineering", 5),
+    ("engineering_leadership", "Head of Engineering", 4),
+    ("it_ic", "Cloud Engineer", 2.5),
+    ("engineering_ic", "Development Engineer", 2),
+    ("management_only", "Head of Marketing", 1.5),
+    ("no_signal", "Office Assistant", 1),
+    ("excluded", "Head of Electrical Engineering", 1),
+]
+
+
+@pytest.mark.parametrize("key,title,expected", _ROLE_CASES)
+def test_all_role_outcomes_default_golden(key, title, expected):
+    assert scoring.it_management_focus_score(title) == expected
+    assert scoring.it_management_focus_score(title.upper()) == expected
+
+
+def test_custom_engineering_leadership_level():
+    jobs = [dict(title=title, coords=_VIENNA_COORDS, language_hint="en")
+            for _, title, _ in _ROLE_CASES]
+    before = [scoring.score_job(job) for job in jobs]
+    assert before == [5, 4.7, 4.2, 4.1, 4, 3.8, 3.8]
+    scoring_config.SCORING_CONFIG["role_fit"]["engineering_leadership"] = 4.5
+    assert scoring.it_management_focus_score("Head of Engineering") == 4.5
+    assert [scoring.score_job(job) for job in jobs] == [before[0], 4.8, *before[2:]]
+
+
+@pytest.mark.parametrize("key,title,default", _ROLE_CASES)
+def test_each_role_value_is_independent_and_gates_unchanged(key, title, default):
+    roles = scoring_config.SCORING_CONFIG["role_fit"]
+    roles["no_signal"] = 1.5
+    jobs = [dict(title=t, application_url="https://acme.com/jobs/123", company="Acme Software")
+            for _, t, _ in _ROLE_CASES]
+    before = [scoring.it_management_focus_score(job["title"]) for job in jobs]
+    gates = [(rank_jobs.is_relevant(job), rank_jobs.is_relevant_relaxed(job)) for job in jobs]
+    roles[key] += 0.2 if key != "it_leadership" else -0.2
+    expected = [roles[key] if k == key else score
+                for (k, _, _), score in zip(_ROLE_CASES, before, strict=True)]
+    assert [scoring.it_management_focus_score(job["title"]) for job in jobs] == expected
+    assert [(rank_jobs.is_relevant(job), rank_jobs.is_relevant_relaxed(job)) for job in jobs] == gates
+
+
+@pytest.mark.parametrize("roles,components,overall", [
+    ({key: value for key, _, value in _ROLE_CASES},
+     [5, 4, 2.5, 2, 1.5, 1, 1], [3.9, 3.6, 3.1, 3, 2.8, 2.7, 2.7]),
+    (dict(it_leadership=4.8, engineering_leadership=4.5, it_ic=3,
+          engineering_ic=2.8, management_only=2, no_signal=1.5, excluded=1.2),
+     [4.8, 4.5, 3, 2.8, 2, 1.5, 1.2], [3.8, 3.7, 3.3, 3.2, 3, 2.8, 2.7]),
+])
+def test_role_config_only_override_uses_real_loader(tmp_path, roles, components, overall):
+    cfg = scoring_config.load_scoring_config()
+    cfg["weights"] = {"location": 0.35, "language": 0.35, "it_relevance": 0.30}
+    cfg["distance"]["unknown"], cfg["language"]["en"] = 1.8, 5
+    cfg["role_fit"] = roles
+    path = tmp_path / "scoring.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    env = dict(os.environ, SCORING_CONFIG=str(path), RANK_GEOCODE="false",
+               PYTHONPATH=os.path.dirname(scoring.__file__))
+    code = (
+        "import json, scoring; titles=" + repr([title for _, title, _ in _ROLE_CASES]) + "; "
+        "print(json.dumps([[scoring.it_management_focus_score(t), scoring.score_job(dict("
+        "title=t, language_hint='en', place='—', region='—'))] for t in titles]))"
+    )
+    result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [list(pair) for pair in zip(components, overall, strict=True)]
+
 
 class TestItManagementFocusScore:
     def test_management_plus_engineering_is_top_score(self):
