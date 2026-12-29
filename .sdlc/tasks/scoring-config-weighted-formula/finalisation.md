@@ -18,6 +18,16 @@ Validation:
   fractional percentage rendering are covered.
 - Shipped scoring.json unchanged; no live digest/test workflow run.
 
-Both slices need review/merge. Merge #364 first, then retarget/rebase activation
-onto main before review/merge. Verify both changes on main when finalising.
+Story 4 is finalised on main:
+- Preparation #364 merged as `51fb891`.
+- #365 was merged into its old feature base rather than main. Post-merge
+  verification detected that the production activation was missing.
+- Recovery #366 cherry-picked the exact reviewed activation and merged into main
+  as `d4adba1`. Its activation commit is verified as an ancestor of origin/main.
+- Both original PRs passed comment-only review with zero blockers/warnings.
+  Recovery CI passed; the owner supplied the required approval/merge.
+- On merged main, all 224 targeted scorer/rank/pool/digest tests passed.
+
+No branch-policy bypass was used. Future dependent PRs must be retargeted/rebased
+onto main before merging; a merged PR state alone is not delivery evidence.
 S5 distance wiring remains next; this story changes weights only.
