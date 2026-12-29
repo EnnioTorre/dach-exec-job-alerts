@@ -48,7 +48,7 @@ sequenceDiagram
     R->>R: is_relevant() filter [L137] + _source_domain_ok() [L119]
     R->>R: is_relevant_relaxed() backfill to target [L189]
     R->>R: fingerprint() dedup [L609]
-    R->>R: scoring.score_job() = 0.35·loc + 0.35·lang + 0.30·relevance
+    R->>R: scoring.score_job() uses scoring.json weights (defaults 0.35/0.35/0.30)
     R->>R: sort desc, English-preference, source diversify, per-source cap
     R->>OUT: write jobs_ranked.json
     CI->>OUT: load_data() (jobs_enriched.json preferred + raw blocked-source sidecar) [L85]
@@ -128,7 +128,7 @@ that reads/writes it:
 
 ### Changing the ranking formula or filters
 
-- Scoring weights / components → `score_job()` and the three component functions
+- Scoring weights -> `.github/config/scoring.json`; components remain in `score_job()`'s three component functions until their separate wiring stories land
   (`vienna_distance_score`, `language_score`, `it_management_focus_score`) in
   [scoring.py](../.github/scripts/scoring.py). Distance is geolocated (Nominatim, no static table);
   a geocoding outage fails the run ([ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md)).
