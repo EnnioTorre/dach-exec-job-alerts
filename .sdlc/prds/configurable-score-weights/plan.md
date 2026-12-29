@@ -264,7 +264,9 @@ the contract before any optional live tuning.
 
 S1 is finalised on main via #361 (`6fe6896`).
 See [its implementation record](../../tasks/scoring-config-weights-loader/finalisation.md).
-S2 is implemented; review/merge pending.
+S2 is finalised on main via #362 (`2debfb9`).
 See [its implementation record](../../tasks/scoring-config-distance-validation/finalisation.md).
-S3-S9 remain pending specification and implementation. The PRD is planned,
+S3 is implemented; review/merge pending.
+See [its implementation record](../../tasks/scoring-config-language-role-validation/finalisation.md).
+S4-S9 remain pending specification and implementation. The PRD is planned,
 not accepted. Production scoring has not been wired to the new config.

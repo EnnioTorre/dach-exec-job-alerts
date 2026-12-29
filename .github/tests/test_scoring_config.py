@@ -178,3 +178,74 @@ def test_invalid_distance_fails_eager_import(tmp_path):
                             env=env, capture_output=True, text=True)
     assert result.returncode != 0
     assert env["SCORING_CONFIG"] in result.stderr and "at least one tier" in result.stderr
+
+
+@pytest.mark.parametrize("section,key", [
+    (section, key) for section in ("language", "role_fit") for key in _config()[section]
+])
+@pytest.mark.parametrize("value", [0.99, 5.01, True, False, None, "3", [], {},
+                                  float("nan"), float("inf"), -float("inf"), 10**400])
+def test_language_role_values_reject_invalid_scores(tmp_path, section, key, value):
+    cfg = _config()
+    cfg[section][key] = value
+    path = _write(tmp_path, cfg)
+    with pytest.raises(ValueError, match=f"{section}.{key}") as error:
+        S.load_scoring_config(path)
+    assert path in str(error.value)
+
+
+@pytest.mark.parametrize("language", [{"en": 1, "de": 5, "other": 3},
+                                     {"en": 4, "de": 4, "other": 4},
+                                     {"en": 5, "de": 4, "other": 1}])
+def test_language_values_allow_custom_preference(tmp_path, language):
+    cfg = _config()
+    cfg["language"] = language
+    assert S.load_scoring_config(_write(tmp_path, cfg)) == cfg
+
+
+@pytest.mark.parametrize("leader", ["it_leadership", "engineering_leadership"])
+@pytest.mark.parametrize("contributor", ["it_ic", "engineering_ic"])
+@pytest.mark.parametrize("value", [2.5, 3])
+def test_role_ordering_and_excluded_bounds(tmp_path, leader, contributor, value):
+    cfg = _config()
+    cfg["role_fit"].update(it_ic=2, engineering_ic=2)
+    cfg["role_fit"][leader] = 2.5
+    cfg["role_fit"][contributor] = value
+    path = _write(tmp_path, cfg)
+    with pytest.raises(ValueError) as error:
+        S.load_scoring_config(path)
+    assert path in str(error.value)
+    assert f"role_fit.{leader}" in str(error.value)
+    assert f"role_fit.{contributor}" in str(error.value)
+
+
+@pytest.mark.parametrize("key", [key for key in _config()["role_fit"] if key != "excluded"])
+def test_excluded_must_not_exceed_any_role(tmp_path, key):
+    cfg = _config()
+    cfg["role_fit"] = {name: 5 for name in cfg["role_fit"]}
+    cfg["role_fit"]["excluded"] = 2
+    cfg["role_fit"][key] = 1
+    with pytest.raises(ValueError, match=rf"role_fit.excluded.*role_fit.{key}"):
+        S.load_scoring_config(_write(tmp_path, cfg))
+
+
+def test_valid_role_levels_allow_equal_excluded_and_independent_management(tmp_path):
+    cfg = _config()
+    cfg["role_fit"].update(it_leadership=5, engineering_leadership=4,
+                           it_ic=1, engineering_ic=1, management_only=5,
+                           no_signal=1, excluded=1)
+    assert S.load_scoring_config(_write(tmp_path, cfg)) == cfg
+
+
+@pytest.mark.parametrize("section,key,value", [("language", "de", True),
+                                              ("role_fit", "engineering_leadership", 2.5),
+                                              ("role_fit", "excluded", 2)])
+def test_invalid_language_role_fails_eager_import(tmp_path, section, key, value):
+    cfg = _config()
+    cfg[section][key] = value
+    env = dict(os.environ, SCORING_CONFIG=_write(tmp_path, cfg),
+               PYTHONPATH=os.path.dirname(S.__file__))
+    result = subprocess.run([sys.executable, "-c", "import scoring_config"],
+                            env=env, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert env["SCORING_CONFIG"] in result.stderr and f"{section}.{key}" in result.stderr

@@ -9,4 +9,5 @@ unknown score. Errors identify file and field/tier.
 - Production scorer and shipped defaults unchanged.
 - Story 1 finalised after verified merge #361 (`6fe6896`).
 
-Review/merge pending. S3 language/role validation remains next.
+PR #362 passed review with zero blockers/warnings and merged as `2debfb9`.
+Story 2 is finalised on main. S3 language/role validation remains next.
