@@ -33,7 +33,15 @@
 
 ### Operational Acceptance Pending
 
-- No live warm-up was launched during implementation.
+- Run `52328809488` was launched on main with `location_geocode_max=400`.
+  Both the initial and validation-loop scrape received 400 and passed.
+- Attempt 1 failed at final own-ad verification after LinkedIn HTTP 429 retries.
+  Attempt 2 passed that fetch but failed to resolve the own-ad label `Frankfurt`.
+  Both attempts skipped post-job cache saving; neither satisfies warm-up acceptance.
+- The short `Frankfurt` label now uses the canonical `Frankfurt am Main` lookup,
+  matching Nominatim's verified city name and reusing its existing positive cache
+  instead of the stale negative short-name entry. Explicit `Frankfurt (Oder)` is
+  unchanged. Coordinates and region still require actual geocoder evidence.
 - The maintainer must run the workflow once with `location_geocode_max=400`
   and verify successful post-job cache saving, then return to default 150.
   This is live scraping and may publish an issue.

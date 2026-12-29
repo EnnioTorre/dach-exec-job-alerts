@@ -263,6 +263,48 @@ class TestGeocodeAddressDetails:
         assert result["display"] == "Zürich, Zürich, Schweiz"
         assert result["coords"] == coords
 
+    def test_frankfurt_reuses_verified_main_cache_over_negative_short_name(self, monkeypatch):
+        coords = (50.1106444, 8.6820917)
+        locations._LOCATION_CACHE.update({
+            "frankfurt": None,
+            "frankfurt am main": dict(
+                place="Frankfurt am Main", region="Hessen", country="Deutschland",
+                coords=coords, result_class="boundary", result_type="administrative"),
+        })
+        monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: pytest.fail("unexpected lookup"))
+        result = locations.normalize_location("Frankfurt")
+        assert result["display"] == "Frankfurt am Main, Hessen, Deutschland"
+        assert result["coords"] == coords
+
+    def test_frankfurt_short_name_accepts_verified_nominatim_response(self, monkeypatch):
+        calls = []
+        payload = [{"lat": "50.1106444", "lon": "8.6820917", "class": "boundary",
+                    "type": "administrative", "name": "Frankfurt am Main", "address": {
+                        "city": "Frankfurt am Main", "state": "Hessen", "ISO3166-2-lvl4": "DE-HE",
+                        "country": "Deutschland", "country_code": "de"}}]
+
+        def fetch(*args, **kwargs):
+            calls.append(kwargs["params"]["q"])
+            return type("Response", (), {"status_code": 200, "json": lambda self: payload})()
+
+        monkeypatch.setattr(locations.requests, "get", fetch)
+        result = locations.normalize_location("Frankfurt")
+        assert calls == ["frankfurt am main"]
+        assert result["display"] == "Frankfurt am Main, Hessen, Deutschland"
+        assert result["coords"] == (50.1106444, 8.6820917)
+
+    def test_explicit_frankfurt_oder_is_not_rewritten_to_main(self, monkeypatch):
+        record = dict(place="Frankfurt (Oder)", region="Brandenburg", country="Deutschland",
+                      coords=(52.341, 14.551), result_class="boundary", result_type="administrative")
+        locations._LOCATION_CACHE["frankfurt (oder)"] = record
+        monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: pytest.fail("unexpected lookup"))
+        assert locations._geocode_address("Frankfurt (Oder)") == record
+        assert not locations._record_matches_query("Frankfurt", record)
+
+    def test_frankfurt_alias_does_not_invent_a_location_on_geocoder_miss(self, monkeypatch):
+        monkeypatch.setattr(locations, "_geocode_lookup", lambda *a, **k: None)
+        assert locations.normalize_location("Frankfurt")["display"] == "—, —, —"
+
     def test_addressdetails_cached_place_makes_no_second_call(self, monkeypatch):
         def _boom(*a, **k):
             raise AssertionError("network called for a cached place")
