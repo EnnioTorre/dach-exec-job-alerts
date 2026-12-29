@@ -1,0 +1,21 @@
+{
+  "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
+  "distance": {
+    "tiers": [
+      {"max_km": 25, "score": 5.0},
+      {"max_km": 100, "score": 4.7},
+      {"max_km": 250, "score": 4.2},
+      {"max_km": 450, "score": 3.5},
+      {"max_km": 700, "score": 2.8},
+      {"max_km": 900, "score": 2.2}
+    ],
+    "beyond": 1.8,
+    "unknown": 1.8
+  },
+  "language": {"en": 5.0, "de": 3.0, "other": 1.2},
+  "role_fit": {
+    "it_leadership": 5.0, "engineering_leadership": 4.0,
+    "it_ic": 2.5, "engineering_ic": 2.0,
+    "management_only": 1.5, "no_signal": 1.0, "excluded": 1.0
+  }
+}

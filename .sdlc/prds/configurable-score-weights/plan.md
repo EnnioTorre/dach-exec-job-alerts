@@ -262,6 +262,7 @@ the contract before any optional live tuning.
 
 ## Status
 
-Planning complete; S1-S9 pending specification and implementation. The PRD is
-planned, not implemented or accepted. No runtime scoring configuration exists
-on main yet.
+S1 is specified and implemented in the preparatory loader slice; review/merge
+is pending. See [its implementation record](../../tasks/scoring-config-weights-loader/finalisation.md).
+S2-S9 remain pending specification and implementation. The PRD is planned,
+not accepted. Production scoring has not been wired to the new config.
