@@ -2,7 +2,7 @@
 id: prd-ai-enrichment-reliability
 status: closed
 created: 2026-11-12
-updated: 2026-12-28
+updated: 2026-12-29
 phase: closeout
 author: "EnnioTorre"
 ---
@@ -11,8 +11,12 @@ author: "EnnioTorre"
 
 The implementation backlog is closed: all accepted stories are delivered and
 Story 13 remains rejected by owner decision. The [plan](plan.md) records the
-merge and switch-on evidence. The Story 12 Copilot-terms check remains an
-external follow-up; closure does not certify legal or service-terms approval.
+merge and switch-on evidence. The presumed restriction on scheduled Copilot
+use was not substantiated and is withdrawn as a closure blocker.
+The [Actions billing documentation](https://docs.github.com/en/billing/concepts/product-billing/github-actions#how-use-of-github-actions-is-measured)
+confirms free standard runners for public repositories; its AI-credit statement
+concerns Copilot code review, not this pipeline's CLI enrichment calls.
+This closeout does not claim that CLI AI usage is free or certify service terms.
 
 # PRD: Working, Visible AI Enrichment (via GitHub Copilot)
 
@@ -606,8 +610,10 @@ All code references are to `origin/main` @ `8f15a58` (2026-11-12).
   must be retried within the bounded budget and then fail without an invented classification.
 - **Confirmed (probe):** `--output-format json -s` yielded parseable pre-rank and enrichment
   answers; an explicit `gpt-6-luna` call and source suggestions still need proof-run validation.
-- **Outstanding external check:** whether the account's Copilot terms permit unattended daily
-  batch use; the owner should verify before enabling AI. No terms approval is claimed here.
+- **Closeout correction (2026-12-29):** no restriction on scheduled daily batch use
+  was established. The previously presumed terms check is withdrawn as a delivery
+  blocker, not reported as legal approval. Successful AI-enabled workflow runs
+  demonstrate configured access, not a guarantee of free AI usage.
 
 **Governance**
 - **Confirmed (cig-mcp `get_adr_detail`, 2026-11-12):** CIG #359 is L2, Accepted, enforcement

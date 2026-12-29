@@ -26,8 +26,9 @@ than treated as an unresolved city. All 780 combined tests and Ruff passed.
 The PRD delivery backlog is closed; operational acceptance is carried forward:
 Story 17's main budget-400 warm-up completed in run `52492119034`, publishing
 digest #357 and saving `geocode-cache-52492119034` after the job. Its first
-subsequent scheduled-run BAC-20 audit remains outstanding. The historical Story 9 alias-coverage caveat is also
-retained; the delivery audit does not prove every foreign state abbreviation.
+subsequent scheduled-run BAC-20 audit remains outstanding. Story 9's US postal
+state-alias and German-language response follow-up merged in #354 as `a5de785`;
+the historical finite-state-alias delivery caveat is resolved.
 
 The separate IT leadership discovery story #347 is finalised in
 [its closeout](../../tasks/it-leadership-title-coverage/finalisation.md).

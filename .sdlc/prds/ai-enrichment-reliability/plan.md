@@ -11,8 +11,9 @@ prd: ./prd.md
 ## Delivery closeout (2026-12-28)
 
 All accepted implementation stories are delivered. Story 13 remains rejected.
-Story 12's Copilot-terms check is retained as an external acceptance follow-up,
-not reported as completed by this administrative closeout.
+The previously presumed Story 12 restriction on scheduled Copilot use is
+withdrawn as an unsupported closure blocker (2026-12-29). See the
+[PRD closeout](prd.md) for the Actions-compute versus CLI-AI billing distinction.
 
 # Plan: Working, Visible AI Enrichment (via GitHub Copilot)
 
@@ -53,7 +54,7 @@ default from the first stage-migration PR onward**. Today every AI call already 
 merged step removes working behaviour. The fail-loud change (S9) only bites once the operator
 switches AI on (S12). Production issue behavior is verified only through a dedicated test
 repository; no E2E test may publish test issues to the production repository. The owner-side actions
-(Copilot entitlement, optional secret, repository variable, Copilot-terms check) are
+(Copilot entitlement, optional secret, repository variable) are
 listed under External Action Items.
 
 ## Revision Log
@@ -919,4 +920,4 @@ in S12.
 | Switch AI on after the proof runs | `EnnioTorre/dach-exec-job-alerts` | Repository variable `AI_ENRICHMENT=on` (leave unset until then) | EnnioTorre | S12 |
 | ~~Provision an isolated repository for live issue-acceptance tests~~ **Withdrawn (R3): S13 rejected.** | GitHub account | Dedicated non-production repository with Actions enabled; configure only a least-privilege token for its issue read/write/close operations. Never grant the E2E workflow production issue-write access. | EnnioTorre | S13 |
 | ~~Re-run the CIG compliance check for "GitHub Copilot" when cig-mcp is available, and record the verdict in the PRD~~ **Done (R1, 2026-12-03):** `check_compliance` returned `NO_COVERAGE`, recorded in the PRD Consistency Notes; not an approval for RBI use | — (governance) | — | EnnioTorre | none (governance record) |
-| Verify the account's Copilot terms permit unattended daily batch use (PRD "Outstanding external check"; added R1) | GitHub account | None, unless the terms forbid it; then keep `AI_ENRICHMENT` unset and escalate to the PRD | EnnioTorre | S12 |
+| ~~Verify the account's Copilot terms permit unattended daily batch use~~ **Withdrawn (2026-12-29):** no scheduled-use restriction was established; not a closure blocker or a claim of free CLI AI usage | GitHub account | None | EnnioTorre | none |
