@@ -21,7 +21,7 @@ from digest_validation import validate_digest
 from job_expiry import expired
 from job_identity import deduplicate_jobs
 from locations import load_location_cache, save_location_cache
-from scoring import _load_geocode_cache, _save_geocode_cache
+from scoring import _load_geocode_cache, _save_geocode_cache, ranking_weights_text
 
 RAW_JOBS_PATH = "/tmp/jobs/jobs_raw.json"
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
@@ -386,8 +386,7 @@ def _select_digest_jobs(jobs: list[dict]) -> list[dict]:
         return _is_job_ad_url(job.get("application_url") or job.get("source_url") or "")
 
     useful_jobs = [j for j in jobs if _looks_useful(j)]
-    # Rank strictly by the weighted score (distance 35%, language 35%,
-    # IT relevance 30%) computed in rank_jobs.py.
+    # Use the shared scorer's result without additional publication bias.
     return sorted(
         useful_jobs,
         key=lambda j: j.get("score", 0),
@@ -413,7 +412,7 @@ def format_body(data: dict) -> str:
         f"**Sources scraped:** {len(stats)}",
         f"**Total raw listings:** {data.get('total_raw', '?')}",
         f"**After filter + dedup:** {data.get('total_deduped', '?')}",
-        "**Ranking:** weighted formula (distance 35% · language 35% · IT relevance 30%)",
+        f"**Ranking:** weighted formula ({ranking_weights_text()})",
         f"**MCP/AI source merge:** {'✅ Yes' if data.get('extra_sources_merged') else '⚠️ No — Python sources only'}",
         ai_status,
         "",
@@ -434,7 +433,7 @@ def format_body(data: dict) -> str:
     lines += [
         "## 🏆 Top 15 Ranked Roles",
         "",
-        "_Weighted score = distance from Vienna 35% · language 35% · IT relevance 30% (0–5 scale)._",
+        f"_Weighted score = {ranking_weights_text('distance from Vienna')} (0–5 scale)._",
         "",
         "| # | Role | Company | Location | Lang | Score |",
         "|---|------|---------|----------|------|-------|",
