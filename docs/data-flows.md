@@ -128,7 +128,7 @@ that reads/writes it:
 
 ### Changing the ranking formula or filters
 
-- Scoring weights -> `.github/config/scoring.json`; components remain in `score_job()`'s three component functions until their separate wiring stories land
+- Scoring weights and distance tiers/unknown/beyond -> `.github/config/scoring.json`; language/role values remain in component functions until their separate wiring stories land
   (`vienna_distance_score`, `language_score`, `it_management_focus_score`) in
   [scoring.py](../.github/scripts/scoring.py). Distance is geolocated (Nominatim, no static table);
   a geocoding outage fails the run ([ADR-0002](adrs/ADR-0002-no-synthetic-fallback-external-resources.md)).
