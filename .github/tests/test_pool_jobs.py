@@ -28,6 +28,9 @@ def _hermetic_geocode(monkeypatch):
     monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
         **scoring_config.SCORING_CONFIG,
         "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
+        "distance": {"tiers": [dict(max_km=limit, score=score) for limit, score in
+                              ((25, 5), (100, 4.7), (250, 4.2), (450, 3.5), (700, 2.8), (900, 2.2))],
+                     "beyond": 1.8, "unknown": 1.8},
     })
     monkeypatch.setenv("RANK_GEOCODE", "false")
     monkeypatch.setenv("RANK_GEOCODE_CACHE_PATH", "")
