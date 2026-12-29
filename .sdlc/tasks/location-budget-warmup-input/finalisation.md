@@ -42,6 +42,11 @@
   matching Nominatim's verified city name and reusing its existing positive cache
   instead of the stale negative short-name entry. Explicit `Frankfurt (Oder)` is
   unchanged. Coordinates and region still require actual geocoder evidence.
+- Repair-branch verification run `52488742288` succeeded with budget 400,
+  published digest #356 and saved `geocode-cache-52488742288`.
+  Its Top 15 has 15 distinct posting identities and zero unknown regions.
+  This proves the repair, not BAC-20: branch-scoped caches are not a main warm-up,
+  and the first subsequent scheduled-run audit remains outstanding.
 - The maintainer must run the workflow once with `location_geocode_max=400`
   and verify successful post-job cache saving, then return to default 150.
   This is live scraping and may publish an issue.
