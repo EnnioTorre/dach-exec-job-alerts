@@ -11,7 +11,7 @@ Depends on S3 (#363, `6c70a82`). Value: user, tune ranking balance with JSON onl
 (BAC-1/2/9) and see the actual weights (BAC-4). INVEST I/V/E/S/T pass; size M.
 
 Two required PR slices:
-1. Prepare explicit default-weight fixtures in test_scoring.py/test_rank_jobs.py,
+1. Prepare explicit default-weight fixtures in scorer/rank/pool tests,
    covering the current behavior only; finalise S3.
 2. Wire scoring.py, create_issue.py and test_create_issue.py atomically, with
    directly related documentation reconciliation. Retarget/rebase after slice 1
@@ -33,6 +33,10 @@ Use temporary non-default JSON and an isolated subprocess to prove eager
 configuration affects actual scoring and text without a Python file change.
 CT/functional targets BAC-1/2/4/9. Preserve full-suite behavior and run a valid
 20/30/50 config variant. No live test digest or changed production weights.
+
+The pool fixture is required too: a custom-weight full-suite trial exposed two
+existing tests that depend on the default score/order. The preparation slice
+therefore touches test_scoring.py, test_rank_jobs.py and test_pool_jobs.py.
 
 Each PR <=200 changed implementation/test/docs lines, <=3 code files.
 Distance/language/role numeric wiring remains S5-S7.

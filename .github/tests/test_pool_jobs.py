@@ -18,12 +18,17 @@ import pool_jobs
 import pytest
 import rank_jobs
 import scoring
+import scoring_config
 
 _VIENNA_COORDS = (48.2082, 16.3738)
 
 
 @pytest.fixture(autouse=True)
 def _hermetic_geocode(monkeypatch):
+    monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
+        **scoring_config.SCORING_CONFIG,
+        "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
+    })
     monkeypatch.setenv("RANK_GEOCODE", "false")
     monkeypatch.setenv("RANK_GEOCODE_CACHE_PATH", "")
     monkeypatch.delenv("POOL_GEOCODE_MAX", raising=False)
