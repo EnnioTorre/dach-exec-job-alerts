@@ -24,8 +24,9 @@ Journi once, and no reported Hofer posting. EU-only evidence was excluded rather
 than treated as an unresolved city. All 780 combined tests and Ruff passed.
 
 The PRD delivery backlog is closed; operational acceptance is carried forward:
-Story 17's budget-400 warm-up and first subsequent scheduled-run BAC-20 audit
-remain outstanding. The historical Story 9 alias-coverage caveat is also
+Story 17's main budget-400 warm-up completed in run `52492119034`, publishing
+digest #357 and saving `geocode-cache-52492119034` after the job. Its first
+subsequent scheduled-run BAC-20 audit remains outstanding. The historical Story 9 alias-coverage caveat is also
 retained; the delivery audit does not prove every foreign state abbreviation.
 
 The separate IT leadership discovery story #347 is finalised in
@@ -823,5 +824,5 @@ Not covered by any BAC in this PRD; candidates for a new PRD or a `revise-plan`.
 | S14 | ✅ merged | #289 — see [finalisation](../../tasks/multi-place-own-title/finalisation.md) |
 | S15 | ✅ merged | #294 — see [finalisation](../../tasks/scrape-lookup-outage-exit/finalisation.md) |
 | S16 | ✅ merged | #298 — see [finalisation](../../tasks/loop-no-retry-lookup-outage/finalisation.md) |
-| S17 | ✅ merged; operational acceptance pending | #300 — see [finalisation](../../tasks/location-budget-warmup-input/finalisation.md); warm-up/BAC-20 pending |
+| S17 | ✅ merged; main warm-up complete; scheduled acceptance pending | #300, #355 — see [finalisation](../../tasks/location-budget-warmup-input/finalisation.md); main run `52492119034`, digest #357, cache saved; scheduled BAC-20 pending |
 | S18 | ✅ merged and verified | #302, #345 — digests #339, #346 and #352; [finalisation](../../tasks/linkedin-page-header-location/finalisation.md) |
