@@ -31,7 +31,7 @@
   the implementation PR; the spec incorrectly implied otherwise.
 - Supply decimal integer values. No new input-validation policy was introduced.
 
-### Operational Acceptance Pending
+### Operational Warm-up Complete; Scheduled Acceptance Pending
 
 - Run `52328809488` was launched on main with `location_geocode_max=400`.
   Both the initial and validation-loop scrape received 400 and passed.
@@ -47,9 +47,15 @@
   Its Top 15 has 15 distinct posting identities and zero unknown regions.
   This proves the repair, not BAC-20: branch-scoped caches are not a main warm-up,
   and the first subsequent scheduled-run audit remains outstanding.
-- The maintainer must run the workflow once with `location_geocode_max=400`
-  and verify successful post-job cache saving, then return to default 150.
-  This is live scraping and may publish an issue.
+- PR #355 merged as `50f00a3`, fixing the short Frankfurt label without weakening
+  own-ad verification.
+- Main warm-up run `52492119034` succeeded with `location_geocode_max=400`,
+  published digest #357 and saved `geocode-cache-52492119034` in the successful
+  post-job cache step. Both initial scrape and validation-loop scrape used 400.
+  The digest contains 15 distinct posting identities, zero unknown regions,
+  and no row with both city and region unknown.
+- The one-off warm-up is complete. No default was changed: subsequent scheduled
+  runs retain budget 150.
 - BAC-20 (`uat_location_target_after_warmup`) remains unverified until the first
   scheduled run after successful warm-up supplies actual run/digest evidence.
 - Increasing the geocode budget does not repair a missing LinkedIn header.
