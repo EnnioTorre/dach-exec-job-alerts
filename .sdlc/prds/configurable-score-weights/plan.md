@@ -117,7 +117,7 @@ that it already exists. CT = component, SIT = integration, UAT = acceptance.
 - Slug: `scoring-config-weighted-formula`; size M; depends on S3.
 - Value: user -> BAC-1/2/9, change ranking balance with JSON only.
 - Two required small PRs: first prepare default fixtures in `test_scoring.py`
-  and `test_rank_jobs.py`, covering existing behavior only; then atomically
+  and `test_rank_jobs.py` plus `test_pool_jobs.py`, covering existing behavior only; then atomically
   change `scoring.py`, `create_issue.py` and `test_create_issue.py`.
 - Eagerly import validated config, replace formula constants, preserve round and
   clamp, and render both digest weight statements from a shared scorer helper
@@ -266,7 +266,9 @@ S1 is finalised on main via #361 (`6fe6896`).
 See [its implementation record](../../tasks/scoring-config-weights-loader/finalisation.md).
 S2 is finalised on main via #362 (`2debfb9`).
 See [its implementation record](../../tasks/scoring-config-distance-validation/finalisation.md).
-S3 is implemented; review/merge pending.
+S3 is finalised on main via #363 (`6c70a82`).
 See [its implementation record](../../tasks/scoring-config-language-role-validation/finalisation.md).
-S4-S9 remain pending specification and implementation. The PRD is planned,
+S4 is implemented in two dependent PR slices; review/merge pending.
+See [its implementation record](../../tasks/scoring-config-weighted-formula/finalisation.md).
+S5-S9 remain pending specification and implementation. The PRD is planned,
 not accepted. Production scoring has not been wired to the new config.

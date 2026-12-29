@@ -1,6 +1,6 @@
 ---
 id: scoring-config-weighted-formula
-status: in_progress
+status: complete
 created: 2026-12-29
 parent: ../../prds/configurable-score-weights/plan.md
 ---
