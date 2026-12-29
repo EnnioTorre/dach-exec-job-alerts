@@ -2,8 +2,8 @@
 Deterministic ranking scorer, shared by the final rank (``rank_jobs``) and the
 score-and-pool stage (``pool_jobs``) so every row is scored by one formula.
 
-``score_job`` = 0.35·location-distance + 0.35·language + 0.30·IT-management
-focus, clamped to [1, 5]. Location distance is the great-circle distance from a
+``score_job`` uses weights from scoring.json (defaults 0.35/0.35/0.30 for
+distance/language/IT focus), clamped to [1, 5]. Location distance is the great-circle distance from a
 geolocated Vienna origin to the row's geolocated coordinates — the row's
 precomputed coords when present, else a Nominatim geocode of the location string
 (bounded, cached, rate-limited). A legitimate miss or disabled geocoding scores
@@ -14,9 +14,11 @@ import json
 import math
 import os
 import time
+from decimal import Decimal
 
 import position_filter
 import requests
+import scoring_config
 from text_match import _contains_any
 
 # ---------------------------------------------------------------------------
@@ -320,11 +322,22 @@ def it_management_focus_score(title: str) -> float:
     return 1.0
 
 
+def ranking_weights_text(distance_label: str = "distance") -> str:
+    weights = scoring_config.SCORING_CONFIG["weights"]
+    labels = ((distance_label, "location"), ("language", "language"), ("IT relevance", "it_relevance"))
+    parts = []
+    for label, key in labels:
+        percentage = format(Decimal(str(weights[key])) * 100, "f")
+        if "." in percentage:
+            percentage = percentage.rstrip("0").rstrip(".")
+        parts.append(f"{label} {percentage}%")
+    return " · ".join(parts)
+
+
 def score_job(job: dict) -> float:
     ls = _location_distance_score(job)
     lang = language_score(job.get("language_hint", ""))
     focus = it_management_focus_score(job.get("title", ""))
-    # Weighted formula: distance from Vienna 35%, language 35%,
-    # IT relevance 30%. (Salary was dropped: no active source populates it.)
-    raw = 0.35 * ls + 0.35 * lang + 0.30 * focus
+    weights = scoring_config.SCORING_CONFIG["weights"]
+    raw = weights["location"] * ls + weights["language"] * lang + weights["it_relevance"] * focus
     return round(max(1.0, min(5.0, raw)), 1)

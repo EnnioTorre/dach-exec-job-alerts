@@ -14,9 +14,68 @@ so no gh CLI / network calls are triggered.
 import builtins
 import io
 import json
+import os
+import subprocess
+import sys
 
 import create_issue
 import pytest
+import scoring
+import scoring_config
+
+
+@pytest.mark.parametrize("weights,expected", [
+    ((0.35, 0.35, 0.30), "35% · language 35% · IT relevance 30%"),
+    ((0.20, 0.30, 0.50), "20% · language 30% · IT relevance 50%"),
+    ((0, 0.5, 0.5), "0% · language 50% · IT relevance 50%"),
+    ((0.333, 0.333, 0.334), "33.3% · language 33.3% · IT relevance 33.4%"),
+])
+def test_digest_configured_weights_header_and_caption(monkeypatch, weights, expected):
+    monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
+        **scoring_config.SCORING_CONFIG,
+        "weights": dict(zip(("location", "language", "it_relevance"), weights, strict=True)),
+    })
+    body = create_issue.format_body(_sample_data())
+    assert f"**Ranking:** weighted formula (distance {expected})" in body
+    assert f"_Weighted score = distance from Vienna {expected} (0–5 scale)._" in body
+
+
+@pytest.mark.parametrize("weights,expected", [
+    ((0.35, 0.35, 0.30), [4.7, 4.5]),
+    ((0.2, 0.3, 0.5), [4.5, 4.7]),
+    ((0, 0.5, 0.5), [4.5, 5.0]),
+])
+def test_configured_formula_golden_order_and_zero(monkeypatch, weights, expected):
+    monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
+        **scoring_config.SCORING_CONFIG,
+        "weights": dict(zip(("location", "language", "it_relevance"), weights, strict=True)),
+    })
+    monkeypatch.setattr(scoring, "_location_distance_score", lambda job: job["distance_score"])
+    jobs = [dict(title="Head of Engineering", language_hint="en", distance_score=5),
+            dict(title="Head of Software Engineering", language_hint="en", distance_score=3.5)]
+    assert [scoring.score_job(job) for job in jobs] == expected
+    if weights[0] == 0:
+        jobs[1]["distance_score"] = 1.8
+        assert scoring.score_job(jobs[1]) == expected[1]
+
+
+def test_config_only_override_changes_real_score_and_digest(tmp_path):
+    cfg = scoring_config.load_scoring_config()
+    cfg["weights"] = {"location": 0.2, "language": 0.3, "it_relevance": 0.5}
+    path = tmp_path / "scoring.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    env = dict(os.environ, SCORING_CONFIG=str(path), RANK_GEOCODE="false",
+               PYTHONPATH=os.path.dirname(scoring.__file__))
+    code = (
+        "import scoring, create_issue; "
+        "job=dict(title='Head of Software Engineering', language_hint='en', place='—', region='—'); "
+        "print(scoring.score_job(job)); print(create_issue.format_body({'jobs':[]}))"
+    )
+    result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("4.4\n")
+    assert "**Ranking:** weighted formula (distance 20% · language 30% · IT relevance 50%)" in result.stdout
+    assert "_Weighted score = distance from Vienna 20% · language 30% · IT relevance 50%" in result.stdout
 
 
 def _sample_data():

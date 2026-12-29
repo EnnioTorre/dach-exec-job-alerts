@@ -110,7 +110,7 @@ or coordinates.
 | Symbol | File | Responsibility | Key signature |
 |---|---|---|---|
 | `normalize_location` | locations.py | Skip known non-place text, validate geocoder/cache matches, resolve hierarchical locations to their stated city, and choose nearest-to-Vienna only for genuine alternatives; preserve `{place, region, country, coords, display}` | `(raw) -> location` |
-| `score_job` | scoring.py | `0.35·loc + 0.35·lang + 0.30·relevance`, clamp [1,5] | `(job) -> float` |
+| `score_job` | scoring.py | Weights from `.github/config/scoring.json` (defaults `0.35·loc + 0.35·lang + 0.30·relevance`), clamp [1,5] | `(job) -> float` |
 | `vienna_distance_score` | scoring.py | Distance score from a **geolocated** Vienna origin (Nominatim); no static coordinate table | `(location) -> float` |
 | `language_score` | scoring.py | en=5.0, de=3.0, other=1.2 | `(hint, company) -> float` |
 | `it_management_focus_score` | scoring.py | Role-fit tiers (mgmt+IT=5.0 … non-IT=1.0) | `(title) -> float` |
