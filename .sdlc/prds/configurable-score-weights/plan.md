@@ -271,6 +271,8 @@ See [its implementation record](../../tasks/scoring-config-language-role-validat
 S4 is finalised on main via #364 (`51fb891`) and recovery #366 (`d4adba1`).
 The original #365 merged into its feature base; #366 recovered the reviewed activation.
 See [its implementation record](../../tasks/scoring-config-weighted-formula/finalisation.md).
-S5-S9 remain pending specification and implementation. The PRD is planned,
+S5 is implemented in two small slices; review/merge pending.
+See [its implementation record](../../tasks/scoring-config-distance-tiers/finalisation.md).
+S6-S9 remain pending specification and implementation. The PRD is planned,
 not accepted. Production weights and digest text now use the same scoring config;
-distance/language/role sub-score wiring remains pending in S5-S7.
+distance wiring is implemented pending merge; language/role wiring remains S6-S7.

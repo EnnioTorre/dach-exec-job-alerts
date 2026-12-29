@@ -6,8 +6,9 @@ score-and-pool stage (``pool_jobs``) so every row is scored by one formula.
 distance/language/IT focus), clamped to [1, 5]. Location distance is the great-circle distance from a
 geolocated Vienna origin to the row's geolocated coordinates — the row's
 precomputed coords when present, else a Nominatim geocode of the location string
-(bounded, cached, rate-limited). A legitimate miss or disabled geocoding scores
-as the farthest band; a Nominatim outage fails the run rather than fabricating a value (ADR-0002).
+(bounded, cached, rate-limited). Distance bands and unknown scores also come
+from scoring.json (unknown defaults to the farthest band); a Nominatim outage
+fails the run rather than fabricating a value (ADR-0002).
 """
 
 import json
@@ -56,7 +57,7 @@ def _origin() -> tuple[float, float] | None:
 # honour the OSM usage policy (<=1 req/s). Per ADR-0002 a transport/service
 # failure is retried and then RAISED (the run fails loudly) rather than
 # fabricating a value; a legitimate miss (200 + no match), operator-disable, or an
-# exhausted budget returns None (an honest "unknown", scored as the farthest band).
+# exhausted budget returns None (an honest "unknown", scored by the configured unknown value).
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _DEFAULT_GEOCODE_UA = (
     "dach-exec-job-alerts/1.0 (+https://github.com/EnnioTorre/dach-exec-job-alerts)"
@@ -227,21 +228,13 @@ def _distance_from_vienna_km(location: str) -> float | None:
 
 
 def _distance_to_score(d: float | None) -> float:
+    distance = scoring_config.SCORING_CONFIG["distance"]
     if d is None:
-        return 1.8  # unknown ranks with the farthest band, never above a known place
-    if d <= 25:
-        return 5.0
-    if d <= 100:
-        return 4.7
-    if d <= 250:
-        return 4.2
-    if d <= 450:
-        return 3.5
-    if d <= 700:
-        return 2.8
-    if d <= 900:
-        return 2.2
-    return 1.8
+        return distance["unknown"]
+    for tier in distance["tiers"]:
+        if d <= tier["max_km"]:
+            return tier["score"]
+    return distance["beyond"]
 
 
 def vienna_distance_score(location: str) -> float:
@@ -251,7 +244,7 @@ def vienna_distance_score(location: str) -> float:
 def _location_distance_score(job: dict) -> float:
     """Distance sub-score from the row's geolocated coords when present (so two
     spellings of a place score identically), else by geolocating the location
-    string. Scores as the farthest band when coordinates cannot be resolved."""
+    string. Uses the configured unknown score when coordinates cannot be resolved."""
     if job.get("place") == "—" and job.get("region") == "—":
         return _distance_to_score(None)
     origin = _origin()

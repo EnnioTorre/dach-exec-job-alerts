@@ -15,9 +15,78 @@ and seeding the Vienna origin from the cache, mirroring the persistent cache in
 production.
 """
 
+import json
+import os
+import subprocess
+import sys
+
 import pytest
 import scoring
 import scoring_config
+
+
+@pytest.mark.parametrize("distance,expected", [
+    (0, 4.5), (25.49, 4.5), (25.5, 4.5), (25.51, 3),
+    (99.99, 3), (100, 3), (100.01, 1.2), (None, 5),
+])
+def test_configured_distance_boundaries(monkeypatch, distance, expected):
+    scoring_config.SCORING_CONFIG["distance"] = {
+        "tiers": [{"max_km": 25.5, "score": 4.5}, {"max_km": 100, "score": 3}],
+        "beyond": 1.2, "unknown": 5,
+    }
+    assert scoring._distance_to_score(distance) == expected
+
+
+@pytest.mark.parametrize("limit,score,next_score", [
+    (25, 5, 4.7), (100, 4.7, 4.2), (250, 4.2, 3.5),
+    (450, 3.5, 2.8), (700, 2.8, 2.2), (900, 2.2, 1.8),
+])
+def test_default_distance_boundaries_golden(limit, score, next_score):
+    assert scoring._distance_to_score(limit - 0.01) == score
+    assert scoring._distance_to_score(limit) == score
+    assert scoring._distance_to_score(limit + 0.01) == next_score
+
+
+def test_distance_unknown_and_beyond_use_config(monkeypatch):
+    scoring_config.SCORING_CONFIG["distance"] = {
+        "tiers": [{"max_km": 25, "score": 4.5}], "beyond": 2, "unknown": 3,
+    }
+    monkeypatch.setattr(scoring, "_distance_from_vienna_km", lambda location: None)
+    assert scoring.vienna_distance_score("") == 3
+    monkeypatch.setattr(scoring, "_distance_from_vienna_km", lambda location: 900)
+    assert scoring.vienna_distance_score("far") == 2
+
+
+def test_custom_distance_coords_and_overall_score(monkeypatch):
+    scoring_config.SCORING_CONFIG["distance"] = {
+        "tiers": [{"max_km": 25, "score": 4.5}], "beyond": 2, "unknown": 3,
+    }
+    monkeypatch.setattr(scoring, "_distance_from_vienna_km", lambda location: pytest.fail("unexpected lookup"))
+    job = dict(title="Head of Software Engineering", language_hint="en", coords=_VIENNA_COORDS)
+    assert scoring._location_distance_score(job) == 4.5
+    assert scoring.score_job(job) == 4.8
+    job.update(place="—", region="—")
+    assert scoring._location_distance_score(job) == 3
+    assert scoring.score_job(job) == 4.3
+
+
+def test_distance_config_only_override_uses_real_loader(tmp_path):
+    cfg = scoring_config.load_scoring_config()
+    cfg["weights"] = {"location": 0.35, "language": 0.35, "it_relevance": 0.30}
+    cfg["distance"] = {"tiers": [{"max_km": 25, "score": 4.5}], "beyond": 2, "unknown": 3}
+    path = tmp_path / "scoring.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    env = dict(os.environ, SCORING_CONFIG=str(path), RANK_GEOCODE="false",
+               PYTHONPATH=os.path.dirname(scoring.__file__))
+    code = (
+        "import scoring; print(scoring._distance_to_score(25)); "
+        "print(scoring._distance_to_score(26)); "
+        "print(scoring.score_job(dict(title='Head of Software Engineering', "
+        "language_hint='en', place='—', region='—')))"
+    )
+    result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "4.5\n2\n4.3\n"
 
 # Vienna reference coordinates, used only to seed the geocode cache so the
 # geolocated origin resolves offline in tests (the scorer holds no such constant).
