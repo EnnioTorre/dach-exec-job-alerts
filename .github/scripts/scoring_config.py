@@ -67,8 +67,22 @@ def _validate_distance(distance: dict, path: str) -> None:
         raise ValueError(f"{path}: distance.beyond must be <= distance.tiers[{len(tiers) - 1}].score")
 
 
+def _validate_language_role(cfg: dict, path: str) -> None:
+    for section in ("language", "role_fit"):
+        for key, value in cfg[section].items():
+            _score(value, f"{section}.{key}", path)
+    roles = cfg["role_fit"]
+    for key, value in roles.items():
+        if roles["excluded"] > value:
+            raise ValueError(f"{path}: role_fit.excluded must be <= role_fit.{key}")
+    for leader in ("it_leadership", "engineering_leadership"):
+        for contributor in ("it_ic", "engineering_ic"):
+            if roles[leader] <= roles[contributor]:
+                raise ValueError(f"{path}: role_fit.{leader} must be > role_fit.{contributor}")
+
+
 def load_scoring_config(path: str = SCORING_CONFIG_PATH) -> dict:
-    """Validate structure, weights and distance; language/role policies follow in S3."""
+    """Load the complete scoring contract; invalid values raise path-prefixed errors."""
     try:
         with open(path, encoding="utf-8") as stream:
             cfg = json.load(stream, object_pairs_hook=_unique_object)
@@ -90,6 +104,7 @@ def load_scoring_config(path: str = SCORING_CONFIG_PATH) -> dict:
     if abs(total - Decimal("1")) > Decimal("0.001"):
         raise ValueError(f"{path}: weights total {total:.6g}; must be 1.00 +/- 0.001")
     _validate_distance(cfg["distance"], path)
+    _validate_language_role(cfg, path)
     return cfg
 
 
