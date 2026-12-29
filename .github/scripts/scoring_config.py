@@ -34,8 +34,41 @@ def _keys(value: object, expected: set[str], label: str, path: str) -> None:
         raise ValueError(f"{path}: {label}: missing keys {missing}; unexpected keys {unexpected}")
 
 
+def _number(value: object, label: str, path: str) -> None:
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or isinstance(value, float) and not math.isfinite(value)):
+        raise ValueError(f"{path}: {label} must be a finite number (not boolean)")
+
+
+def _score(value: object, label: str, path: str) -> None:
+    _number(value, label, path)
+    if not 1 <= value <= 5:
+        raise ValueError(f"{path}: {label} must be within [1, 5]")
+
+
+def _validate_distance(distance: dict, path: str) -> None:
+    tiers = distance["tiers"]
+    if not tiers:
+        raise ValueError(f"{path}: distance.tiers must contain at least one tier")
+    previous_limit, previous_score = 0, 5
+    for index, tier in enumerate(tiers):
+        label = f"distance.tiers[{index}]"
+        limit, score = tier["max_km"], tier["score"]
+        _number(limit, f"{label}.max_km", path)
+        _score(score, f"{label}.score", path)
+        if limit <= previous_limit:
+            raise ValueError(f"{path}: {label}.max_km must be positive and strictly increasing")
+        if score > previous_score:
+            raise ValueError(f"{path}: {label}.score must not increase with distance")
+        previous_limit, previous_score = limit, score
+    for key in ("beyond", "unknown"):
+        _score(distance[key], f"distance.{key}", path)
+    if distance["beyond"] > previous_score:
+        raise ValueError(f"{path}: distance.beyond must be <= distance.tiers[{len(tiers) - 1}].score")
+
+
 def load_scoring_config(path: str = SCORING_CONFIG_PATH) -> dict:
-    """Validate section structure and weights; sub-score policies follow in S2/S3."""
+    """Validate structure, weights and distance; language/role policies follow in S3."""
     try:
         with open(path, encoding="utf-8") as stream:
             cfg = json.load(stream, object_pairs_hook=_unique_object)
@@ -56,6 +89,7 @@ def load_scoring_config(path: str = SCORING_CONFIG_PATH) -> dict:
     total = sum(Decimal(str(value)) for value in cfg["weights"].values())
     if abs(total - Decimal("1")) > Decimal("0.001"):
         raise ValueError(f"{path}: weights total {total:.6g}; must be 1.00 +/- 0.001")
+    _validate_distance(cfg["distance"], path)
     return cfg
 
 

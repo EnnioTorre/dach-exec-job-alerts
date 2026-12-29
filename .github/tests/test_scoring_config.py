@@ -108,3 +108,73 @@ def test_shipped_config_and_eager_override(tmp_path):
                             env=env, capture_output=True, text=True)
     assert result.returncode != 0
     assert env["SCORING_CONFIG"] in result.stderr and "weights total" in result.stderr
+
+
+@pytest.mark.parametrize("tiers", [
+    [], [{"max_km": 0, "score": 5}], [{"max_km": -1, "score": 5}],
+    [{"max_km": 25, "score": 5}, {"max_km": 25, "score": 4}],
+    [{"max_km": 100, "score": 5}, {"max_km": 25, "score": 4}],
+    [{"max_km": 25, "score": 4}, {"max_km": 100, "score": 5}],
+])
+def test_distance_tier_order_and_bounds(tmp_path, tiers):
+    cfg = _config()
+    cfg["distance"]["tiers"] = tiers
+    path = _write(tmp_path, cfg)
+    with pytest.raises(ValueError, match="distance.tiers") as error:
+        S.load_scoring_config(path)
+    assert path in str(error.value)
+
+
+@pytest.mark.parametrize("field", ["max_km", "score"])
+@pytest.mark.parametrize("value", [True, False, None, "3", [], {}, float("nan"),
+                                  float("inf"), -float("inf")])
+def test_distance_tier_rejects_invalid_numbers(tmp_path, field, value):
+    cfg = _config()
+    cfg["distance"]["tiers"][0][field] = value
+    with pytest.raises(ValueError, match=rf"distance.tiers\[0\].{field}"):
+        S.load_scoring_config(_write(tmp_path, cfg))
+
+
+@pytest.mark.parametrize("field", ["beyond", "unknown"])
+@pytest.mark.parametrize("value", [0.99, 5.01, True, False, None, "3", [], {},
+                                  float("nan"), float("inf"), -float("inf")])
+def test_distance_terminal_scores_reject_invalid_values(tmp_path, field, value):
+    cfg = _config()
+    cfg["distance"][field] = value
+    with pytest.raises(ValueError, match=f"distance.{field}"):
+        S.load_scoring_config(_write(tmp_path, cfg))
+
+
+@pytest.mark.parametrize("value", [0.99, 5.01])
+def test_distance_tier_score_range(tmp_path, value):
+    cfg = _config()
+    cfg["distance"]["tiers"][0]["score"] = value
+    with pytest.raises(ValueError, match=r"distance.tiers\[0\].score.*\[1, 5\]"):
+        S.load_scoring_config(_write(tmp_path, cfg))
+
+
+def test_beyond_must_not_exceed_last_tier(tmp_path):
+    cfg = _config()
+    cfg["distance"]["tiers"] = [{"max_km": 25, "score": 4}, {"max_km": 100, "score": 2}]
+    cfg["distance"]["beyond"] = 2.1
+    with pytest.raises(ValueError, match=r"distance.beyond.*distance.tiers\[1\].score"):
+        S.load_scoring_config(_write(tmp_path, cfg))
+
+
+@pytest.mark.parametrize("unknown", [1, 5])
+def test_unknown_distance_range_without_order_constraint(tmp_path, unknown):
+    cfg = _config()
+    cfg["distance"] = {"tiers": [{"max_km": 0.5, "score": 4}, {"max_km": 1.5, "score": 4}],
+                       "beyond": 4, "unknown": unknown}
+    assert S.load_scoring_config(_write(tmp_path, cfg)) == cfg
+
+
+def test_invalid_distance_fails_eager_import(tmp_path):
+    cfg = _config()
+    cfg["distance"]["tiers"] = []
+    env = dict(os.environ, SCORING_CONFIG=_write(tmp_path, cfg),
+               PYTHONPATH=os.path.dirname(S.__file__))
+    result = subprocess.run([sys.executable, "-c", "import scoring_config"],
+                            env=env, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert env["SCORING_CONFIG"] in result.stderr and "at least one tier" in result.stderr
