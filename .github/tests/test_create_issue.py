@@ -49,6 +49,7 @@ def test_configured_formula_golden_order_and_zero(monkeypatch, weights, expected
     monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
         **scoring_config.SCORING_CONFIG,
         "weights": dict(zip(("location", "language", "it_relevance"), weights, strict=True)),
+        "language": {"en": 5.0, "de": 3.0, "other": 1.2},
     })
     monkeypatch.setattr(scoring, "_location_distance_score", lambda job: job["distance_score"])
     jobs = [dict(title="Head of Engineering", language_hint="en", distance_score=5),
@@ -63,6 +64,7 @@ def test_config_only_override_changes_real_score_and_digest(tmp_path):
     cfg = scoring_config.load_scoring_config()
     cfg["weights"] = {"location": 0.2, "language": 0.3, "it_relevance": 0.5}
     cfg["distance"]["unknown"] = 1.8
+    cfg["language"]["en"] = 5.0
     path = tmp_path / "scoring.json"
     path.write_text(json.dumps(cfg), encoding="utf-8")
     env = dict(os.environ, SCORING_CONFIG=str(path), RANK_GEOCODE="false",
