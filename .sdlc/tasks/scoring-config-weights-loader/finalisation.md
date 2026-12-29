@@ -13,4 +13,5 @@ S2/S3 still own numeric sub-score validation before activation in S4.
 - Editable shipped values are validated without permanently pinning them in tests.
 - No external network, live workflow or production weight change was required.
 
-Implementation complete; PR review/merge remains pending. S2 is the next story.
+PR #361 passed review with zero blockers/warnings and merged as `6fe6896`.
+Story 1 is finalised on main. S2 is the next story.
