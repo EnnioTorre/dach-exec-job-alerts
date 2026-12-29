@@ -20,6 +20,14 @@ from the shared validated config and isolates digest golden-score assumptions.
 - Activation changes three code/test files and 87 code/test/docs lines;
   preparation changes three test files and three code lines (SDLC excluded).
 
-Both slices need review/merge. Merge #372 first, then retarget/rebase activation
-onto main before merging. Verify main ancestry, not only the PR merged state.
+Story 6 is finalised on main:
+- Preparation #372 merged as `cd0864e`.
+- Original activation #373 merged into the preparation branch, not main.
+  Recovery #374 delivered the identical reviewed patch to main as `00f0717`.
+- Recovery was squash-merged: its original head is not an ancestor, but its
+  complete tree is identical to merged main (verified with git diff).
+- Both original slices passed comment-only review with zero blockers/warnings;
+  recovery range-diff was unchanged and CI passed before the owner merged it.
+- All 261 targeted scorer/rank/pool/digest tests passed again on merged main.
+
 S7 role-fit numeric wiring remains next; the PRD is not accepted.
