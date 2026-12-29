@@ -10,4 +10,5 @@ level. Language preferences remain freely tunable.
 - Shipped defaults and production scoring remain unchanged.
 - Story 2 finalised after verified merge #362 (`2debfb9`).
 
-Review/merge pending. S4 activates weights and matching digest text atomically.
+PR #363 merged as `6c70a82`. Story 3 is finalised on main.
+S4 activates weights and matching digest text atomically.

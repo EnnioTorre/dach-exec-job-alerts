@@ -17,6 +17,7 @@ production.
 
 import pytest
 import scoring
+import scoring_config
 
 # Vienna reference coordinates, used only to seed the geocode cache so the
 # geolocated origin resolves offline in tests (the scorer holds no such constant).
@@ -35,6 +36,10 @@ def test_country_only_unknown_location_cannot_use_country_centroid(monkeypatch, 
 
 @pytest.fixture(autouse=True)
 def _geocoding_off_by_default(monkeypatch):
+    monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
+        **scoring_config.SCORING_CONFIG,
+        "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
+    })
     # Distance scoring geolocates both the origin and the location; keep tests
     # hermetic by disabling live geocoding and seeding the origin from cache.
     monkeypatch.setenv("RANK_GEOCODE", "false")
