@@ -19,10 +19,15 @@ import position_filter
 import pytest
 import rank_jobs
 import scoring
+import scoring_config
 
 
 @pytest.fixture(autouse=True)
 def _geocoding_off_by_default(monkeypatch):
+    monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
+        **scoring_config.SCORING_CONFIG,
+        "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
+    })
     # The scorer (in `scoring`) geolocates both the Vienna origin and the row's
     # location; keep the ranking tests hermetic by disabling live geocoding and
     # seeding the origin from cache, mirroring the persistent cache in production.
