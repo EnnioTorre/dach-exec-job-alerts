@@ -2,8 +2,8 @@
 id: prd-job-ad-location-accuracy
 status: closed
 created: 2026-11-12
-updated: 2026-12-28
-phase: start
+updated: 2026-12-29
+phase: closeout
 author: "EnnioTorre"
 ---
 
@@ -14,9 +14,11 @@ author: "EnnioTorre"
 All implementation stories are delivered on main. Story 18 and the regression
 repair were finalised through #345; follow-up publication handling merged in
 #351. See the [delivery plan](plan.md) for the successful published-digest audits.
-The delivery backlog is closed. Acceptance follow-ups remain for Story 17's budget-400 warm-up and the first
-subsequent scheduled-run BAC-20 check. This delivery status does not certify
-that operational check or waive the retained Story 9 alias-coverage caveat.
+The delivery backlog is closed. Story 9's country-aware state-alias follow-up
+merged in #354. Story 17's main budget-400 warm-up succeeded in run `52492119034`,
+published #357 and saved its main-scoped cache. Only the first subsequent
+scheduled-run BAC-20 check remains an operational follow-up; delivery closure
+does not report that future audit as complete.
 
 ## Problem / Opportunity
 

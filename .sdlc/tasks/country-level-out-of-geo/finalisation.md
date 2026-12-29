@@ -11,7 +11,9 @@ Kalifornien and Vereinigte Staaten von Amerika, with verified US-CA identity.
 That state identity survives cache save/load, and mismatched country or state
 identifiers are rejected. All 791 repository tests and Ruff passed.
 Budget exhaustion is already covered by no-cache-on-skip tests.
-This follow-up still requires merge before the delivery caveat is closed on main.
+PR #354 merged on main as `a5de785`. The historical finite-state-alias delivery
+caveat is resolved; the earlier review and process findings below remain a
+historical record, not a claim that the merged follow-up is outstanding.
 
 ### Correction Analysis
 
