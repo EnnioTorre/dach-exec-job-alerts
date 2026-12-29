@@ -17,6 +17,14 @@ clamp and geocode outage behavior remain unchanged.
   (defaults still farthest band) without claiming invented coordinates.
 - Activation changes three code/test files; 119 code/test/docs lines.
 
-Both slices need review/merge. Merge #368 first, then retarget/rebase activation
-onto main before merging. Verify activation on main, not just a merged PR state.
+Story 5 is finalised on main:
+- Preparation #368 merged as `f1157c8`.
+- Activation #369 was retargeted/rebased onto main after preparation merged.
+  Range-diff confirmed the reviewed patch was unchanged at rebased head `e3f1c82`.
+- #369 merged into main as `13b76e9`; the activation head is verified as an
+  ancestor of origin/main.
+- Both slices passed comment-only review with zero blockers/warnings.
+  Rebased activation CI passed before the owner merged it.
+- On merged main, all 241 targeted scorer/rank/pool/digest tests passed.
+
 S6 language-score wiring remains next.
