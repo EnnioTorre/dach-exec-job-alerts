@@ -76,7 +76,7 @@ legacy `Scraped / Unique / Shortlist / Top-15 / Yield` table.
 |---|---|
 | Score weights configured in `.github/config/scoring.json` (defaults `0.35·location + 0.35·language + 0.30·IT-relevance`), clamped [1.0, 5.0]; tuning affects candidate pool admission and final ordering, and digest text uses the same weights | `score_job` scoring.py |
 | Distance tiers, beyond and unknown scores in `.github/config/scoring.json` (defaults ≤25km→5.0 … >900km→1.8, unknown→1.8); geolocated Vienna origin unchanged | `vienna_distance_score` scoring.py |
-| Language: en=5.0, de=3.0, other=1.2 | `language_score` scoring.py |
+| Language scores configured in `.github/config/scoring.json` (defaults en=5.0, de=3.0, other=1.2); detection unchanged | `language_score` scoring.py |
 | Role fit: mgmt+IT=5.0 … non-IT=1.0 | `it_management_focus_score` scoring.py |
 | English roles preferred on ties / reorder | `rank_jobs.py main()` L694 |
 | Per-source cap ≤50% of list (min 10) for diversity | `rank_jobs.py main()` L713 |

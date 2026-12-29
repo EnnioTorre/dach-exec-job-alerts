@@ -23,16 +23,6 @@ import scoring_config
 from text_match import _contains_any
 
 # ---------------------------------------------------------------------------
-# Language priority (0–5 scale, used by `language_score`)
-#   English → high (primary target audience)
-#   German  → medium (acceptable)
-#   rest    → low (any other language)
-# ---------------------------------------------------------------------------
-LANGUAGE_SCORE_HIGH = 5.0
-LANGUAGE_SCORE_MEDIUM = 3.0
-LANGUAGE_SCORE_LOW = 1.2
-
-# ---------------------------------------------------------------------------
 # Scoring helpers
 # ---------------------------------------------------------------------------
 
@@ -261,18 +251,18 @@ def _location_distance_score(job: dict) -> float:
 
 def language_score(language_hint: str, company: str = "") -> float:
     """
-    Score a posting by its language: English (target audience) ranks high,
-    German ranks medium, and any other language ("rest") ranks low.
+    Score a posting using configured en/de/other values (defaults 5/3/1.2).
 
     ``company`` is accepted for backward compatibility but no longer affects
     the score — the language policy is now a simple three-way mapping.
     """
     lang = (language_hint or "").strip().lower()
+    scores = scoring_config.SCORING_CONFIG["language"]
     if lang == "en":
-        return LANGUAGE_SCORE_HIGH
+        return scores["en"]
     if lang == "de":
-        return LANGUAGE_SCORE_MEDIUM
-    return LANGUAGE_SCORE_LOW
+        return scores["de"]
+    return scores["other"]
 
 
 def it_management_focus_score(title: str) -> float:
