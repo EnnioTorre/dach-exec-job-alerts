@@ -148,6 +148,8 @@ that it already exists. CT = component, SIT = integration, UAT = acceptance.
 - Slug: `scoring-config-language-scores`; size S; depends on S5.
 - Value: user -> BAC-12, tune language preference without changing detection.
 - Files: `scoring.py`, `test_scoring.py`; related docs.
+- Two small PRs: prepare default-language fixtures in scorer/rank/pool tests,
+  then activate scoring and isolate remaining digest golden-score assumptions.
 - Preserve language normalization and backward-compatible function signatures.
   Decouple remaining language-value assumptions from shipped config.
 - Tests (CT/functional): `test_custom_german_score_changes_only_german_rows`
@@ -273,6 +275,9 @@ The original #365 merged into its feature base; #366 recovered the reviewed acti
 See [its implementation record](../../tasks/scoring-config-weighted-formula/finalisation.md).
 S5 is finalised on main via #368 (`f1157c8`) and #369 (`13b76e9`).
 See [its implementation record](../../tasks/scoring-config-distance-tiers/finalisation.md).
-S6-S9 remain pending specification and implementation. The PRD is planned,
+S6 is implemented in two slices; review/merge pending (preparation #372).
+See [its implementation record](../../tasks/scoring-config-language-scores/finalisation.md).
+S7-S9 remain pending specification and implementation. The PRD is planned,
 not accepted. Production weights and digest text now use the same scoring config;
-distance tiers, beyond and unknown scores are also wired; language/role wiring remains S6-S7.
+distance tiers, beyond and unknown scores are also wired. Language wiring is
+implemented pending merge; role wiring remains S7.

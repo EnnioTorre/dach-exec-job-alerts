@@ -73,6 +73,7 @@ def test_custom_distance_coords_and_overall_score(monkeypatch):
 def test_distance_config_only_override_uses_real_loader(tmp_path):
     cfg = scoring_config.load_scoring_config()
     cfg["weights"] = {"location": 0.35, "language": 0.35, "it_relevance": 0.30}
+    cfg["language"]["en"] = 5.0
     cfg["distance"] = {"tiers": [{"max_km": 25, "score": 4.5}], "beyond": 2, "unknown": 3}
     path = tmp_path / "scoring.json"
     path.write_text(json.dumps(cfg), encoding="utf-8")
@@ -177,6 +178,58 @@ class TestViennaDistanceScore:
 # ---------------------------------------------------------------------------
 # language_score
 # ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("hint,expected", [
+    ("en", 5), (" EN ", 5), ("de", 3), (" De ", 3), ("fr", 1.2),
+    ("", 1.2), (None, 1.2), ("en-US", 1.2), ("de-AT", 1.2),
+])
+def test_language_defaults_and_other_mapping(hint, expected):
+    assert scoring.language_score(hint, "Acme International") == expected
+
+
+@pytest.mark.parametrize("hint,expected", [
+    (" En ", 1), (" DE ", 5), ("fr", 4.5), ("", 4.5), (None, 4.5),
+    ("en-US", 4.5), ("de-AT", 4.5),
+])
+def test_custom_language_scores_preserve_mapping_and_company(hint, expected):
+    scoring_config.SCORING_CONFIG["language"] = {"en": 1, "de": 5, "other": 4.5}
+    assert scoring.language_score(hint) == expected
+    assert scoring.language_score(hint, "English German International GmbH") == expected
+
+
+def test_custom_german_score_changes_only_german_rows():
+    jobs = [dict(title="Head of Software Engineering", coords=_VIENNA_COORDS, language_hint=hint)
+            for hint in ("en", "de", "fr", "")]
+    before = [scoring.score_job(job) for job in jobs]
+    assert before == [5, 4.3, 3.7, 3.7]
+    scoring_config.SCORING_CONFIG["language"] = {"en": 5, "de": 4, "other": 1.2}
+    assert [scoring.language_score(job["language_hint"]) for job in jobs] == [5, 4, 1.2, 1.2]
+    assert [scoring.score_job(job) for job in jobs] == [before[0], 4.7, *before[2:]]
+
+
+@pytest.mark.parametrize("language,expected", [
+    ({"en": 5, "de": 3, "other": 1.2}, [3.9, 3.2, 2.5, 2.5]),
+    ({"en": 5, "de": 4, "other": 1.2}, [3.9, 3.5, 2.5, 2.5]),
+    ({"en": 1, "de": 5, "other": 4.5}, [2.5, 3.9, 3.7, 3.7]),
+])
+def test_language_config_only_override_uses_real_loader(tmp_path, language, expected):
+    cfg = scoring_config.load_scoring_config()
+    cfg["weights"] = {"location": 0.35, "language": 0.35, "it_relevance": 0.30}
+    cfg["distance"]["unknown"] = 1.8
+    cfg["language"] = language
+    path = tmp_path / "scoring.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    env = dict(os.environ, SCORING_CONFIG=str(path), RANK_GEOCODE="false",
+               PYTHONPATH=os.path.dirname(scoring.__file__))
+    code = (
+        "import json, scoring; print(json.dumps([scoring.score_job(dict("
+        "title='Head of Software Engineering', language_hint=hint, place='—', region='—')) "
+        "for hint in ('en', 'de', 'fr', '')]))"
+    )
+    result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == expected
+
 
 class TestLanguageScore:
     def test_english_scores_high(self):
