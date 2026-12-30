@@ -13,7 +13,7 @@ from job_identity import deduplicate_jobs, posting_identity
 from locations import normalize_location
 from own_ad_cache import load_own_page, save_own_page
 from rank_jobs import _row_out_of_geo, is_relevant, is_relevant_relaxed
-from scoring import score_job
+from scoring import GeocodeUnavailable, score_job
 from scrape_jobs import (
     _is_generic_location,
     _jsonld_job_location,
@@ -112,9 +112,27 @@ def fetch_own_page(url: str) -> tuple[int, str]:
 def validate_digest(jobs: list[dict], unverified: list[dict] | None = None) -> list[dict]:
     """Verify each row's own page.
 
-    With ``unverified`` given, a row whose page is temporarily unavailable is left out of the
-    result and recorded there (never published unverified); without it the run aborts.
+    With ``unverified`` given (TEMPORARY WORKAROUND, remove with fetch engine story S7, #383), a
+    row that cannot be verified is left out of the result and recorded there with its reason: it
+    is never published unverified and never aborts the other rows. A geocoder outage still fails
+    the run (ADR-0002). Without ``unverified`` any verification failure aborts as before.
     """
+    result = []
+    for job in deduplicate_jobs(jobs):
+        try:
+            result.extend(_validate_rows([job], unverified))
+        except GeocodeUnavailable:
+            raise
+        except RuntimeError as exc:
+            if unverified is None:
+                raise
+            unverified.append({"title": job.get("title", "N/A"), "company": job.get("company", "N/A"),
+                               "url": job.get("application_url") or job.get("source_url") or "",
+                               "reason": str(exc)})
+    return result
+
+
+def _validate_rows(jobs: list[dict], unverified: list[dict] | None = None) -> list[dict]:
     result = []
     for job in deduplicate_jobs(jobs):
         if expired(job):

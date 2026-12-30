@@ -523,10 +523,11 @@ def test_request_failure_is_recorded_when_collecting(monkeypatch):
     assert "request failed" in unverified[0]["reason"]
 
 
-def test_client_error_still_aborts_even_when_collecting(monkeypatch):
+def test_client_error_is_recorded_not_published_when_collecting(monkeypatch):
     monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (403, ""))
-    with pytest.raises(RuntimeError, match="HTTP 403"):
-        validation.validate_digest([row()], [])
+    unverified = []
+    assert validation.validate_digest([row()], unverified) == []
+    assert "HTTP 403" in unverified[0]["reason"]
 
 
 def test_warning_lists_unverified_postings_and_rest_is_published(monkeypatch):
@@ -579,3 +580,46 @@ def test_warning_neutralises_markdown_in_scraped_values():
     assert all(line.startswith(">") or not line for line in lines)
     assert "\\]\\(http://x\\)" in text
     assert "(https://x.example/a%20b%29)" in text
+
+
+def _unresolved_setup(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"Trentino-Alto Adige","addressCountry":"IT"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="—", coords=None, display="—, —, —"))
+
+
+def test_unresolved_location_is_recorded_and_other_rows_survive(monkeypatch):
+    _unresolved_setup(monkeypatch)
+    unverified = []
+    assert validation.validate_digest([{**row(), "place": "Bozen", "display": "Bozen"}], unverified) == []
+    assert len(unverified) == 1 and "could not be resolved" in unverified[0]["reason"]
+    assert unverified[0]["url"] == URL
+
+
+def test_unresolved_location_still_aborts_without_collector(monkeypatch):
+    _unresolved_setup(monkeypatch)
+    with pytest.raises(RuntimeError, match="could not be resolved"):
+        validation.validate_digest([row()])
+
+
+def test_geocoder_outage_is_never_downgraded_to_a_warning(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page()))
+
+    def outage(job):
+        raise validation.GeocodeUnavailable("nominatim down")
+
+    monkeypatch.setattr(validation, "score_job", outage)
+    with pytest.raises(validation.GeocodeUnavailable):
+        validation.validate_digest([row()], [])
+
+
+def test_one_unverifiable_row_does_not_block_the_next(monkeypatch):
+    pages = {URL: (429, ""), URL + "ok": (200, page())}
+    monkeypatch.setattr(validation, "fetch_own_page", lambda u: pages[u])
+    ok = {**row(), "application_url": URL + "ok", "title": "Other CTO"}
+    ok_page = page().replace(URL, URL + "ok")
+    pages[URL + "ok"] = (200, ok_page)
+    unverified = []
+    out = validation.validate_digest([row(), ok], unverified)
+    assert [j["title"] for j in out] == ["Other CTO"] and len(unverified) == 1
