@@ -23,8 +23,10 @@ title normalization, term lists, branch precedence and gates stay unchanged.
 - Preparation: three test files, six code lines. Activation: three code/test
   files, 122 changed code/test/docs lines; SDLC excluded.
 
-Review and merge remain pending. Keep activation draft until #376 merges;
-retarget it to main and verify/rebase its diff before marking ready.
-Never merge activation into the preparation branch. Verify main content after
-merge, including tree/patch equivalence if squash-merging changes commit IDs.
+Story 7 is finalised on main:
+- Preparation #376 merged as `a7efdfb`.
+- Activation #377 was retargeted to main and merged as `8e12ae6`.
+- Both slices passed comment-only review with zero blockers/warnings; CI passed.
+- All 278 targeted scorer/rank/pool/digest tests passed again on merged main.
+
 S8 digest precision/edge-case completion remains next; PRD not accepted.
