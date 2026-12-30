@@ -278,11 +278,11 @@ See [its implementation record](../../tasks/scoring-config-distance-tiers/finali
 S6 is finalised on main via #372 (`cd0864e`) and recovery #374 (`00f0717`).
 Original activation #373 merged into its feature base; #374 recovered it unchanged.
 See [its implementation record](../../tasks/scoring-config-language-scores/finalisation.md).
-S7 is implemented in two slices; preparation #376 awaits review/merge, and
-activation stays draft until retargeted to main after preparation merges.
+S7 is finalised on main via #376 (`a7efdfb`) and #377 (`8e12ae6`).
+Both were merged with merge commits; main contains the reviewed activation.
 See [its implementation record](../../tasks/scoring-config-role-fit-levels/finalisation.md).
 S8 is implemented as one test-only PR awaiting review/merge; see
 [its spec](../../tasks/scoring-config-digest-weights/spec.md). S9 remains pending. The PRD is planned,
 not accepted. Production weights and digest text now use the same scoring config;
-distance tiers, beyond, unknown and language scores are also wired;
-role wiring is implemented pending merge.
+distance tiers, beyond, unknown, language scores and role-fit values are also
+wired.
