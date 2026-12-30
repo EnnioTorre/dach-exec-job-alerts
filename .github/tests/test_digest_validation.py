@@ -550,7 +550,7 @@ def test_warning_lists_unverified_postings_and_rest_is_published(monkeypatch):
         create_issue.main()
     assert exc.value.code == 0
     body = published[0]
-    assert "Warning: 1 shortlisted posting(s) could not be verified" in body
+    assert "Temporary workaround — warning: 1 shortlisted posting(s) could not be verified" in body
     assert "Lost \\| CTO" in body and "HTTP 429" in body
     assert "Kept CTO" in body
 
@@ -568,3 +568,14 @@ def test_threshold_failure_mentions_unverified_count(monkeypatch):
     monkeypatch.setattr(create_issue, "create_issue", lambda *a: pytest.fail("must not publish"))
     with pytest.raises(RuntimeError, match="1 posting.*could not be verified"):
         create_issue.main()
+
+
+def test_warning_neutralises_markdown_in_scraped_values():
+    lines = create_issue._unverified_lines([{
+        "title": "Evil\n# Heading](http://x) [t", "company": "A*B", "url": "https://x.example/a b)",
+        "reason": "r"}])
+    text = "\n".join(lines)
+    assert "\n# Heading" not in text
+    assert all(line.startswith(">") or not line for line in lines)
+    assert "\\]\\(http://x\\)" in text
+    assert "(https://x.example/a%20b%29)" in text

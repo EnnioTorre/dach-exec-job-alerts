@@ -69,6 +69,7 @@ def _linkedin_card_posting(html: str, posting_id: str) -> dict | None:
     return None
 
 
+# TEMPORARY WORKAROUND (see create_issue._unverified_lines): remove with fetch engine story S5, #383.
 class EvidenceUnavailable(RuntimeError):
     """The own page could not be fetched (throttled, server error or network failure)."""
 

@@ -394,19 +394,29 @@ def _select_digest_jobs(jobs: list[dict]) -> list[dict]:
     )[:15]
 
 
+def _md_inline(value) -> str:
+    """Single-line, markdown-inert text for scraped values inside a blockquote list."""
+    text = " ".join(str(value).split())
+    for ch in ("\\", "|", "[", "]", "(", ")", "<", ">", "`", "*", "_", "#"):
+        text = text.replace(ch, "\\" + ch)
+    return text
+
+
+# TEMPORARY WORKAROUND: remove when the fetch engine covers publication evidence (story S5, #383).
 def _unverified_lines(unverified) -> list[str]:
     if not unverified:
         return []
     lines = [
-        f"> ⚠️ **Warning: {len(unverified)} shortlisted posting(s) could not be verified and were "
+        f"> ⚠️ **Temporary workaround — warning: {len(unverified)} shortlisted posting(s) could not be verified and were "
         "left out of this digest** (temporary workaround while source throttling is being fixed). "
         "They were not published, and nothing was substituted:",
         "",
     ]
     for item in unverified:
-        title = str(item.get("title", "N/A")).replace("|", "\\|")
-        lines.append(f"> - [{title}]({item.get('url', '')}) ({item.get('company', 'N/A')}): "
-                     f"{item.get('reason', 'unknown')}")
+        title = _md_inline(item.get("title", "N/A"))
+        url = str(item.get("url", "")).replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+        lines.append(f"> - [{title}]({url}) ({_md_inline(item.get('company', 'N/A'))}): "
+                     f"{_md_inline(item.get('reason', 'unknown'))}")
     return lines
 
 
