@@ -110,6 +110,8 @@ def _geocoding_off_by_default(monkeypatch):
         **scoring_config.SCORING_CONFIG,
         "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
         "language": {"en": 5.0, "de": 3.0, "other": 1.2},
+        "role_fit": {"it_leadership": 5, "engineering_leadership": 4, "it_ic": 2.5,
+                     "engineering_ic": 2, "management_only": 1.5, "no_signal": 1, "excluded": 1},
         "distance": {"tiers": [dict(max_km=limit, score=score) for limit, score in
                               ((25, 5), (100, 4.7), (250, 4.2), (450, 3.5), (700, 2.8), (900, 2.2))],
                      "beyond": 1.8, "unknown": 1.8},
