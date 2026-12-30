@@ -269,40 +269,36 @@ def it_management_focus_score(title: str) -> float:
     """
     Score how closely a title matches IT *management / leadership* focus.
 
-    The digest targets leadership roles (Engineering/Program Manager, Lead,
-    Director, Head of…, VP, CTO), so any management title outranks every
-    individual-contributor title on this axis.
+    Values come from scoring.json; classification and branch precedence stay
+    title-based. Both leadership outcomes must outrank both IC outcomes.
 
-    5.0: IT/software leadership (management + explicit software/IT signal)
-    4.0: management + generic engineering (IT implied by the relevance gate)
-    2.5: IT individual contributor (Senior/Platform/Cloud Engineer, …) — demoted
-    2.0: generic engineering individual contributor
-    1.5: management title without any engineering/IT signal
-    1.0: explicitly non-IT indicators
+    Defaults: IT leadership 5, engineering leadership 4, IT IC 2.5,
+    engineering IC 2, management-only 1.5, no signal and excluded 1.
     """
     t = title.lower()
     pf = position_filter.POSITION_FILTER
+    roles = scoring_config.SCORING_CONFIG["role_fit"]
 
     if _contains_any(t, pf["excluded_areas"]) or _contains_any(t, pf["non_it_excluded"]):
-        return 1.0
+        return roles["excluded"]
 
     has_it_signal = _contains_any(t, pf["it_signal_terms"])
     has_generic_eng = _contains_any(t, pf["generic_engineering_terms"])
     has_management = _contains_any(t, pf["management_terms"])
 
-    # Management / leadership roles always rank above individual contributors.
+    # Both leadership outcomes rank above both individual-contributor outcomes.
     if has_management and has_it_signal:
-        return 5.0
+        return roles["it_leadership"]
     if has_management and has_generic_eng:
-        return 4.0
-    # Individual-contributor roles are demoted below every leadership role.
+        return roles["engineering_leadership"]
+    # Keep management-only titles separate from engineering/IT leadership.
     if has_it_signal:
-        return 2.5
+        return roles["it_ic"]
     if has_generic_eng:
-        return 2.0
+        return roles["engineering_ic"]
     if has_management:
-        return 1.5
-    return 1.0
+        return roles["management_only"]
+    return roles["no_signal"]
 
 
 def ranking_weights_text(distance_label: str = "distance") -> str:

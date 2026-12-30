@@ -80,7 +80,7 @@ Communication direction is strictly downstream through files. The only "upstream
 | Source registry externalized to `sources.json` | Add/remove scrape targets without touching Python; validated at load time |
 | Pre-emptive token-bucket rate limiting per domain | Avoids 429s entirely rather than retrying after them; Google throttled hardest (~0.02 req/s) |
 | Provider fallback chain (SearXNG → CSE → SerpAPI → Zenserp → direct) | Avoids direct-Google quota exhaustion; prefers free local SearXNG first |
-| Deterministic weighted scoring (weights, distance and language scores in `.github/config/scoring.json`, default formula `0.35·loc + 0.35·lang + 0.30·relevance`) | Reproducible ranking for the same config and geocode cache, independent of AI availability |
+| Deterministic weighted scoring (weights and distance/language/role-fit scores in `.github/config/scoring.json`, default formula `0.35·loc + 0.35·lang + 0.30·relevance`) | Reproducible ranking for the same config and geocode cache, independent of AI availability |
 | Never trust job-title language | DACH boards show English titles over German bodies; language inferred from body/markers/domain |
 | Validation loop (`test_scraper_loop.py`) re-runs until thresholds | Transient fetch/parser issues self-heal before publish |
 
