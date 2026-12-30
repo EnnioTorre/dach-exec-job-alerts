@@ -67,8 +67,23 @@ def test_ambiguous_linkedin_metadata_cannot_bypass_expiry(monkeypatch):
         validation.validate_digest([{**row(), "application_url": url}])
 
 
-def test_blocked_page_not_certified_as_no_location(monkeypatch):
-    monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (429, ""))
+@pytest.mark.parametrize("status", [429, 503])
+def test_throttled_page_is_never_published_or_certified_as_no_location(monkeypatch, status, capsys):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (status, ""))
+    assert validation.validate_digest([row()]) == []
+    assert f"unverifiable (HTTP {status})" in capsys.readouterr().out
+
+
+def test_one_throttled_candidate_keeps_other_verified_rows(monkeypatch):
+    other = URL.replace("123", "124")
+    monkeypatch.setattr(validation, "fetch_own_page", lambda url, *a, **k: (
+        (429, "") if url == URL else (200, page().replace(URL, other))))
+    jobs = validation.validate_digest([row(), {**row(), "application_url": other}])
+    assert [job["application_url"] for job in jobs] == [other]
+
+
+def test_unexpected_status_still_fails_loudly(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (403, ""))
     with pytest.raises(RuntimeError, match="Cannot verify"):
         validation.validate_digest([row()])
 

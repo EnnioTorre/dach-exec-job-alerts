@@ -111,6 +111,11 @@ def validate_digest(jobs: list[dict]) -> list[dict]:
         if status in (404, 410):
             print("Publication reject: own posting removed")
             continue
+        if status == 429 or status >= 500:
+            # Transient throttling/outage: never publish an unverified row, but do not
+            # abort the whole digest; create_issue's count/source guards still fail a thin result.
+            print(f"Publication reject: own posting unverifiable (HTTP {status})")
+            continue
         if status != 200 or not html:
             raise RuntimeError(f"Cannot verify final own-ad evidence (HTTP {status})")
         soup = BeautifulSoup(html, "html.parser")
