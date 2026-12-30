@@ -394,6 +394,22 @@ def _select_digest_jobs(jobs: list[dict]) -> list[dict]:
     )[:15]
 
 
+def _unverified_lines(unverified) -> list[str]:
+    if not unverified:
+        return []
+    lines = [
+        f"> ⚠️ **Warning: {len(unverified)} shortlisted posting(s) could not be verified and were "
+        "left out of this digest** (temporary workaround while source throttling is being fixed). "
+        "They were not published, and nothing was substituted:",
+        "",
+    ]
+    for item in unverified:
+        title = str(item.get("title", "N/A")).replace("|", "\\|")
+        lines.append(f"> - [{title}]({item.get('url', '')}) ({item.get('company', 'N/A')}): "
+                     f"{item.get('reason', 'unknown')}")
+    return lines
+
+
 def format_body(data: dict) -> str:
     today = data.get("date", str(date.today()))
     jobs: list[dict] = data.get("jobs", [])
@@ -420,6 +436,10 @@ def format_body(data: dict) -> str:
     blocked_lines = _blocked_source_lines(data.get("blocked_sources"))
     if blocked_lines:
         lines.extend(blocked_lines)
+        lines.append("")
+    warning_lines = _unverified_lines(data.get("unverified_evidence"))
+    if warning_lines:
+        lines.extend(warning_lines)
         lines.append("")
 
     digest_jobs = _select_digest_jobs(jobs)
@@ -497,11 +517,12 @@ def main() -> None:
     data = load_data()
     today = data.get("date", str(date.today()))
     jobs = [job for job in deduplicate_jobs(data.get("jobs", [])) if not expired(job)]
+    unverified: list[dict] = []
     if os.getenv("DIGEST_VERIFY_OWN_ADS", "false").lower() in {"true", "1", "yes"}:
         load_location_cache()
         _load_geocode_cache()
         try:
-            jobs = validate_digest(jobs)
+            jobs = validate_digest(jobs, unverified)
         finally:
             save_location_cache()
             _save_geocode_cache()
@@ -516,9 +537,11 @@ def main() -> None:
                 or len(non_karriere) < int(os.getenv("TEST_MIN_NON_KARRIERE_RANKED_JOBS", "1"))):
             raise RuntimeError(
                 f"Verified Top 15 does not meet count/source thresholds "
-                f"({len(digest_jobs)} rows, {len(source_names)} sources, {len(non_karriere)} non-Karriere rows)"
+                f"({len(digest_jobs)} rows, {len(source_names)} sources, {len(non_karriere)} non-Karriere rows); "
+                f"{len(unverified)} posting(s) could not be verified (throttled or unreachable)"
             )
     data["jobs"] = jobs
+    data["unverified_evidence"] = unverified
 
     # Try to ensure the label exists, but don't fail if it doesn't
     label_created = ensure_label("job-digest", "0075ca")
@@ -534,6 +557,9 @@ def main() -> None:
         if blocked_lines:
             body_lines.append("")
             body_lines.extend(blocked_lines)
+        warning_lines = _unverified_lines(unverified)
+        if warning_lines:
+            body_lines.extend(["", *warning_lines])
         body = "\n".join(body_lines)
     else:
         title = f"[DACH Jobs] Top Exec Roles (weighted-ranked) — {today}"

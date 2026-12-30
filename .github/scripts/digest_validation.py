@@ -69,6 +69,14 @@ def _linkedin_card_posting(html: str, posting_id: str) -> dict | None:
     return None
 
 
+class EvidenceUnavailable(RuntimeError):
+    """The own page could not be fetched (throttled, server error or network failure)."""
+
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
+
+
 def fetch_own_page(url: str) -> tuple[int, str]:
     parsed = urlsplit(url)
     host = parsed.hostname or ""
@@ -89,7 +97,7 @@ def fetch_own_page(url: str) -> tuple[int, str]:
                                     headers={"User-Agent": "dach-exec-job-alerts/1.0",
                                              "Accept-Language": "en-US,en;q=0.9"})
         except requests.RequestException:
-            raise RuntimeError(f"Cannot verify final own-ad evidence on {host}: request failed") from None
+            raise EvidenceUnavailable(f"Cannot verify final own-ad evidence on {host}: request failed") from None
         if response.status_code != 429 or attempt == 1:
             break
         wait = min(_parse_retry_after(response) or 30, 60)
@@ -100,19 +108,36 @@ def fetch_own_page(url: str) -> tuple[int, str]:
     return response.status_code, response.text
 
 
-def validate_digest(jobs: list[dict]) -> list[dict]:
+def validate_digest(jobs: list[dict], unverified: list[dict] | None = None) -> list[dict]:
+    """Verify each row's own page.
+
+    With ``unverified`` given, a row whose page is temporarily unavailable is left out of the
+    result and recorded there (never published unverified); without it the run aborts.
+    """
     result = []
     for job in deduplicate_jobs(jobs):
         if expired(job):
             print("Publication reject: own-posting expiry metadata")
             continue
         url = job.get("application_url") or job.get("source_url") or ""
-        status, html = fetch_own_page(url)
+        try:
+            status, html = fetch_own_page(url)
+        except EvidenceUnavailable as exc:
+            if unverified is None:
+                raise
+            unverified.append({"title": job.get("title", "N/A"), "company": job.get("company", "N/A"),
+                               "url": url, "reason": str(exc)})
+            continue
         if status in (404, 410):
             print("Publication reject: own posting removed")
             continue
         if status != 200 or not html:
-            raise RuntimeError(f"Cannot verify final own-ad evidence (HTTP {status})")
+            message = f"Cannot verify final own-ad evidence (HTTP {status})"
+            if unverified is not None and (status == 429 or status >= 500):
+                unverified.append({"title": job.get("title", "N/A"), "company": job.get("company", "N/A"),
+                                   "url": url, "reason": message})
+                continue
+            raise RuntimeError(message)
         soup = BeautifulSoup(html, "html.parser")
         own = _own_jsonld_posting(url, html)
         canonical = soup.find("link", rel="canonical")
