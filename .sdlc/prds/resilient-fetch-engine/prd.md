@@ -1,9 +1,9 @@
 ---
 id: prd-resilient-fetch-engine
-status: draft
+status: planned
 created: 2026-12-30
 updated: 2026-12-30
-phase: prd
+phase: plan
 author: "EnnioTorre"
 ---
 
