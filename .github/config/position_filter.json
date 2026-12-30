@@ -12,7 +12,8 @@
     "head of digitalization",
     "head of devops",
     "head of sre",
-    "head of infrastructure",
+    "head of IT",
+    "head of product",
     "engineering manager",
     "platform engineering manager",
     "cloud engineering manager",
@@ -25,6 +26,7 @@
     "engineering lead",
     "technical director",
     "enterprise architect",
+    "lead architect",
     "chief enterprise architect"
   ],
   "domain_terms": [
@@ -33,13 +35,11 @@
     "platform",
     "cloud",
     "devops",
-    "sre",
-    "site reliability",
     "infrastructure",
-    "backend",
-    "data platform",
-    "data",
-    "digitalization"
+    "digitalization",
+    "trasformation",
+    "architecture",
+    "change"
   ],
   "excluded_areas": [
     "sales",
@@ -123,17 +123,28 @@
     "devops engineer",
     "site reliability engineer",
     "sre engineer",
-    "backend engineer",
     "infrastructure engineer",
     "softwareentwickler",
     "entwicklungsingenieur",
     "devops",
     "platform engineering",
     "cloud engineering",
+    "cloud transformation",
     "site reliability",
     "sre",
-    "backend",
-    "infrastructure"
+    "solution architect",
+    "enterprise architect",
+    "lead architect",
+    "cloud solution architect",
+    "enterprise solution architect",
+    "lead solution architect",
+    "solution architect",
+    "cloud architect",
+    "director",
+    "head of architecture",
+    "chief architect",
+    "product manager",
+    "product owner"
   ],
   "it_signal_terms": [
     "software",
@@ -272,17 +283,19 @@
   ],
   "it_industries": [
     "Software Development",
-    "IT Services and IT Consulting",
-    "Technology, Information and Internet",
+    "IT Services",
+    "Technology, Information",
     "Technology, Information and Media",
-    "IT System Data Services"
+    "Cloud Services",
+    "Software Product Management",
+    "Software Product Development"
   ],
   "excluded_seniority": [
     "Entry level",
     "Internship"
   ],
   "search_keyword_sets": {
-    "leader": "Engineering Manager OR Head of Engineering OR CTO OR VP Engineering OR Director of Engineering OR Head of Software",
+    "leader": "Engineering Manager OR Head of Engineering OR CTO OR VP Engineering OR Director of Engineering OR Head of Software OR Head of IT OR Chief Architect OR Lead Architect OR Team Lead OR Head of Product",
     "mgmt_broad": "Engineering Manager OR Engineering Lead OR Head of Engineering OR Director of Engineering OR Head of Platform Engineering",
     "transformation": "CTO OR Chief Technology Officer OR Head of Digitalization OR VP Engineering",
     "city": "Engineering Manager OR Head of Engineering OR CTO OR VP Engineering OR Engineering Lead OR Director of Engineering",
