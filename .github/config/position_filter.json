@@ -12,7 +12,7 @@
     "head of digitalization",
     "head of devops",
     "head of sre",
-    "head of IT",
+    "head of it",
     "head of product",
     "engineering manager",
     "platform engineering manager",
@@ -25,6 +25,11 @@
     "vice president engineering",
     "engineering lead",
     "technical director",
+    "director of it",
+    "it director",
+    "director of technology",
+    "director software development",
+    "director of architecture",
     "enterprise architect",
     "lead architect",
     "chief enterprise architect"
@@ -37,9 +42,8 @@
     "devops",
     "infrastructure",
     "digitalization",
-    "trasformation",
-    "architecture",
-    "change"
+    "transformation",
+    "architecture"
   ],
   "excluded_areas": [
     "sales",
@@ -138,9 +142,7 @@
     "cloud solution architect",
     "enterprise solution architect",
     "lead solution architect",
-    "solution architect",
     "cloud architect",
-    "director",
     "head of architecture",
     "chief architect",
     "product manager",
@@ -295,7 +297,7 @@
     "Internship"
   ],
   "search_keyword_sets": {
-    "leader": "Engineering Manager OR Head of Engineering OR CTO OR VP Engineering OR Director of Engineering OR Head of Software OR Head of IT OR Chief Architect OR Lead Architect OR Team Lead OR Head of Product",
+    "leader": "Engineering Manager OR Head of Engineering OR CTO OR VP Engineering OR Director of Engineering OR Head of Software OR Head of IT OR Chief Architect OR Lead Architect OR Head of Product",
     "mgmt_broad": "Engineering Manager OR Engineering Lead OR Head of Engineering OR Director of Engineering OR Head of Platform Engineering",
     "transformation": "CTO OR Chief Technology Officer OR Head of Digitalization OR VP Engineering",
     "city": "Engineering Manager OR Head of Engineering OR CTO OR VP Engineering OR Engineering Lead OR Director of Engineering",
