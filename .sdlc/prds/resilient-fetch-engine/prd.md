@@ -48,6 +48,10 @@ One tested, deterministic retry mechanism replaces ad-hoc sleeps in the scraper 
    "no location".
 5. Every failure is reported with cause, postings, statuses and attempts in the log, the job
    summary and the failure-notify issue.
+6. Only queries that produce useful results feed the engine: analyse the existing queries
+   (per-source funnel: fetched, passed role gate, reached the pool, shortlisted), replace or
+   remove the ones that do not, and keep the evidence in the repo. This also cuts request volume
+   against LinkedIn.
 
 ## Constraints
 
@@ -73,6 +77,10 @@ See [spec.md](spec.md). Summary:
   cool-down state, bounded attempts, a time budget and a per-unit report.
 - LinkedIn search and detail fetches move onto it, and every shortlisted own page is cached.
 - Other sources then move onto it.
+- Before LinkedIn moves onto the engine, an offline analysis of the per-source funnel identifies
+  queries with no useful yield; those are replaced or removed so the engine only runs meaningful
+  queries. Rules for "useful" are fixed in the story spec (for example zero rows reaching the pool
+  or shortlist across the analysed runs).
 - Publication evidence fetches run through it. Evidence still missing after its attempts fails the
   run with a clear message.
 
@@ -86,8 +94,10 @@ See [spec.md](spec.md). Summary:
 | BAC-4 | Given a required evidence page is still 429 after 5 attempts, the run fails with a message naming the posting, status and attempts, and nothing is published. |
 | BAC-5 | Given the same inputs, merged output order equals registry order. |
 | BAC-6 | Given a failed run, the job summary and the failure-notify issue contain the failure message. |
-| BAC-7 | Given a healthy run, ranked output is identical to before the change. |
+| BAC-7 | Given a healthy run, ranked output is identical to before the change, except for rows that only came from queries removed under BAC-9. |
 | BAC-8 | No test performs live HTTP or real sleeping. |
+| BAC-9 | Given the analysis of recent runs, every query/source that yielded no useful rows over the analysed window is listed with its evidence and is replaced or removed; the engine only schedules the remaining meaningful queries. |
+| BAC-10 | Given a replaced or removed query, no row that previously reached a published digest from it is lost without being named in the analysis. |
 
 ## Dependencies
 
@@ -102,6 +112,11 @@ See [spec.md](spec.md). Summary:
 - Longer cool-downs raise run time; the budget cap bounds it.
 - `/jobs-guest/` is disallowed in LinkedIn's robots.txt and hiQ lost on terms of service. This is
   a policy risk the owner already accepts by running the scraper, and it is recorded here.
+- Pruning too eagerly could drop a query that is rarely but really useful; the analysis window
+  and the "useful" rule must be explicit and BAC-10 protects published rows.
+- LinkedIn's robots.txt disallows all automated access (`User-agent: *`, `Disallow: /`, and
+  `/jobs-guest/`). Reducing queries lowers load but not the policy issue; the owner decides
+  whether LinkedIn scraping continues.
 - Changing the existing single-retry tests must not weaken the "never certify a blocked page"
   guarantee.
 

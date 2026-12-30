@@ -56,6 +56,14 @@ LinkedIn sends no `Retry-After`, so back-off must be chosen by us.
 4. Publication evidence on the engine (interleaved, 5 attempts) plus the clear failure
    message in the log, job summary and failure issue. Thin-list failures get the same format.
 
+## Query usefulness (added 2026-12-30)
+
+Before queries run through the engine, analyse the existing ones offline from recent run
+artifacts (per-source funnel: fetched, passed role gate, reached pool, shortlisted, published).
+A query with no useful yield over the analysed window is replaced or removed, with evidence
+committed. This reduces LinkedIn volume and run time. Stories S8 (analysis) and S9 (replacement)
+precede the LinkedIn engine story.
+
 ## Acceptance (draft)
 
 - Given LinkedIn 429 then 200, the engine continues with other domains during the cool-down and

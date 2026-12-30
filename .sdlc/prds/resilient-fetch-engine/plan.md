@@ -10,7 +10,7 @@ prd: ./prd.md
 
 ## Outcome and baseline
 
-Deliver [the PRD](prd.md) (BAC-1 to BAC-8) without changing ranking, scoring, the role gate or
+Deliver [the PRD](prd.md) (BAC-1 to BAC-10) without changing ranking, scoring, the role gate or
 output on healthy runs. Baseline: main `4ed9c40` plus the config-only PR #381.
 
 ## Decisions (owner unavailable; defaults adopted, change on this PR if wrong)
@@ -33,9 +33,14 @@ Each PR is at most 200 changed lines and 3 code/test files. `.sdlc/` is excluded
 | S4 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | pending |
 | S5 | Publication evidence fetches on the engine; unverifiable required pages raise one clear error (`digest_validation.py`); update the existing single-retry tests | 3, 4 | pending |
 | S6 | Failure message to job summary and the failure-notify issue; thin-list failures use the same format (`create_issue.py`, workflows) | 6 | pending |
-| S7 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-8 | pending |
+| S8 | Query-usefulness analysis: offline script plus a committed report over recent run artifacts (per-source funnel); defines the "useful" rule | 9, 10 | pending |
+| S9 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S8 evidence | 9, 10 | pending |
+| S7 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-10 | pending |
 
-Dependencies: S2 needs S1; S3 needs S2; S4 needs S1; S5 needs S1 and S2; S6 needs S5; S7 needs all.
+Ordering: S8 and S9 run before S3 so the engine only schedules meaningful LinkedIn queries (S8
+needs no engine and can start now). S3 needs S9.
+
+Dependencies: S2 needs S1; S3 needs S2 and S9; S4 needs S1; S5 needs S1 and S2; S6 needs S5; S7 needs all. S9 needs S8.
 S2 and S4 can proceed in parallel after S1. Never stack a PR on an unmerged feature branch: wait
 for the base to merge, then branch from main.
 
