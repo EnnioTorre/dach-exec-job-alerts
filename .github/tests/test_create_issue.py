@@ -41,6 +41,22 @@ def test_digest_configured_weights_header_and_caption(monkeypatch, weights, expe
 
 
 @pytest.mark.parametrize("weights,expected", [
+    ((1, 0, 0), "distance 100% · language 0% · IT relevance 0%"),
+    ((0.125, 0.375, 0.5), "distance 12.5% · language 37.5% · IT relevance 50%"),
+    ((0.0005, 0.4995, 0.5), "distance 0.05% · language 49.95% · IT relevance 50%"),
+    ((0.1, 0.2, 0.7), "distance 10% · language 20% · IT relevance 70%"),
+    ((1e-05, 0.49999, 0.5), "distance 0.001% · language 49.999% · IT relevance 50%"),
+])
+def test_weights_text_precision_edges(monkeypatch, weights, expected):
+    monkeypatch.setattr(scoring_config, "SCORING_CONFIG", {
+        **scoring_config.SCORING_CONFIG,
+        "weights": dict(zip(("location", "language", "it_relevance"), weights, strict=True)),
+    })
+    assert scoring.ranking_weights_text() == expected
+    assert scoring.ranking_weights_text("km") == expected.replace("distance", "km", 1)
+
+
+@pytest.mark.parametrize("weights,expected", [
     ((0.35, 0.35, 0.30), [4.7, 4.5]),
     ((0.2, 0.3, 0.5), [4.5, 4.7]),
     ((0, 0.5, 0.5), [4.5, 5.0]),

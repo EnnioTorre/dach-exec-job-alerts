@@ -281,7 +281,8 @@ See [its implementation record](../../tasks/scoring-config-language-scores/final
 S7 is implemented in two slices; preparation #376 awaits review/merge, and
 activation stays draft until retargeted to main after preparation merges.
 See [its implementation record](../../tasks/scoring-config-role-fit-levels/finalisation.md).
-S8-S9 remain pending specification and implementation. The PRD is planned,
+S8 is implemented as one test-only PR awaiting review/merge; see
+[its spec](../../tasks/scoring-config-digest-weights/spec.md). S9 remains pending. The PRD is planned,
 not accepted. Production weights and digest text now use the same scoring config;
 distance tiers, beyond, unknown and language scores are also wired;
 role wiring is implemented pending merge.
