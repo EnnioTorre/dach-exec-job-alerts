@@ -2,6 +2,7 @@
 id: plan-resilient-fetch-engine
 status: planned
 created: 2026-12-30
+updated: 2026-12-30
 parent: ./prd.md
 prd: ./prd.md
 ---
@@ -10,48 +11,70 @@ prd: ./prd.md
 
 ## Outcome and baseline
 
-Deliver [the PRD](prd.md) (BAC-1 to BAC-10) without changing ranking, scoring, the role gate or
-output on healthy runs. Baseline: main `4ed9c40` plus the config-only PR #381.
+Deliver [the PRD](prd.md) (BAC-1 to BAC-10) without changing ranking, scoring or the role gate.
+Healthy-run output stays identical except for rows that only came from queries pruned under
+BAC-9. Baseline: main `07e7f10` (includes the merged config PR #381 and the merged temporary
+workaround #385). Re-planned 2026-12-30 after the PRD gained the query-usefulness goal.
+
+## State at re-plan
+
+| Item | State |
+|---|---|
+| #381 config trial (weights 0.6/0.1/0.3, narrowed role terms) | merged `d404a9a` |
+| #385 temporary workaround: throttled own pages are left out and listed in a warning, rest published | merged `07e7f10`; removed or folded in at S7 |
+| #384 engine core | open, awaiting review |
+| #383 PRD, spec and this plan | open, awaiting review |
 
 ## Decisions (owner unavailable; defaults adopted, change on this PR if wrong)
 
 1. Five attempts in total per unit (1 try + 4 retries); back-off 30/60/120/180s.
 2. Retries resume from the failed step (page or posting), not the whole source.
 3. An exhausted scrape source is reported and the existing count/source thresholds decide the run.
-   Missing publication evidence always fails the run.
 4. Scrape budget about 30-40 minutes with a hard cap that fails open units with a message.
+5. **Needs owner decision; conflicts with the PRD as written.** BAC-4 says missing publication
+   evidence fails the run, but the owner asked for the workaround to publish the rest with a
+   warning. Default: after the engine's 5 attempts, a posting that is still throttled is left out
+   and listed in the warning, and the run fails only when the count/source thresholds are not met
+   or the problem is not a throttle (403, identity). S7 rewords BAC-4 unless the owner prefers a
+   hard failure.
+6. The "useful query" rule is fixed in S2 (default: zero rows reaching the pool or the shortlist
+   across the analysed runs; window decided from the available run artifacts).
+7. **Needs owner decision.** LinkedIn's robots.txt disallows all automated access. Options:
+   continue knowingly, reduce footprint, or drop LinkedIn scraping. S2 and S3 reduce the footprint
+   regardless.
 
-## Stories
+## Stories (execution order)
 
-Each PR is at most 200 changed lines and 3 code/test files. `.sdlc/` is excluded. Order matters.
+Each PR is at most 200 changed lines and 3 code/test files; `.sdlc/` excluded. Never stack on an
+unmerged feature branch: after the base merges, branch from main.
 
-| # | Story | BACs | Status |
-|---|---|---|---|
-| S1 | Engine core: units, attempts, per-domain cool-down, time budget, failure formatter, fake-clock tests | 1, 2, 3, 5, 8 | PR #384 open |
-| S2 | LinkedIn detail fetches on the engine; cache every shortlisted own page (`scrape_jobs.py`, `own_ad_cache.py`) | 1, 2, 7 | pending |
-| S3 | LinkedIn search pages on the engine with per-step resume; replace the blocking sleep and streak breaker | 1, 2, 5, 7 | pending |
-| S4 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | pending |
-| S5 | Publication evidence fetches on the engine; unverifiable required pages raise one clear error (`digest_validation.py`); update the existing single-retry tests | 3, 4 | pending |
-| S6 | Failure message to job summary and the failure-notify issue; thin-list failures use the same format (`create_issue.py`, workflows) | 6 | pending |
-| S8 | Query-usefulness analysis: offline script plus a committed report over recent run artifacts (per-source funnel); defines the "useful" rule | 9, 10 | pending |
-| S9 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S8 evidence | 9, 10 | pending |
-| S7 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-10 | pending |
+| # | Story | BACs | Depends on | Status |
+|---|---|---|---|---|
+| S1 | Engine core: units, attempts, per-domain cool-down, time budget, failure formatter, fake-clock tests. Amend: turn an exception raised by a step into a transient/failed result (review finding) | 1, 2, 3, 5, 8 | none | PR #384 open |
+| S2 | Query-usefulness analysis: offline script plus a committed report from recent run artifacts (per-source funnel, published rows per query); fixes the "useful" rule | 9, 10 | none | pending |
+| S3 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S2 | 7, 9, 10 | S2 | pending |
+| S4 | LinkedIn detail fetches on the engine; cache every shortlisted own page | 1, 2, 7 | S1 | pending |
+| S5 | LinkedIn search pages on the engine with per-step resume; replace the blocking sleep and streak breaker | 1, 2, 5, 7 | S3, S4 | pending |
+| S6 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | S1 | pending |
+| S7 | Publication evidence on the engine (5 attempts, interleaved); remove or fold in the #385 workaround; reword BAC-4 per decision 5; update the single-retry tests | 3, 4 | S1, S4 | pending |
+| S8 | Failure and warning message in the job summary and the failure-notify issue; thin-list failures use the same format | 6 | S7 | pending |
+| S9 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-10 | all | pending |
 
-Ordering: S8 and S9 run before S3 so the engine only schedules meaningful LinkedIn queries (S8
-needs no engine and can start now). S3 needs S9.
-
-Dependencies: S2 needs S1; S3 needs S2 and S9; S4 needs S1; S5 needs S1 and S2; S6 needs S5; S7 needs all. S9 needs S8.
-S2 and S4 can proceed in parallel after S1. Never stack a PR on an unmerged feature branch: wait
-for the base to merge, then branch from main.
+Parallel: S2 needs no engine and can start now. After S1 merges, S4 and S6 can run alongside S2
+and S3. S5 waits for both S3 and S4.
 
 ## Risks to watch while building
 
-- A split of a LinkedIn source into steps must keep result order identical (BAC-5, BAC-7).
-- The existing 429 tests expect one 60s wait and two calls; S5 changes them deliberately and
-  must keep "a blocked page is never certified as no location".
+- S2 depends on run artifacts being available (retention). If the window is thin, the report says
+  so and S3 prunes only on clear evidence (BAC-10).
+- Splitting a LinkedIn source into steps must keep result order identical (BAC-5, BAC-7).
+- The existing 429 tests expect one 60s wait and two calls; S7 changes them deliberately and must
+  keep "a blocked page is never certified as no location".
 - Run time: cool-downs add time; the budget cap bounds it.
-- A persistent runner-IP block still fails the run, by design. A different egress is a separate decision.
+- A persistent runner-IP block still ends in a clear report, never a silent skip. A different
+  egress is a separate decision.
 
 ## Next action
 
-Owner reviews #383 and #384. Then specify and build S2.
+Owner reviews #383 and #384 and answers decisions 5 and 7. Then specify S2 (can start now) and the
+S1 amendment.
