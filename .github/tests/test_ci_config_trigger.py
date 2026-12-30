@@ -9,8 +9,23 @@ that trigger glob is ever dropped. Text-assert only — `pyyaml` is not a CI dep
 
 from pathlib import Path
 
+import pytest
+import scoring_config
+
 _TESTS_WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "tests.yml"
 _CONFIG_GLOB = ".github/config/**"
+
+
+def test_real_config_is_valid_and_ci_triggered(tmp_path):
+    shipped = _TESTS_WORKFLOW.parents[1] / "config" / "scoring.json"
+    assert scoring_config.load_scoring_config(str(shipped))["weights"]
+    prefix = _CONFIG_GLOB.removesuffix("**")
+    assert shipped.relative_to(_TESTS_WORKFLOW.parents[2]).as_posix().startswith(prefix)
+
+    bad = tmp_path / "scoring.json"
+    bad.write_text('{"weights": {}}', encoding="utf-8")
+    with pytest.raises(ValueError, match=r"scoring\.json: .*missing keys"):
+        scoring_config.load_scoring_config(str(bad))
 
 
 def test_tests_workflow_triggers_on_config_paths():

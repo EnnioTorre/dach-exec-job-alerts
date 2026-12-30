@@ -583,8 +583,8 @@ def main() -> None:
         if len(capped) >= target_rank_count:
             break
 
-    # Order strictly by the weighted score (language is already weighted at
-    # 30% within the score, so no extra language bias is applied here).
+    # Order strictly by the configured weighted score (language is already
+    # weighted inside the score, so no extra language bias is applied here).
     capped = sorted(capped, key=lambda j: j["score"], reverse=True)
 
     print(f"Final ranked: {len(capped)}")
