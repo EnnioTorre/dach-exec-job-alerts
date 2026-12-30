@@ -21,7 +21,7 @@ workaround #385). Re-planned 2026-12-30 after the PRD gained the query-usefulnes
 | Item | State |
 |---|---|
 | #381 config trial (weights 0.6/0.1/0.3, narrowed role terms) | merged `d404a9a` |
-| #385 temporary workaround: throttled own pages are left out and listed in a warning, rest published | merged `07e7f10`; removed or folded in at S7 |
+| #385 temporary workaround: throttled own pages are left out and listed in a warning, rest published | merged `07e7f10`; removed at S7 (hard failure decided) |
 | #384 engine core | open, awaiting review |
 | #383 PRD, spec and this plan | open, awaiting review |
 
@@ -31,12 +31,10 @@ workaround #385). Re-planned 2026-12-30 after the PRD gained the query-usefulnes
 2. Retries resume from the failed step (page or posting), not the whole source.
 3. An exhausted scrape source is reported and the existing count/source thresholds decide the run.
 4. Scrape budget about 30-40 minutes with a hard cap that fails open units with a message.
-5. **Needs owner decision; conflicts with the PRD as written.** BAC-4 says missing publication
-   evidence fails the run, but the owner asked for the workaround to publish the rest with a
-   warning. Default: after the engine's 5 attempts, a posting that is still throttled is left out
-   and listed in the warning, and the run fails only when the count/source thresholds are not met
-   or the problem is not a throttle (403, identity). S7 rewords BAC-4 unless the owner prefers a
-   hard failure.
+5. **Decided by the owner (2026-12-30): hard failure.** Publication evidence that is still
+   missing after the engine's 5 attempts fails the run with the clear message (BAC-4 stands as
+   written). The warning-and-publish-the-rest behaviour of #385/#386 is a temporary workaround
+   only; S7 removes it completely rather than folding it in.
 6. The "useful query" rule is fixed in S2 (default: zero rows reaching the pool or the shortlist
    across the analysed runs; window decided from the available run artifacts).
 7. **Needs owner decision.** LinkedIn's robots.txt disallows all automated access. Options:
@@ -56,7 +54,7 @@ unmerged feature branch: after the base merges, branch from main.
 | S4 | LinkedIn detail fetches on the engine; cache every shortlisted own page | 1, 2, 7 | S1 | pending |
 | S5 | LinkedIn search pages on the engine with per-step resume; replace the blocking sleep and streak breaker | 1, 2, 5, 7 | S3, S4 | pending |
 | S6 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | S1 | pending |
-| S7 | Publication evidence on the engine (5 attempts, interleaved); remove or fold in the #385 workaround; reword BAC-4 per decision 5; update the single-retry tests | 3, 4 | S1, S4 | pending |
+| S7 | Publication evidence on the engine (5 attempts, interleaved); remove the #385/#386 workaround entirely (decision 5: hard failure, BAC-4 unchanged); update the single-retry tests | 3, 4 | S1, S4 | pending |
 | S8 | Failure and warning message in the job summary and the failure-notify issue; thin-list failures use the same format | 6 | S7 | pending |
 | S9 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-10 | all | pending |
 
@@ -76,5 +74,5 @@ and S3. S5 waits for both S3 and S4.
 
 ## Next action
 
-Owner reviews #383 and #384 and answers decisions 5 and 7. Then specify S2 (can start now) and the
+Owner reviews #383 and #384 and answers decision 7 (LinkedIn policy). Then specify S2 (can start now) and the
 S1 amendment.
