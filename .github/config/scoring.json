@@ -1,5 +1,5 @@
 {
-  "weights": {"location": 0.35, "language": 0.35, "it_relevance": 0.30},
+  "weights": {"location": 0.6, "language": 0.1, "it_relevance": 0.30},
   "distance": {
     "tiers": [
       {"max_km": 25, "score": 5.0},
