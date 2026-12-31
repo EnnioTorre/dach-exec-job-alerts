@@ -1,5 +1,8 @@
 # Story 4 implementation
 
+S4a (#393) and S4b (#395) are merged. See [finalisation](finalisation.md) for merge evidence,
+review repairs, validation and the remaining scheduling/publication/retirement boundaries.
+
 The scheduled scraper batches eligible posting IDs before parsing each LinkedIn search response,
 including alternate search responses. The shared engine owns retries; each attempt uses one
 bounded requests.get, redirects disabled, existing CA configuration and pre-emptive pacing.
