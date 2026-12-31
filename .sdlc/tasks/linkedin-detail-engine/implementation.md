@@ -68,3 +68,5 @@ merge #396 first, then retarget #395 to main and rebase before merging. This kee
 implementation slice within 200 code/test changed lines and three code/test files.
 Regression coverage exercises cross-consumer failure reuse, location-to-language reuse at cap
 zero, locale aliases and removal outcomes through both language and location consumers.
+Final repaired-branch validation: 1,185 offline tests passed; Ruff and git diff --check passed.
+The revised #395 delta is exactly 200 code/test changed lines across three files.
