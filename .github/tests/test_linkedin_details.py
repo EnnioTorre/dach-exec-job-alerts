@@ -51,6 +51,7 @@ def test_non_job_jsonld_is_not_cached_as_valid_evidence(monkeypatch, tmp_path):
 
 
 def test_prefetch_preserves_separate_caps_and_metadata(monkeypatch):
+    monkeypatch.setattr(scraper, "_LINKEDIN_DETAIL_REPORTS", {}, raising=False)
     for cache in (scraper._LINKEDIN_LANG_CACHE, scraper._LINKEDIN_BODY_CACHE,
                   scraper._LINKEDIN_LOCATION_CACHE, scraper._LINKEDIN_CRITERIA_CACHE):
         monkeypatch.setattr(scraper, next(k for k, v in vars(scraper).items() if v is cache), {})
@@ -77,6 +78,7 @@ def test_prefetch_preserves_separate_caps_and_metadata(monkeypatch):
 
 @pytest.mark.parametrize("heading", ["", '<h3 class="base-search-card__title"></h3>'])
 def test_prefetch_then_parse_handles_fallback_without_legacy_fetch(monkeypatch, heading):
+    monkeypatch.setattr(scraper, "_LINKEDIN_DETAIL_REPORTS", {}, raising=False)
     from fetch_engine import Report
     monkeypatch.setattr(scraper, "_LINKEDIN_LANG_CACHE", {})
     monkeypatch.setattr(scraper, "_linkedin_lang_enrich_used", 0)
