@@ -3,6 +3,7 @@ id: prd-resilient-fetch-engine
 status: planned
 created: 2026-12-30
 updated: 2026-12-30
+revised: 2026-12-31
 phase: plan
 author: "EnnioTorre"
 ---
@@ -147,3 +148,9 @@ See [spec.md](spec.md). Summary:
 - Run 52743287864; closed PR #382.
 - JobSpy issues #497, #458, #445, #129.
 - [ADR-0002](../../../docs/adrs/ADR-0002-no-synthetic-fallback-external-resources.md)
+
+## Revision History
+
+| Date | Trigger | Changes |
+|---|---|---|
+| 2026-12-31 | Owner request to remove old search method and clean code | Added BAC-11; plan R1 splits S4a/S4b, sequences cross-source activation and mandatory retirement before acceptance. Completed S1–S3 remain unchanged. |
