@@ -121,7 +121,7 @@ def test_issue_main_formats_only_verified_rows(monkeypatch):
     monkeypatch.setenv("TEST_MIN_RANKED", "1")
     monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
     monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": original, "date": "2026-12-23"})
-    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: verified)
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs, unverified=None: verified)
     monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
     rendered = []
     monkeypatch.setattr(create_issue, "format_body", lambda data: rendered.extend(data["jobs"]) or "verified")
@@ -136,7 +136,7 @@ def test_final_threshold_failure_cannot_publish(monkeypatch):
     monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
     monkeypatch.setenv("TEST_MIN_RANKED", "10")
     monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row()]})
-    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: [])
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs, unverified=None: [])
     monkeypatch.setattr(create_issue, "create_issue", lambda *a: pytest.fail("must not publish"))
     with pytest.raises(RuntimeError, match="thresholds"):
         create_issue.main()
@@ -161,7 +161,7 @@ def test_final_thresholds_apply_to_rendered_rows(monkeypatch, second_source):
     }.items():
         monkeypatch.setenv(key, value)
     monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": rows})
-    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs, unverified=None: jobs)
     monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
     published = []
     monkeypatch.setattr(create_issue, "create_issue", lambda title, body, labels: published.append(body) or True)
@@ -317,7 +317,7 @@ def test_final_source_coverage_cannot_be_counted_from_missing_source(monkeypatch
     monkeypatch.setenv("TEST_MIN_RANKED", "1")
     monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
     monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row()]})
-    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs, unverified=None: jobs)
     with pytest.raises(RuntimeError, match="thresholds"):
         create_issue.main()
 
@@ -347,7 +347,7 @@ def test_nonkarriere_threshold_applies_to_verified_rows(monkeypatch):
     monkeypatch.setenv("TEST_MIN_RANKED", "1")
     monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
     monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [{**row(), "source_name": "karriere_vienna"}]})
-    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs: jobs)
+    monkeypatch.setattr(create_issue, "validate_digest", lambda jobs, unverified=None: jobs)
     with pytest.raises(RuntimeError, match="thresholds"):
         create_issue.main()
 
@@ -386,7 +386,7 @@ def test_publication_reuses_and_persists_caches_even_on_failure(monkeypatch, fai
     calls = []
     for name in ("load_location_cache", "_load_geocode_cache", "save_location_cache", "_save_geocode_cache"):
         monkeypatch.setattr(create_issue, name, lambda name=name: calls.append(name))
-    def verify(jobs):
+    def verify(jobs, unverified=None):
         calls.append("verify")
         if fails:
             raise RuntimeError("Own-ad blocked")
@@ -503,3 +503,123 @@ def test_karriere_own_identifier_requires_matching_canonical(monkeypatch, identi
     else:
         with pytest.raises(RuntimeError, match="identity"):
             validation.validate_digest([{**row(), "application_url": url}])
+
+
+def test_throttled_row_is_left_out_and_recorded_when_collecting(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (429, ""))
+    unverified = []
+    assert validation.validate_digest([row()], unverified) == []
+    assert unverified == [{"title": "Head of Software Engineering", "company": "Acme", "url": URL,
+                           "reason": "Cannot verify final own-ad evidence (HTTP 429)"}]
+
+
+def test_request_failure_is_recorded_when_collecting(monkeypatch):
+    def boom(url):
+        raise validation.EvidenceUnavailable("Cannot verify final own-ad evidence on x: request failed")
+
+    monkeypatch.setattr(validation, "fetch_own_page", boom)
+    unverified = []
+    assert validation.validate_digest([row()], unverified) == []
+    assert "request failed" in unverified[0]["reason"]
+
+
+def test_client_error_is_recorded_not_published_when_collecting(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a, **k: (403, ""))
+    unverified = []
+    assert validation.validate_digest([row()], unverified) == []
+    assert "HTTP 403" in unverified[0]["reason"]
+
+
+def test_warning_lists_unverified_postings_and_rest_is_published(monkeypatch):
+    kept = {**row(), "title": "Kept CTO", "source_name": "jobs_ch", "score": 4.0}
+    lost = {"title": "Lost | CTO", "company": "Beta", "url": "https://x.example/1",
+            "reason": "Cannot verify final own-ad evidence (HTTP 429)"}
+
+    def fake_validate(jobs, unverified=None):
+        unverified.append(lost)
+        return [kept]
+
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
+    monkeypatch.setenv("TEST_MIN_RANKED", "1")
+    monkeypatch.setenv("TEST_MIN_RANKED_SOURCES", "1")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row()], "date": "2026-12-30"})
+    monkeypatch.setattr(create_issue, "validate_digest", fake_validate)
+    monkeypatch.setattr(create_issue, "ensure_label", lambda *a: True)
+    published = []
+    monkeypatch.setattr(create_issue, "create_issue", lambda title, body, labels: published.append(body) or True)
+    with pytest.raises(SystemExit) as exc:
+        create_issue.main()
+    assert exc.value.code == 0
+    body = published[0]
+    assert "Temporary workaround — warning: 1 shortlisted posting(s) could not be verified" in body
+    assert "Lost \\| CTO" in body and "HTTP 429" in body
+    assert "Kept CTO" in body
+
+
+def test_threshold_failure_mentions_unverified_count(monkeypatch):
+    monkeypatch.setenv("DIGEST_VERIFY_OWN_ADS", "true")
+    monkeypatch.setenv("TEST_MIN_RANKED", "10")
+    monkeypatch.setattr(create_issue, "load_data", lambda: {"jobs": [row()]})
+
+    def fake_validate(jobs, unverified=None):
+        unverified.append({"title": "t", "url": "u", "reason": "r"})
+        return []
+
+    monkeypatch.setattr(create_issue, "validate_digest", fake_validate)
+    monkeypatch.setattr(create_issue, "create_issue", lambda *a: pytest.fail("must not publish"))
+    with pytest.raises(RuntimeError, match="1 posting.*could not be verified"):
+        create_issue.main()
+
+
+def test_warning_neutralises_markdown_in_scraped_values():
+    lines = create_issue._unverified_lines([{
+        "title": "Evil\n# Heading](http://x) [t", "company": "A*B", "url": "https://x.example/a b)",
+        "reason": "r"}])
+    text = "\n".join(lines)
+    assert "\n# Heading" not in text
+    assert all(line.startswith(">") or not line for line in lines)
+    assert "\\]\\(http://x\\)" in text
+    assert "(https://x.example/a%20b%29)" in text
+
+
+def _unresolved_setup(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page(
+        ',"jobLocation":{"address":{"addressLocality":"Trentino-Alto Adige","addressCountry":"IT"}}')))
+    monkeypatch.setattr(validation, "normalize_location", lambda raw: dict(
+        place="—", region="—", country="—", coords=None, display="—, —, —"))
+
+
+def test_unresolved_location_is_recorded_and_other_rows_survive(monkeypatch):
+    _unresolved_setup(monkeypatch)
+    unverified = []
+    assert validation.validate_digest([{**row(), "place": "Bozen", "display": "Bozen"}], unverified) == []
+    assert len(unverified) == 1 and "could not be resolved" in unverified[0]["reason"]
+    assert unverified[0]["url"] == URL
+
+
+def test_unresolved_location_still_aborts_without_collector(monkeypatch):
+    _unresolved_setup(monkeypatch)
+    with pytest.raises(RuntimeError, match="could not be resolved"):
+        validation.validate_digest([row()])
+
+
+def test_geocoder_outage_is_never_downgraded_to_a_warning(monkeypatch):
+    monkeypatch.setattr(validation, "fetch_own_page", lambda *a: (200, page()))
+
+    def outage(job):
+        raise validation.GeocodeUnavailable("nominatim down")
+
+    monkeypatch.setattr(validation, "score_job", outage)
+    with pytest.raises(validation.GeocodeUnavailable):
+        validation.validate_digest([row()], [])
+
+
+def test_one_unverifiable_row_does_not_block_the_next(monkeypatch):
+    pages = {URL: (429, ""), URL + "ok": (200, page())}
+    monkeypatch.setattr(validation, "fetch_own_page", lambda u: pages[u])
+    ok = {**row(), "application_url": URL + "ok", "title": "Other CTO"}
+    ok_page = page().replace(URL, URL + "ok")
+    pages[URL + "ok"] = (200, ok_page)
+    unverified = []
+    out = validation.validate_digest([row(), ok], unverified)
+    assert [j["title"] for j in out] == ["Other CTO"] and len(unverified) == 1
