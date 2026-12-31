@@ -2340,7 +2340,7 @@ def _parse_linkedin_header_location(html: str) -> str:
     return location
 
 
-def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | None:
+def _fetch_linkedin_job_language(job_id: str, budget: str = "lang", html: str | None = None) -> str | None:
     """
     Fetch the public LinkedIn guest job-posting description and detect its
     language. Returns 'de'/'en', or None if unavailable.
@@ -2363,7 +2363,7 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | Non
 
     global _linkedin_lang_enrich_used, _linkedin_classify_used
     global _linkedin_posting_failed, _linkedin_posting_skipped, _linkedin_criteria_missing
-    if _linkedin_429_blocked():
+    if html is None and _linkedin_429_blocked():
         _linkedin_posting_skipped += 1
         return None
     if budget == "classify":
@@ -2383,7 +2383,8 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | Non
     url = f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}"
     # English UI: the criteria parser and it_industries match English labels/values;
     # de-AT returns "Karrierestufe"/"Branchen" and German industry names.
-    html = fetch(url, retries=1, accept_language="en-US,en;q=0.9")
+    if html is None:
+        html = fetch(url, retries=1, accept_language="en-US,en;q=0.9")
     if not html:
         _linkedin_posting_failed += 1
         _LINKEDIN_LANG_CACHE[job_id] = ""  # remember the failed attempt
@@ -2413,6 +2414,38 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang") -> str | Non
     _LINKEDIN_LANG_CACHE[job_id] = lang or ""
     _LINKEDIN_BODY_CACHE[job_id] = text or ""
     return lang
+
+
+def _prefetch_linkedin_details(html: str) -> None:
+    from linkedin_details import fetch_details
+    if os.getenv("SCRAPER_LINKEDIN_LANG_ENRICH", "true").lower() not in {"1", "true", "yes"}:
+        return
+    remaining = {
+        "lang": max(0, int(os.getenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "60")) - _linkedin_lang_enrich_used),
+        "classify": max(0, int(os.getenv("SCRAPER_LINKEDIN_CLASSIFY_MAX",
+                                      os.getenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "60"))) - _linkedin_classify_used),
+    }
+    selected = {}
+    for card in BeautifulSoup(html, "html.parser").select("[data-entity-urn]"):
+        match = re.search(r":jobPosting:(\d+)", card.get("data-entity-urn", ""))
+        title = card.select_one(".base-search-card__title")
+        if not match or not title:
+            continue
+        job_id = match.group(1)
+        if job_id in _LINKEDIN_LANG_CACHE or job_id in selected:
+            continue
+        budget = "classify" if _audience_marker_lang(title.get_text()) else "lang"
+        if remaining[budget] > 0:
+            selected[job_id] = budget
+            remaining[budget] -= 1
+        else:
+            print(f"LinkedIn detail {job_id}: skipped ({budget} cap)")
+    def prepare(url):
+        _get_rate_limiter(_domain_family(url)).consume(1.0)
+        _polite_delay(url)
+    for report in fetch_details(selected, prepare, _ssl_verify_option()):
+        print(f"LinkedIn detail {report.name}: {report.status}, {report.attempts} attempts; {report.reason}")
+        _fetch_linkedin_job_language(report.name, selected[report.name], html=report.value or "")
 
 
 def parse_linkedin_guest_api(html: str, source_name: str) -> list[dict]:
@@ -2711,6 +2744,8 @@ def main() -> None:
             failed_fetch_sources.append(name)
             continue
 
+        if src_type == "linkedin_api":
+            _prefetch_linkedin_details(content)
         jobs = _parse_source_content(content, name, src_type)
         print(f"  Parsed [{src_type}]: {len(jobs)} jobs")
 
@@ -2755,6 +2790,8 @@ def main() -> None:
                 # Retry parsing only re-parses feed/proxy types; html sources
                 # are intentionally not re-parsed here (kept as before).
                 if reparsed:
+                    if src_type == "linkedin_api":
+                        _prefetch_linkedin_details(alt_content)
                     alt_jobs = _parse_source_content(alt_content, name, src_type)
                 else:
                     alt_jobs = []
