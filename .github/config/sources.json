@@ -14,6 +14,8 @@
     "                       \"{roles}\" slot filled from \"keyword_set\") + optional",
     "                       \"num\" (default 20)",
     "  Any source may instead supply an explicit \"url\" to override URL building.",
+    "Legacy source names stay stable for parser/funnel identity: karriere_at_software",
+    "now searches head-of-software; karriere_at_cloud now searches head-of-it.",
     "",
     "fallbacks: name -> [alternate urls] tried when a source returns no content."
   ],
@@ -25,9 +27,9 @@
 
     {"name": "karriere_at_cto",      "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/cto"},
     {"name": "karriere_at_hoe",      "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/head-of-engineering"},
-    {"name": "karriere_at_software", "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/software-engineering"},
+    {"name": "karriere_at_software", "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/head-of-software"},
     {"name": "karriere_at_platform", "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/platform-engineering"},
-    {"name": "karriere_at_cloud",    "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/cloud-engineering"},
+    {"name": "karriere_at_cloud",    "type": "html", "region": "AT", "url": "https://www.karriere.at/jobs/head-of-it"},
 
     {"name": "jobs_ch",              "type": "html", "region": "CH", "url": "https://www.jobs.ch/en/vacancies/?term=head+of+engineering"},
 
