@@ -2428,13 +2428,17 @@ def _prefetch_linkedin_details(html: str) -> None:
     selected = {}
     for card in BeautifulSoup(html, "html.parser").select("[data-entity-urn]"):
         match = re.search(r":jobPosting:(\d+)", card.get("data-entity-urn", ""))
-        title = card.select_one(".base-search-card__title")
+        title_el = card.select_one("h3.base-search-card__title")
+        title = title_el.get_text(strip=True) if title_el else ""
+        if not title:
+            fallback = card.select_one("a[href] .sr-only")
+            title = fallback.get_text(strip=True) if fallback else ""
         if not match or not title:
             continue
         job_id = match.group(1)
         if job_id in _LINKEDIN_LANG_CACHE or job_id in selected:
             continue
-        budget = "classify" if _audience_marker_lang(title.get_text()) else "lang"
+        budget = "classify" if _audience_marker_lang(title) else "lang"
         if remaining[budget] > 0:
             selected[job_id] = budget
             remaining[budget] -= 1

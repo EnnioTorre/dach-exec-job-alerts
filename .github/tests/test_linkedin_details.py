@@ -73,3 +73,25 @@ def test_prefetch_preserves_separate_caps_and_metadata(monkeypatch):
     assert scraper._linkedin_lang_enrich_used == scraper._linkedin_classify_used == 1
     assert scraper._LINKEDIN_BODY_CACHE["1"] == "Software engineering leadership"
     assert scraper._fetch_linkedin_job_language("1") == "en"
+
+
+@pytest.mark.parametrize("heading", ["", '<h3 class="base-search-card__title"></h3>'])
+def test_prefetch_then_parse_handles_fallback_without_legacy_fetch(monkeypatch, heading):
+    from fetch_engine import Report
+    monkeypatch.setattr(scraper, "_LINKEDIN_LANG_CACHE", {})
+    monkeypatch.setattr(scraper, "_linkedin_lang_enrich_used", 0)
+    monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH", "true")
+    monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "60")
+    seen = []
+    def batch(ids, *args):
+        seen.extend(ids)
+        return [Report(i, "linkedin.com", DONE, 1, "", '<html lang="en">' + HTML) for i in ids]
+    monkeypatch.setattr(details, "fetch_details", batch)
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: pytest.fail("legacy fetch bypass"))
+    card = (f'<li><div data-entity-urn="urn:li:jobPosting:123">{heading}'
+            '<a href="https://www.linkedin.com/jobs/view/123"><span class="sr-only">CTO</span>'
+            '</a></div></li>')
+    scraper._prefetch_linkedin_details(card)
+    rows = scraper.parse_linkedin_guest_api(card, "linkedin_at_leader_0")
+    assert seen == ["123"] and len(rows) == 1
+    assert rows[0]["title"] == "CTO" and rows[0]["body_text"] == "Software engineering leadership"
