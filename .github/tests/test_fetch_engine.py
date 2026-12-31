@@ -50,13 +50,14 @@ def test_five_attempts_report_failures_without_empty_jobs(raises):
 @pytest.mark.parametrize("status", [fe.PERMANENT, fe.FAILED, "invalid"])
 def test_terminal_or_invalid_results_are_not_retried(status):
     t = FakeTime()
-    unit = fe.Unit("p", "d", lambda: fe.Result(status, reason="HTTP 404"))
+    unit = fe.Unit("p", "d", lambda: fe.Result(status, {"title": "unverified job"}, "HTTP 404"))
     if status == "invalid":
         with pytest.raises(ValueError, match="Invalid fetch result"):
             t.engine().run([unit])
     else:
         (report,) = t.engine().run([unit])
         assert report.status == status and report.attempts == 1 and t.sleeps == []
+        assert report.value is None and report.reason == "HTTP 404"
 
 
 def test_budget_stops_wait_at_deadline_and_fails_pending_units():

@@ -103,7 +103,7 @@ class FetchEngine:
                     open_idx.remove(i)
             else:
                 rep.status = res.status
-                rep.value, rep.reason = res.value, res.reason
+                rep.value, rep.reason = res.value if res.status == DONE else None, res.reason
                 open_idx.remove(i)
         return reports
 
