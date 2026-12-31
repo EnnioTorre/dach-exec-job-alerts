@@ -500,10 +500,13 @@ class TestLinkedin429Backoff:
         assert scrape_jobs.fetch(url.format(3), retries=1) is None
         assert len(calls) == 5                      # 2x(429+retry) + 1 without retry
         assert self.sleeps.count(20) == 2
+        from fetch_engine import FAILED, Report
+        monkeypatch.setattr(scrape_jobs, "_run_linkedin_details",
+                            lambda ids: [Report("4", "linkedin.com", FAILED, 5, "HTTP 429")])
         assert scrape_jobs._fetch_linkedin_job_language("4") is None
         assert len(calls) == 5                      # skipped: no request
-        assert scrape_jobs._linkedin_posting_skipped == 1
-        assert scrape_jobs._linkedin_lang_enrich_used == 0
+        assert scrape_jobs._linkedin_posting_failed >= 1
+        assert scrape_jobs._linkedin_lang_enrich_used == 1
 
     def test_backoff_retries_capped_per_run(self, monkeypatch):
         # Retries that succeed reset the streak, so the per-run cap is what bounds runtime.
@@ -1364,6 +1367,14 @@ def _guest_body(text: str) -> str:
     return f'<div class="show-more-less-html__markup">{text}</div>'
 
 
+def _mock_linkedin_details(monkeypatch, fetch_page):
+    from types import SimpleNamespace
+    monkeypatch.setattr(scrape_jobs, "_run_linkedin_details", lambda ids: [
+        SimpleNamespace(value=fetch_page(
+            f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}",
+            accept_language="en-US,en;q=0.9")) for job_id in ids])
+
+
 class TestLinkedinBodyRetention:
     @pytest.fixture(autouse=True)
     def _reset(self, monkeypatch):
@@ -1376,7 +1387,7 @@ class TestLinkedinBodyRetention:
         # An English title (no (m/w/d) marker) triggers the bounded guest-body
         # fetch; the row must carry the fetched description text.
         body = "We seek a Head of Engineering to lead our Kubernetes platform team."
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: _guest_body(body))
+        _mock_linkedin_details(monkeypatch, lambda url, **_: _guest_body(body))
         html = _guest_card("12345", "Head of Engineering")
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert len(jobs) == 1
@@ -1392,7 +1403,7 @@ class TestLinkedinBodyRetention:
             calls.append(url)
             return _guest_body("Lead the cloud platform team.")
 
-        monkeypatch.setattr(scrape_jobs, "fetch", fake_fetch)
+        _mock_linkedin_details(monkeypatch, fake_fetch)
         html = _guest_card("111", "Head of Engineering") + _guest_card("222", "VP Engineering")
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert len(jobs) == 2
@@ -1424,7 +1435,7 @@ class TestLinkedinHeaderLocation:
     def test_header_single_place_overrides_listing(self, monkeypatch):
         fixture = Path(__file__).parent / "fixtures" / "linkedin_guest_location.html"
         page = fixture.read_text(encoding="utf-8")
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
+        _mock_linkedin_details(monkeypatch, lambda url, **_: page)
         jobs = scrape_jobs.parse_linkedin_guest_api(
             _guest_card("12345", "Head of Engineering"), "linkedin_at"
         )
@@ -1442,7 +1453,7 @@ class TestLinkedinHeaderLocation:
             '<div class="top-card-layout"><span class="top-card__flavor--bullet">'
             f'{location}</span></div>'
         )
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
+        _mock_linkedin_details(monkeypatch, lambda url, **_: page)
         jobs = scrape_jobs.parse_linkedin_guest_api(
             _guest_card("12345", "Head of Engineering"), "linkedin_at"
         )
@@ -1459,7 +1470,7 @@ class TestLinkedinHeaderLocation:
             calls.append(url)
             return page
 
-        monkeypatch.setattr(scrape_jobs, "fetch", fake_fetch)
+        _mock_linkedin_details(monkeypatch, fake_fetch)
         cards = (
             _guest_card("11111", "Head of Engineering")
             + _guest_card("33333", "VP Engineering")
@@ -1509,7 +1520,7 @@ class TestLinkedinCriteriaCapture:
         page = _guest_body("Lead our cloud platform team.") + _guest_criteria(
             "Mid-Senior level", "Software Development"
         )
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
+        _mock_linkedin_details(monkeypatch, lambda url, **_: page)
         html = _guest_card("12345", "Head of Engineering")
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert len(jobs) == 1
@@ -1520,9 +1531,7 @@ class TestLinkedinCriteriaCapture:
     def test_missing_criteria_block_leaves_fields_empty(self, monkeypatch):
         # A page with no criteria block yields empty seniority/industries and
         # does not raise (parsers-never-raise); the body is still captured.
-        monkeypatch.setattr(
-            scrape_jobs, "fetch", lambda url, retries=1, **_: _guest_body("Own the backend platform.")
-        )
+        _mock_linkedin_details(monkeypatch, lambda url, **_: _guest_body("Own the backend platform."))
         html = _guest_card("67890", "VP Engineering")
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert len(jobs) == 1
@@ -1536,7 +1545,7 @@ class TestLinkedinCriteriaCapture:
         monkeypatch.setattr(scrape_jobs, "_linkedin_criteria_missing", 0)
         pages = {"111": _guest_body("Cloud.") + _guest_criteria("Director", "Software Development"),
                  "222": _guest_body("Cloud.")}
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: pages[url.rsplit("/", 1)[-1]])
+        _mock_linkedin_details(monkeypatch, lambda url, **_: pages[url.rsplit("/", 1)[-1]])
         html = _guest_card("111", "Head of Engineering") + _guest_card("222", "VP Engineering")
         scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert scrape_jobs._linkedin_criteria_missing == 1
@@ -1558,7 +1567,7 @@ class TestLinkedinCriteriaCapture:
                 english if (accept_language or "").startswith("en") else german
             )
 
-        monkeypatch.setattr(scrape_jobs, "fetch", fake_fetch)
+        _mock_linkedin_details(monkeypatch, fake_fetch)
         jobs = scrape_jobs.parse_linkedin_guest_api(_guest_card("4242", "VP Engineering"), "linkedin_at")
         assert jobs[0]["industries"] == "IT Services and IT Consulting"
         assert jobs[0]["seniority"] == "Not Applicable"
@@ -1585,7 +1594,7 @@ class TestGermanTitlePostingFetch:
         page = _guest_body("Leite unser Cloud-Plattform-Team.") + _guest_criteria(
             "Mid-Senior level", "IT Services and IT Consulting"
         )
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: page)
+        _mock_linkedin_details(monkeypatch, lambda url, **_: page)
         html = _guest_card("12345", "Leiter Softwareentwicklung (m/w/d)")
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert len(jobs) == 1
@@ -1604,7 +1613,7 @@ class TestGermanTitlePostingFetch:
             calls.append(url)
             return _guest_body("Cloud-Plattform.") + _guest_criteria("Director", "Software Development")
 
-        monkeypatch.setattr(scrape_jobs, "fetch", fake_fetch)
+        _mock_linkedin_details(monkeypatch, fake_fetch)
         html = (_guest_card("111", "Leiter Entwicklung (m/w/d)")
                 + _guest_card("222", "Leiterin Technik (m/w/d)"))
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
@@ -1617,7 +1626,7 @@ class TestGermanTitlePostingFetch:
     def test_german_title_fetch_failure_keeps_title_only(self, monkeypatch):
         # A failed fetch leaves the German-titled row title-only (empty body /
         # criteria, lang marker kept) and does not raise.
-        monkeypatch.setattr(scrape_jobs, "fetch", lambda url, retries=1, **_: "")
+        _mock_linkedin_details(monkeypatch, lambda url, **_: "")
         html = _guest_card("99999", "Technischer Leiter (m/w/d)")
         jobs = scrape_jobs.parse_linkedin_guest_api(html, "linkedin_at")
         assert len(jobs) == 1

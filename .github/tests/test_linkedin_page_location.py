@@ -1,11 +1,68 @@
 """Own LinkedIn headers on search-discovered destination pages (Story 18)."""
 
+from types import SimpleNamespace
+
+import linkedin_details as details
 import locations
 import pytest
 import rank_jobs
 import scrape_jobs as scraper
+from fetch_engine import FetchEngine
 
 URL = "https://at.linkedin.com/jobs/view/head-of-engineering-hands-on-fullstack-at-imagetwin-4501149663"
+
+
+@pytest.mark.parametrize("entry", ["serp", "page", "detect", "destination", "location", "company"])
+@pytest.mark.parametrize("success", [True, False])
+def test_provider_probe_uses_engine_without_legacy_fetch(monkeypatch, entry, success, tmp_path):
+    monkeypatch.setenv("OWN_AD_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH", "true")
+    monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "2")
+    monkeypatch.setattr(scraper, "_linkedin_429_streak", 99)
+    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: pytest.fail("legacy fetch"))
+    monkeypatch.setattr(scraper, "_polite_delay", lambda url: None)
+    monkeypatch.setattr(scraper, "_get_rate_limiter", lambda domain: SimpleNamespace(consume=lambda n: 0))
+    calls, clock = [], [0]
+    def get(url, **kwargs):
+        calls.append(url)
+        assert kwargs["headers"]["Accept-Language"].startswith("en")
+        status = 200 if success and len(calls) == 2 else 429
+        return SimpleNamespace(status_code=status, text=(
+            '<html lang="en"><div class="description__text">Software leadership</div>'
+            '<div class="top-card-layout"><h1>CTO</h1>'
+            '<span class="top-card__flavor--bullet">Wien, Österreich</span></div>'
+            if status == 200 else ""))
+    monkeypatch.setattr(details.requests, "get", get)
+    monkeypatch.setattr(details, "FetchEngine", lambda: FetchEngine(
+        clock=lambda: clock[0], sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds)))
+    url = "https://de.linkedin.com/jobs/view/chief-technology-officer-123"
+    def probe():
+        if entry == "serp":
+            return scraper._serp_lang_hint("CTO", "", "", url)
+        if entry == "page":
+            return scraper._fetch_job_page_language(url)
+        if entry == "destination":
+            return "en" if scraper._fetch_destination_page(url) else ""
+        if entry == "location":
+            return "en" if scraper._fetch_job_page_location(url) else ""
+        if entry == "company":
+            return "en" if scraper.enrich_from_company_page({"application_url": url}) else ""
+        return scraper.detect_job_language(url=url)
+    assert probe() == ("en" if success else None if entry == "page" else "")
+    assert len(calls) == (2 if success else 5)
+    assert scraper._linkedin_lang_enrich_used == (1 if entry in {"serp", "page", "detect"} else 0)
+    assert bool(list(tmp_path.iterdir())) == success
+    if entry not in {"destination", "company"} or success:
+        assert probe() == ("en" if success else None if entry == "page" else "")
+        assert len(calls) == (2 if success else 5)
+
+
+@pytest.mark.parametrize("url", ["https://www.linkedin.com/jobs/view/123/",
+                               "https://ch.linkedin.com/jobs/view/cto-123"])
+def test_cap_blocks_provider_probe_without_legacy_fetch(monkeypatch, url):
+    monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "0")
+    monkeypatch.setattr(scraper, "_run_linkedin_details", lambda ids: pytest.fail("over cap"))
+    assert scraper._fetch_job_page_language(url) is None
 
 
 def page(location="Wien, Wien, Österreich", canonical=URL):
@@ -19,14 +76,21 @@ def reset(monkeypatch):
     monkeypatch.setattr(scraper, "_PAGE_LOCATION_CACHE", {})
     monkeypatch.setattr(scraper, "_PAGE_LANG_CACHE", {})
     monkeypatch.setattr(scraper, "_LINKEDIN_LOCATION_CACHE", {})
+    monkeypatch.setattr(scraper, "_LINKEDIN_LANG_CACHE", {})
+    monkeypatch.setattr(scraper, "_linkedin_lang_enrich_used", 0)
     monkeypatch.setattr(scraper, "_location_enrich_used", 0)
     monkeypatch.setattr(scraper, "_page_lang_enrich_used", 0)
     monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH", "true")
     monkeypatch.setenv("SCRAPER_PAGE_LOCATION_ENRICH_MAX", "1")
 
 
+def mock_page(monkeypatch, fetch_page):
+    monkeypatch.setattr(scraper, "_run_linkedin_details",
+                        lambda ids: [SimpleNamespace(value=fetch_page(URL)) for _ in ids])
+
+
 def test_search_discovered_linkedin_header_location(monkeypatch):
-    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: page())
+    mock_page(monkeypatch, lambda *a, **k: page())
     seen = []
 
     def normalize(raw):
@@ -45,7 +109,7 @@ def test_search_discovered_linkedin_header_location(monkeypatch):
 
 def test_linkedin_header_reuses_language_stage_html(monkeypatch):
     calls = []
-    monkeypatch.setattr(scraper, "fetch", lambda u, **k: calls.append(u) or page())
+    mock_page(monkeypatch, lambda u, **k: calls.append(u) or page())
     monkeypatch.setenv("SCRAPER_PAGE_LANG_ENRICH_MAX", "5")
     scraper._fetch_job_page_language(URL)
     assert scraper._fetch_job_page_location(URL) == "Wien, Wien, Österreich"
@@ -67,7 +131,7 @@ def test_linkedin_header_fallback_and_specific_location(monkeypatch):
     structured = ('<script type="application/ld+json">{"@type":"JobPosting",'
                   f'"url":"{URL}","title":"CTO","jobLocation":{{"address":'
                   '{"addressLocality":"Graz","addressCountry":"Österreich"}}}</script>')
-    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: page() + structured)
+    mock_page(monkeypatch, lambda *a, **k: page() + structured)
     assert scraper._fetch_job_page_location(URL) == "Wien, Wien, Österreich"
     scraper._PAGE_LOCATION_CACHE.clear()
     scraper._PAGE_HTML_CACHE[URL] = page("Wien / Graz") + structured
@@ -80,7 +144,7 @@ def test_linkedin_header_fallback_and_specific_location(monkeypatch):
 
 def test_linkedin_page_location_respects_caps_and_failures(monkeypatch):
     calls = []
-    monkeypatch.setattr(scraper, "fetch", lambda u, **k: calls.append(u) or "")
+    mock_page(monkeypatch, lambda u, **k: calls.append(u) or "")
     assert scraper._fetch_job_page_location(URL) is None
     assert scraper._fetch_job_page_location(URL) is None
     other = "https://www.linkedin.com/jobs/view/123"
@@ -93,7 +157,7 @@ def test_linkedin_page_location_respects_caps_and_failures(monkeypatch):
 
 
 def test_linkedin_search_title_and_company_never_set_location(monkeypatch):
-    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: '<h1>CTO Wien</h1><p>Company offices in Wien</p>')
+    mock_page(monkeypatch, lambda *a, **k: '<h1>CTO Wien</h1><p>Company offices in Wien</p>')
     row = dict(title="CTO Wien", location="", application_url=URL)
     scraper._enrich_locations([row])
     assert row["location"] == ""
@@ -146,6 +210,6 @@ def test_city_exonym_reuses_verified_cache_not_old_miss(monkeypatch):
 def test_current_linkedin_topcard_markup(monkeypatch):
     html = page("Nürtingen").replace('class="top-card-layout"', 'class="top-card-layout__card"')
     html = html.replace("top-card__flavor--bullet", "topcard__flavor--bullet")
-    monkeypatch.setattr(scraper, "fetch", lambda *a, **k: html)
+    mock_page(monkeypatch, lambda *a, **k: html)
     assert scraper._fetch_job_page_location(URL) == "Nürtingen"
     assert scraper._parse_linkedin_header_location(html) == "Nürtingen"
