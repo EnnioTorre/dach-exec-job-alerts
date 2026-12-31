@@ -1,0 +1,3821 @@
+{
+  "limitations": [
+    "Zero raw counts without positive fetch confirmation are unknown, never healthy zeros.",
+    "Deduplication can lose source attribution; published-row protection is not exhaustive.",
+    "Ranked shortlists are not publication evidence; only actual issue table links are used.",
+    "Changed effective query URLs are separate groups; missing artifacts remain unknown.",
+    "Healthy means positive raw results without errors in the source log block.",
+    "Failed-run logs without an actual issue body do not establish non-publication."
+  ],
+  "queries": [
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 113,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 112,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Engineering, Platform (f/m/d)",
+              "url": "https://www.arbeitnow.com/jobs/companies/upvest/head-of-engineering-platform-berlin-118687"
+            }
+          ],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 111,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 2,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 112,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 2,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 113,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 2,
+          "publication_known": true,
+          "published": [],
+          "reached": 2,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.arbeitnow.com/api/job-board-api",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "arbeitnow_dach"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 9,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 9,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 8,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Aindeed.com%2Fviewjob+OR+site%3Aindeed.de%2Fviewjob+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29+Austria&num=20",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "google_indeed_at"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 12,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 11,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Aindeed.com%2Fviewjob+OR+site%3Aindeed.de%2Fviewjob+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29+Austria&num=20",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "google_indeed_at"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29+%28Bolzano+OR+Bozen+OR+%22South+Tyrol%22+OR+S%C3%BCdtirol%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_jobs_bolzano"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 2,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29+%28Bolzano+OR+Bozen+OR+%22South+Tyrol%22+OR+S%C3%BCdtirol%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_jobs_bolzano"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 18,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 4,
+          "publication_known": true,
+          "published": [],
+          "reached": 4,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 18,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 17,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 3,
+          "publication_known": false,
+          "published": [],
+          "reached": 3,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Ajobs.ch+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_jobs_ch"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 17,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 5,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 16,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 6,
+          "publication_known": true,
+          "published": [],
+          "reached": 6,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Ajobs.ch+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_jobs_ch"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [],
+          "reached": 4,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29+Austria&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_linkedin_at"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 8,
+          "pool": 8,
+          "publication_known": false,
+          "published": [],
+          "reached": 8,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 8,
+          "pool": 8,
+          "publication_known": true,
+          "published": [],
+          "reached": 8,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29+Austria&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_linkedin_at"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 7,
+          "publication_known": true,
+          "published": [],
+          "reached": 7,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": false,
+          "published": [],
+          "reached": 6,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29+Switzerland&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_linkedin_ch"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 6,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager, Infrastructure | LinkedIn Jobs - LinkedIn",
+              "url": "https://ch.linkedin.com/jobs/view/engineering-manager-infrastructure-infrastructure-platform-at-getyourguide-4500027246"
+            }
+          ],
+          "reached": 3,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29+Switzerland&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_linkedin_ch"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 9,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Technical Co-Founder / CTO \u2013 AI for Healthcare - LinkedIn",
+              "url": "https://de.linkedin.com/jobs/view/technical-co-founder-cto-%E2%80%93-ai-for-healthcare-at-founders-factory-4500482361"
+            }
+          ],
+          "reached": 6,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 9,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Technical Co-Founder / CTO \u2013 AI for Healthcare - LinkedIn",
+              "url": "https://de.linkedin.com/jobs/view/technical-co-founder-cto-%E2%80%93-ai-for-healthcare-at-founders-factory-4500482361"
+            }
+          ],
+          "reached": 7,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 9,
+          "publication_known": false,
+          "published": [],
+          "reached": 6,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 9,
+          "publication_known": false,
+          "published": [],
+          "reached": 7,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 7,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22CTO%22+OR+%22Chief+Technology+Officer%22+OR+%22VP+Engineering%22+OR+%22VP+of+Engineering%22+OR+%22Head+of+Engineering%22%29+Germany&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_linkedin_de"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Chief Technology Officer \u2013 CTO (m/w/d) bei Tekpoint GmbH - LinkedIn",
+              "url": "https://at.linkedin.com/jobs/view/chief-technology-officer-%E2%80%93-cto-m-w-d-at-tekpoint-gmbh-4503506146"
+            }
+          ],
+          "reached": 4,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 9,
+          "pool": 9,
+          "publication_known": false,
+          "published": [],
+          "reached": 9,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 7,
+          "pool": 7,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Chief Technology Officer bei Trading 212 \u2014 Berlin | LinkedIn Jobs",
+              "url": "https://de.linkedin.com/jobs/view/chief-technology-officer-at-trading-212-4501185560"
+            }
+          ],
+          "reached": 7,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+%28%22CTO%22+OR+%22Chief+Technology+Officer%22+OR+%22VP+Engineering%22+OR+%22VP+of+Engineering%22+OR+%22Head+of+Engineering%22%29+Germany+OR+Austria&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_linkedin_principal"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Astepstone.at%2Fjobs+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29&num=20",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "google_stepstone_at"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 3,
+          "publication_known": false,
+          "published": [],
+          "reached": 3,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Astepstone.at%2Fjobs+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_stepstone_at"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 2,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Astepstone.de%2Fjobs+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_stepstone_de"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 9,
+          "publication_known": false,
+          "published": [],
+          "reached": 9,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 20,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 8,
+          "publication_known": true,
+          "published": [],
+          "reached": 8,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.google.com/search?q=site%3Astepstone.de%2Fjobs+%28%22Engineering+Manager%22+OR+%22Head+of+Engineering%22+OR+%22CTO%22+OR+%22VP+Engineering%22+OR+%22Director+of+Engineering%22+OR+%22Head+of+Software%22+OR+%22Head+of+IT%22+OR+%22Chief+Architect%22+OR+%22Lead+Architect%22+OR+%22Head+of+Product%22%29&num=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "google_stepstone_de"
+    },
+    {
+      "classification": "candidate",
+      "observations": [
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.jobs.ch/en/vacancies/?term=head+of+engineering",
+      "rationale": "At least three comparable healthy observations with zero useful yield",
+      "source": "jobs_ch"
+    },
+    {
+      "classification": "candidate",
+      "observations": [
+        {
+          "fetched": 51,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.karriere.at/jobs/cloud-engineering",
+      "rationale": "At least three comparable healthy observations with zero useful yield",
+      "source": "karriere_at_cloud"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 45,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 45,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 45,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 45,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 45,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Chief Information Officer (CIO) IT-Strategie und Digitale Transformation",
+              "url": "https://www.karriere.at/jobs/10042976"
+            }
+          ],
+          "reached": 1,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.karriere.at/jobs/cto",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "karriere_at_cto"
+    },
+    {
+      "classification": "candidate",
+      "observations": [
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 51,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.karriere.at/jobs/head-of-engineering",
+      "rationale": "At least three comparable healthy observations with zero useful yield",
+      "source": "karriere_at_hoe"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 48,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 45,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 48,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 48,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 48,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Leitung Business Platforms & Data Engineering (all genders)",
+              "url": "https://www.karriere.at/jobs/10042339"
+            }
+          ],
+          "reached": 1,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.karriere.at/jobs/platform-engineering",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "karriere_at_platform"
+    },
+    {
+      "classification": "candidate",
+      "observations": [
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 54,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.karriere.at/jobs/software-engineering",
+      "rationale": "At least three comparable healthy observations with zero useful yield",
+      "source": "karriere_at_software"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Sr Director, Software Engineering",
+              "url": "https://at.linkedin.com/jobs/view/sr-director-software-engineering-at-dynatrace-4498215763"
+            }
+          ],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Sr Director, Software Engineering",
+              "url": "https://at.linkedin.com/jobs/view/sr-director-software-engineering-at-dynatrace-4498215763"
+            }
+          ],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Austria&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Sr Director, Software Engineering",
+              "url": "https://at.linkedin.com/jobs/view/sr-director-software-engineering-at-dynatrace-4498215763"
+            }
+          ],
+          "reached": 4,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Austria&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager, Sandbox",
+              "url": "https://at.linkedin.com/jobs/view/engineering-manager-sandbox-at-mistral-4470952563"
+            }
+          ],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager, Sandbox",
+              "url": "https://at.linkedin.com/jobs/view/engineering-manager-sandbox-at-mistral-4470952563"
+            }
+          ],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 2,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Austria&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Austria&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Engineering (Hands-on, Fullstack)",
+              "url": "https://at.linkedin.com/jobs/view/head-of-engineering-hands-on-fullstack-at-imagetwin-4501149663"
+            }
+          ],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Austria&start=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_2"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Engineering (Hands-on, Fullstack)",
+              "url": "https://at.linkedin.com/jobs/view/head-of-engineering-hands-on-fullstack-at-imagetwin-4501149663"
+            }
+          ],
+          "reached": 4,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Austria&start=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_2"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 2,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 2,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Austria&start=30",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_3"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": false,
+          "published": [],
+          "reached": 3,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Austria&start=30",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_3"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Austria&start=40",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_4"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": false,
+          "published": [],
+          "reached": 3,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Manager, Engineering - Identity",
+              "url": "https://at.linkedin.com/jobs/view/manager-engineering-identity-at-camunda-4474076914"
+            }
+          ],
+          "reached": 4,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Austria&start=40",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_leader_4"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager - Infrastructure",
+              "url": "https://at.linkedin.com/jobs/view/engineering-manager-infrastructure-at-camunda-4431953555"
+            }
+          ],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager - Infrastructure",
+              "url": "https://at.linkedin.com/jobs/view/engineering-manager-infrastructure-at-camunda-4431953555"
+            }
+          ],
+          "reached": 2,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Engineering+Lead+OR+Head+of+Engineering+OR+Director+of+Engineering+OR+Head+of+Platform+Engineering&location=Austria&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_mgmt_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Manager, Infrastructure Engineering (Linux Platforms)",
+              "url": "https://at.linkedin.com/jobs/view/manager-infrastructure-engineering-linux-platforms-at-colt-technology-services-4499712432"
+            }
+          ],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Manager, Infrastructure Engineering (Linux Platforms)",
+              "url": "https://at.linkedin.com/jobs/view/manager-infrastructure-engineering-linux-platforms-at-colt-technology-services-4499712432"
+            }
+          ],
+          "reached": 2,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": false,
+          "published": [],
+          "reached": 2,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [],
+          "reached": 2,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Engineering+Lead+OR+Head+of+Engineering+OR+Director+of+Engineering+OR+Head+of+Platform+Engineering&location=Austria&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_at_mgmt_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Berlin%2C+Germany&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_berlin_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [],
+          "reached": 2,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [],
+          "reached": 2,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": false,
+          "published": [],
+          "reached": 3,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Senior Engineering Manager, AI Platform",
+              "url": "https://de.linkedin.com/jobs/view/senior-engineering-manager-ai-platform-at-getyourguide-4500032001"
+            }
+          ],
+          "reached": 4,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Berlin%2C+Germany&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_berlin_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Infrastructure & Network Manager",
+              "url": "https://it.linkedin.com/jobs/view/infrastructure-network-manager-at-idv-4503948318"
+            }
+          ],
+          "reached": 5,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Infrastructure & Network Manager",
+              "url": "https://it.linkedin.com/jobs/view/infrastructure-network-manager-at-idv-4503948318"
+            }
+          ],
+          "reached": 5,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Bolzano%2C+Italy&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_bolzano_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Software and Product Engineering",
+              "url": "https://ch.linkedin.com/jobs/view/head-of-software-and-product-engineering-at-noir-4503969869"
+            }
+          ],
+          "reached": 6,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Software and Product Engineering",
+              "url": "https://ch.linkedin.com/jobs/view/head-of-software-and-product-engineering-at-noir-4503969869"
+            }
+          ],
+          "reached": 6,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Switzerland&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_ch_leader_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Software and Product Engineering",
+              "url": "https://ch.linkedin.com/jobs/view/head-of-software-and-product-engineering-at-noir-4503969869"
+            }
+          ],
+          "reached": 5,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Switzerland&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_ch_leader_0"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Switzerland&start=10",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "linkedin_ch_leader_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Digital Platform Engineering",
+              "url": "https://ch.linkedin.com/jobs/view/head-of-digital-platform-engineering-at-agilita-4503181323"
+            }
+          ],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Switzerland&start=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_ch_leader_2"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Switzerland&start=20",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "linkedin_ch_leader_2"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "CTO",
+              "url": "https://at.linkedin.com/jobs/view/cto-at-journi-4501388190"
+            }
+          ],
+          "reached": 6,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "CTO",
+              "url": "https://at.linkedin.com/jobs/view/cto-at-journi-4501388190"
+            }
+          ],
+          "reached": 6,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Chief Technology Officer",
+              "url": "https://de.linkedin.com/jobs/view/chief-technology-officer-at-toptal-4467704464"
+            }
+          ],
+          "reached": 5,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=CTO+OR+Chief+Technology+Officer+OR+VP+Engineering+OR+VP+of+Engineering+OR+Head+of+Engineering&location=DACH&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_dach_cto_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director of Engineering, Supply Chain Technology (all genders)",
+              "url": "https://de.linkedin.com/jobs/view/director-of-engineering-supply-chain-technology-all-genders-at-hellofresh-4506135883"
+            }
+          ],
+          "reached": 4,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director of Engineering, Supply Chain Technology (all genders)",
+              "url": "https://de.linkedin.com/jobs/view/director-of-engineering-supply-chain-technology-all-genders-at-hellofresh-4506135883"
+            }
+          ],
+          "reached": 4,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Director+of+Engineering+OR+Director+of+Platform+Engineering+OR+Director+of+Cloud+Engineering+OR+Technical+Director&location=DACH&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_dach_dir_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 8,
+          "pool": 8,
+          "publication_known": false,
+          "published": [],
+          "reached": 8,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=CTO+OR+Chief+Technology+Officer+OR+Head+of+Digitalization+OR+VP+Engineering&location=DACH&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_dach_transform_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 7,
+          "pool": 7,
+          "publication_known": true,
+          "published": [],
+          "reached": 7,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 7,
+          "pool": 7,
+          "publication_known": true,
+          "published": [],
+          "reached": 7,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": false,
+          "published": [],
+          "reached": 6,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Germany&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Germany&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director Software Development",
+              "url": "https://de.linkedin.com/jobs/view/director-software-development-at-teamviewer-4496911741"
+            }
+          ],
+          "reached": 5,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director Software Development",
+              "url": "https://de.linkedin.com/jobs/view/director-software-development-at-teamviewer-4496911741"
+            }
+          ],
+          "reached": 4,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Germany&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director Software Development",
+              "url": "https://de.linkedin.com/jobs/view/director-software-development-at-teamviewer-4496911741"
+            }
+          ],
+          "reached": 5,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Germany&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_1"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [],
+          "reached": 5,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Germany&start=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_2"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Software Engineering (m/f/d)",
+              "url": "https://de.linkedin.com/jobs/view/head-of-software-engineering-m-f-d-at-m%C3%BChlbauer-group-4412909422"
+            }
+          ],
+          "reached": 5,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Germany&start=20",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_2"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Germany&start=30",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_3"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director Backend & Platform Engineering",
+              "url": "https://de.linkedin.com/jobs/view/director-backend-platform-engineering-at-wongdoody-4504464046"
+            }
+          ],
+          "reached": 6,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Germany&start=30",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_3"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [],
+          "reached": 4,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": true,
+          "published": [],
+          "reached": 4,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software&location=Germany&start=40",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_4"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": false,
+          "published": [],
+          "reached": 5,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 6,
+          "pool": 6,
+          "publication_known": true,
+          "published": [],
+          "reached": 6,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Director+of+Engineering+OR+Head+of+Software+OR+Head+of+IT+OR+Chief+Architect+OR+Lead+Architect+OR+Head+of+Product&location=Germany&start=40",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_leader_4"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager - ClickPipes Platform",
+              "url": "https://de.linkedin.com/jobs/view/engineering-manager-clickpipes-platform-at-clickhouse-4502471965"
+            }
+          ],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Platform Engineering \u2013 Krones Operating Platform (all genders)",
+              "url": "https://de.linkedin.com/jobs/view/head-of-platform-engineering-%E2%80%93-krones-operating-platform-all-genders-at-syskron-gmbh-4503879073"
+            }
+          ],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": false,
+          "published": [],
+          "reached": 3,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 5,
+          "pool": 5,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Engineering Manager - ClickPipes Platform",
+              "url": "https://de.linkedin.com/jobs/view/engineering-manager-clickpipes-platform-at-clickhouse-4502471965"
+            }
+          ],
+          "reached": 5,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Engineering+Lead+OR+Head+of+Engineering+OR+Director+of+Engineering+OR+Head+of+Platform+Engineering&location=Germany&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_mgmt_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director Backend & Platform Engineering",
+              "url": "https://de.linkedin.com/jobs/view/director-backend-platform-engineering-at-wongdoody-4504464046"
+            }
+          ],
+          "reached": 3,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Director Backend & Platform Engineering",
+              "url": "https://de.linkedin.com/jobs/view/director-backend-platform-engineering-at-wongdoody-4504464046"
+            }
+          ],
+          "reached": 3,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 4,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Engineering+Lead+OR+Head+of+Engineering+OR+Director+of+Engineering+OR+Head+of+Platform+Engineering&location=Germany&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_de_mgmt_1"
+    },
+    {
+      "classification": "candidate",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Frankfurt%2C+Germany&start=0",
+      "rationale": "At least three comparable healthy observations with zero useful yield",
+      "source": "linkedin_frankfurt_0"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Graz%2C+Austria&start=0",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "linkedin_graz_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": false,
+          "published": [],
+          "reached": 1,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 3,
+          "pool": 3,
+          "publication_known": true,
+          "published": [],
+          "reached": 3,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Hamburg%2C+Germany&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_hamburg_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Engineering (f/m/d)",
+              "url": "https://de.linkedin.com/jobs/view/head-of-engineering-f-m-d-at-predium-4465251956"
+            }
+          ],
+          "reached": 2,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 1
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Munich%2C+Germany&start=0",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_munich_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 2,
+          "pool": 2,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Neural Software Engineering, Brain-Computer Interfaces",
+              "url": "https://de.linkedin.com/jobs/view/head-of-neural-software-engineering-brain-computer-interfaces-at-futrue-neurosciences-4478275178"
+            }
+          ],
+          "reached": 2,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Munich%2C+Germany&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_munich_1"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Vienna%2C+Austria&start=0",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "linkedin_vienna_0"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 1,
+          "pool": 1,
+          "publication_known": true,
+          "published": [
+            {
+              "title": "Head of Engineering (Hands-on, Fullstack)",
+              "url": "https://at.linkedin.com/jobs/view/head-of-engineering-hands-on-fullstack-at-imagetwin-4501149663"
+            }
+          ],
+          "reached": 1,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 1
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Vienna%2C+Austria&start=10",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "linkedin_vienna_1"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 10,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 0,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=Engineering+Manager+OR+Head+of+Engineering+OR+CTO+OR+VP+Engineering+OR+Engineering+Lead+OR+Director+of+Engineering&location=Zurich%2C+Switzerland&start=0",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "linkedin_zurich_0"
+    },
+    {
+      "classification": "inconclusive",
+      "observations": [
+        {
+          "fetched": 2,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "blocked_or_failed",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 25,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.stepstone.at/jobs/cto",
+      "rationale": "Fewer than three healthy observations with complete contribution evidence",
+      "source": "stepstone_at_cto"
+    },
+    {
+      "classification": "candidate",
+      "observations": [
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 25,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.stepstone.at/jobs/head-of-engineering",
+      "rationale": "At least three comparable healthy observations with zero useful yield",
+      "source": "stepstone_at_hoe"
+    },
+    {
+      "classification": "keep",
+      "observations": [
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb",
+          "run": 52492119034,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "51fb891f1924e75b944aa66a2d7731299aab74ca",
+          "run": 52519222018,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 25,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 4,
+          "publication_known": false,
+          "published": [],
+          "reached": 4,
+          "revision": "4ed9c402437242d93239f5a45c9ed62204e121cf",
+          "run": 52743287864,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": false,
+          "published": [],
+          "reached": 0,
+          "revision": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f",
+          "run": 52761955500,
+          "shortlisted": 0
+        },
+        {
+          "fetched": 2,
+          "health": "healthy",
+          "passed": 0,
+          "pool": 0,
+          "publication_known": true,
+          "published": [],
+          "reached": 0,
+          "revision": "ebdca4fbf28a42557cb753e7481bb470717c0d16",
+          "run": 52769555072,
+          "shortlisted": 0
+        }
+      ],
+      "query": "https://www.stepstone.de/jobs/head-of-engineering",
+      "rationale": "Positive pool, shortlist or published evidence",
+      "source": "stepstone_de_hoe"
+    }
+  ],
+  "runs": [
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-29T09:33:29Z",
+      "databaseId": 52492119034,
+      "headSha": "50f00a3fe0b2593fe92420bac93c21bb143c3fbb"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-29T12:20:02Z",
+      "databaseId": 52519222018,
+      "headSha": "51fb891f1924e75b944aa66a2d7731299aab74ca"
+    },
+    {
+      "conclusion": "failure",
+      "createdAt": "2026-12-30T11:46:04Z",
+      "databaseId": 52743287864,
+      "headSha": "4ed9c402437242d93239f5a45c9ed62204e121cf"
+    },
+    {
+      "conclusion": "failure",
+      "createdAt": "2026-12-30T13:40:54Z",
+      "databaseId": 52761955500,
+      "headSha": "07e7f10d4e1b7259b48daf6a098714bb3bc5341f"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-30T14:25:14Z",
+      "databaseId": 52769555072,
+      "headSha": "ebdca4fbf28a42557cb753e7481bb470717c0d16"
+    }
+  ]
+}
