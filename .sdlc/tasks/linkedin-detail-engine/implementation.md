@@ -63,8 +63,8 @@ without reserving another language/classification slot, including when that budg
 Scheduled batches still reserve their normal distinct-ID capacity.
 
 Existing batch tests need isolated report state. Their backwards-compatible two-line reset is
-delivered first in test-only #396 (nine cases passed on main). #395 is rebased onto that branch;
-merge #396 first, then retarget #395 to main and rebase before merging. This keeps the revised
+delivered first in test-only #396 (nine cases passed on main). #396 merged as c5b363e;
+#395 is now rebased onto main and retargeted to main. This keeps the revised
 implementation slice within 200 code/test changed lines and three code/test files.
 Regression coverage exercises cross-consumer failure reuse, location-to-language reuse at cap
 zero, locale aliases and removal outcomes through both language and location consumers.
