@@ -75,6 +75,7 @@ and S3. S5 waits for both S3 and S4.
 ## Next action
 
 Review #388 and #389. S2 analysed five retained runs: 69 historical variants, 54 keep,
-10 candidates and 5 inconclusive. Two candidate Google definitions are historical, not current.
+6 candidates and 9 inconclusive after review: distinct run IDs and actual publication evidence
+are required. Four previous candidates lack sufficient evidence and are now inconclusive.
 After merge, specify S3; examine deduplication overlap before removing candidate queries.
 Owner decision 7 (LinkedIn policy) remains open but does not block offline analysis.
