@@ -51,7 +51,7 @@ unmerged feature branch: after the base merges, branch from main.
 | S1 | Engine core: units, attempts, per-domain cool-down, time budget, failure formatter, fake-clock tests; operational exceptions reported and failed payloads cleared | 1, 2, 3, 5, 8 | none | merged #384 `d83b795` |
 | S2 | Query-usefulness analysis: offline script plus a committed report from recent run artifacts (per-source funnel, published rows per query); fixes the "useful" rule | 9, 10 | none | merged #389 `9990d1f`; finalisation #390 |
 | S3 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S2 | 7, 9, 10 | S2 | implemented #391; two Karriere replacements, four evidence-limited deferrals; review pending |
-| S4 | LinkedIn detail fetches on the engine; cache every shortlisted own page | 1, 2, 7 | S1 | pending |
+| S4 | LinkedIn detail fetches on the engine; shortlisted-page top-up belongs to S7 | 1, 2, 7 | S1 | S4a merged #393 `b959912`; S4b merged #395 `7404f23`, prerequisite #396; [finalisation](../../tasks/linkedin-detail-engine/finalisation.md) |
 | S5 | LinkedIn search pages on the engine with per-step resume; replace the blocking sleep and streak breaker | 1, 2, 5, 7 | S3, S4 | pending |
 | S6 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | S1 | pending |
 | S7 | Publication evidence on the engine (5 attempts, interleaved); remove the #385/#386 workaround entirely (decision 5: hard failure, BAC-4 unchanged); update the single-retry tests | 3, 4 | S1, S4 | pending |
@@ -60,6 +60,11 @@ unmerged feature branch: after the base merges, branch from main.
 
 Parallel: S2 needs no engine and can start now. After S1 merges, S4 and S6 can run alongside S2
 and S3. S5 waits for both S3 and S4.
+
+S4 delivery is bounded to per-page detail batching and provider-origin detail migration.
+Cross-source scheduling remains S5/S6; evidence top-up and final hard failure remain S7.
+Specification reconciliation (#392) and plan revision R1 (#394, including mandatory legacy
+retirement before acceptance) remain open; this status update does not replace those revisions.
 
 ## Risks to watch while building
 
