@@ -5,6 +5,7 @@ are retried after a growing back-off; while a domain cools down, units of other 
 Nothing is skipped silently: every unit ends DONE, PERMANENT or FAILED with a report.
 """
 
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -45,6 +46,10 @@ class Report:
 class FetchEngine:
     def __init__(self, *, max_attempts=5, backoff=DEFAULT_BACKOFF, budget_s=None,
                  clock=time.monotonic, sleep=time.sleep):
+        if (type(max_attempts) is not int or not 1 <= max_attempts <= 5 or not backoff
+                or any(not math.isfinite(d) or d <= 0 for d in backoff)
+                or budget_s is not None and (not math.isfinite(budget_s) or budget_s <= 0)):
+            raise ValueError("Expected 1-5 attempts and positive finite backoff/budget")
         self.max_attempts = max_attempts
         self.backoff = backoff
         self.budget_s = budget_s
@@ -76,22 +81,28 @@ class FetchEngine:
             if not due:
                 wake = min(max(ready_at[i], domain_ready.get(units[i].domain, 0.0))
                            for i in open_idx)
+                if self.budget_s is not None:
+                    wake = min(wake, start + self.budget_s)
                 self.sleep(max(wake - now, 0.0))
                 continue
             i = due[0]
             rep = reports[i]
             rep.attempts += 1
-            res = units[i].step()
+            try:
+                res = units[i].step()
+            except (OSError, RuntimeError) as exc:
+                res = Result(TRANSIENT, reason=f"{type(exc).__name__}: {exc}")
+            if res.status not in (DONE, TRANSIENT, PERMANENT, FAILED):
+                raise ValueError(f"Invalid fetch result status for {rep.name}: {res.status!r}")
             if res.status == TRANSIENT:
                 rep.reason = res.reason
+                ready_at[i] = self.clock() + self._delay(rep.attempts)
+                domain_ready[units[i].domain] = ready_at[i]
                 if rep.attempts >= self.max_attempts:
                     rep.status = FAILED
                     open_idx.remove(i)
-                else:
-                    ready_at[i] = self.clock() + self._delay(rep.attempts)
-                    domain_ready[units[i].domain] = ready_at[i]
             else:
-                rep.status = DONE if res.status == DONE else PERMANENT
+                rep.status = res.status
                 rep.value, rep.reason = res.value, res.reason
                 open_idx.remove(i)
         return reports
