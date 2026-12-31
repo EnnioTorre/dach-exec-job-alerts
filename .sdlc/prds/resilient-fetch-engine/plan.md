@@ -22,7 +22,7 @@ workaround #385). Re-planned 2026-12-30 after the PRD gained the query-usefulnes
 |---|---|
 | #381 config trial (weights 0.6/0.1/0.3, narrowed role terms) | merged `d404a9a` |
 | #385 temporary workaround: throttled own pages are left out and listed in a warning, rest published | merged `07e7f10`; removed at S7 (hard failure decided) |
-| #384 engine core | open, awaiting review |
+| #384 engine core | merged `d83b795`; finalisation record in #388 |
 | #383 PRD, spec and this plan | open, awaiting review |
 
 ## Decisions (owner unavailable; defaults adopted, change on this PR if wrong)
@@ -48,8 +48,8 @@ unmerged feature branch: after the base merges, branch from main.
 
 | # | Story | BACs | Depends on | Status |
 |---|---|---|---|---|
-| S1 | Engine core: units, attempts, per-domain cool-down, time budget, failure formatter, fake-clock tests. Amend: turn an exception raised by a step into a transient/failed result (review finding) | 1, 2, 3, 5, 8 | none | PR #384 open |
-| S2 | Query-usefulness analysis: offline script plus a committed report from recent run artifacts (per-source funnel, published rows per query); fixes the "useful" rule | 9, 10 | none | pending |
+| S1 | Engine core: units, attempts, per-domain cool-down, time budget, failure formatter, fake-clock tests; operational exceptions reported and failed payloads cleared | 1, 2, 3, 5, 8 | none | merged #384 `d83b795` |
+| S2 | Query-usefulness analysis: offline script plus a committed report from recent run artifacts (per-source funnel, published rows per query); fixes the "useful" rule | 9, 10 | none | specified in #388; implementation next |
 | S3 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S2 | 7, 9, 10 | S2 | pending |
 | S4 | LinkedIn detail fetches on the engine; cache every shortlisted own page | 1, 2, 7 | S1 | pending |
 | S5 | LinkedIn search pages on the engine with per-step resume; replace the blocking sleep and streak breaker | 1, 2, 5, 7 | S3, S4 | pending |
@@ -74,5 +74,6 @@ and S3. S5 waits for both S3 and S4.
 
 ## Next action
 
-Owner reviews #383 and #384 and answers decision 7 (LinkedIn policy). Then specify S2 (can start now) and the
-S1 amendment.
+Review #388 and implement S2 using its specification. Analyse at least three comparable healthy
+observations before recommending pruning; blocked or missing observations are inconclusive.
+Owner decision 7 (LinkedIn policy) remains open but does not block offline analysis.
