@@ -74,6 +74,13 @@ precede the LinkedIn engine story.
 - Given the same inputs, the merged output order is identical to registry order.
 - No live HTTP in tests; time is faked.
 
+## Legacy retirement
+
+Legacy search/detail retirement is now explicitly in scope (owner request, 2026-12-31).
+S4b migrates provider-origin probes; S10 removes obsolete retry/breaker/helper branches after
+all production and optional callers migrate. Preserve discovery providers, metadata parsing,
+cache contracts and rate limiting. BAC-11 in the PRD defines completion evidence.
+
 ## Out of scope
 
 Proxies or residential egress, browser automation, cookie replay, any CAPTCHA or auth handling,
