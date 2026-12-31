@@ -45,7 +45,26 @@ Existing metadata tests now mock the engine adapter rather than the retired deta
 LinkedIn language probes use the LinkedIn cap rather than the generic page-language cap.
 Location enrichment keeps its own cap and reuses HTML retained by language enrichment.
 
-Story 4b final validation: 1,179 offline tests passed; targeted location/provider suite:
+Story 4b initial validation: 1,179 offline tests passed; targeted location/provider suite:
 31 passed. Ruff and git diff --check passed. Code/test delta: 172 changed lines across
 three files; SDLC records excluded. Broader obsolete search-path retirement remains Story 10
 under plan revision R1 (#394), after search/source callers migrate in Stories 5/6.
+
+## PR #395 review repairs
+
+Terminal detail reports are retained run-locally by posting ID and shared across scheduled,
+language, location and company consumers, including locale URL variants. Failed/removed work
+does not restart a new attempt budget; only successful HTML remains persistent own-ad evidence.
+HTTP 404/410 reports update the expired-ID filter; 403 does not. Raw output is filtered again
+after location enrichment, which can discover additional removed postings.
+
+Destination HTML is retained under the guest identity. Metadata extraction reuses this HTML
+without reserving another language/classification slot, including when that budget is exhausted.
+Scheduled batches still reserve their normal distinct-ID capacity.
+
+Existing batch tests need isolated report state. Their backwards-compatible two-line reset is
+delivered first in test-only #396 (nine cases passed on main). #395 is rebased onto that branch;
+merge #396 first, then retarget #395 to main and rebase before merging. This keeps the revised
+implementation slice within 200 code/test changed lines and three code/test files.
+Regression coverage exercises cross-consumer failure reuse, location-to-language reuse at cap
+zero, locale aliases and removal outcomes through both language and location consumers.

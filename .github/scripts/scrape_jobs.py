@@ -30,6 +30,7 @@ from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlparse, urlu
 import position_filter
 import requests
 from bs4 import BeautifulSoup
+from fetch_engine import Report
 from job_expiry import expired
 from job_identity import deduplicate_jobs
 from locations import (
@@ -248,6 +249,7 @@ _LINKEDIN_LOCATION_CACHE: dict[str, str] = {}
 _LINKEDIN_CRITERIA_CACHE: dict[str, dict[str, str]] = {}
 # LinkedIn job ids whose posting page returned 404 this run (expired/removed postings).
 _LINKEDIN_EXPIRED_IDS: set[str] = set()
+_LINKEDIN_DETAIL_REPORTS: dict[str, Report] = {}
 _LINKEDIN_JOB_ID_RE = re.compile(r"linkedin\.com/jobs(?:-guest/jobs/api/jobPosting|/view)/(?:[^/?#]*-)?(\d{6,})", re.I)
 _linkedin_lang_enrich_used = 0
 # Separate per-run budget for the German-titled posting fetch (Story 6), so it
@@ -1904,7 +1906,7 @@ def _fetch_job_page_language(url: str) -> str | None:
         if _page_lang_enrich_used >= cap:
             return None
         _page_lang_enrich_used += 1
-        html = _fetch_destination_page(url) or ""
+        html = fetch(url, retries=1) or ""
         _PAGE_HTML_CACHE[url] = html
     if not html:
         _PAGE_LANG_CACHE[url] = ""
@@ -2030,6 +2032,7 @@ def _fetch_destination_page(url: str) -> str | None:
     if not job_id:
         return fetch(url, retries=1)
     (report,) = _run_linkedin_details([job_id])
+    _PAGE_HTML_CACHE[f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}"] = report.value or ""
     return report.value
 
 
@@ -2378,6 +2381,9 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang", html: str | 
 
     global _linkedin_lang_enrich_used, _linkedin_classify_used
     global _linkedin_posting_failed, _linkedin_criteria_missing
+    guest_url = f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}"
+    if html is None and guest_url in _PAGE_HTML_CACHE:
+        html, budget = _PAGE_HTML_CACHE[guest_url], "cached"
     if budget == "classify":
         cap = int(os.getenv(
             "SCRAPER_LINKEDIN_CLASSIFY_MAX",
@@ -2386,7 +2392,7 @@ def _fetch_linkedin_job_language(job_id: str, budget: str = "lang", html: str | 
         if _linkedin_classify_used >= cap:
             return None
         _linkedin_classify_used += 1
-    else:
+    elif budget != "cached":
         cap = int(os.getenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "60"))
         if _linkedin_lang_enrich_used >= cap:
             return None
@@ -2434,10 +2440,13 @@ def _run_linkedin_details(ids):
     def prepare(url):
         _get_rate_limiter(_domain_family(url)).consume(1.0)
         _polite_delay(url)
-    reports = fetch_details(ids, prepare, _ssl_verify_option())
-    for report in reports:
+    for report in fetch_details([i for i in ids if i not in _LINKEDIN_DETAIL_REPORTS],
+                                prepare, _ssl_verify_option()):
+        _LINKEDIN_DETAIL_REPORTS[report.name] = report
+        if report.reason.startswith(("HTTP 404;", "HTTP 410;")):
+            _LINKEDIN_EXPIRED_IDS.add(report.name)
         print(f"LinkedIn detail {report.name}: {report.status}, {report.attempts} attempts; {report.reason}")
-    return reports
+    return [_LINKEDIN_DETAIL_REPORTS[i] for i in ids]
 
 
 def _prefetch_linkedin_details(html: str) -> None:
@@ -2867,6 +2876,7 @@ def main() -> None:
 
     # Recover a specific city/region for country-only rows (bounded, cached).
     _enrich_locations(all_jobs)
+    all_jobs = _drop_expired_linkedin(all_jobs)
 
     # Authoritative per-source usefulness: how many de-duplicated jobs each
     # source contributed to the full pool (computed over the whole deduped set,

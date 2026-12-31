@@ -52,9 +52,11 @@ def test_provider_probe_uses_engine_without_legacy_fetch(monkeypatch, entry, suc
     assert len(calls) == (2 if success else 5)
     assert scraper._linkedin_lang_enrich_used == (1 if entry in {"serp", "page", "detect"} else 0)
     assert bool(list(tmp_path.iterdir())) == success
-    if entry not in {"destination", "company"} or success:
-        assert probe() == ("en" if success else None if entry == "page" else "")
-        assert len(calls) == (2 if success else 5)
+    assert probe() == ("en" if success else None if entry == "page" else "")
+    scraper._fetch_job_page_location(url.replace("de.linkedin.com", "ch.linkedin.com"))
+    monkeypatch.setenv("SCRAPER_LINKEDIN_LANG_ENRICH_MAX", "0")
+    assert scraper._fetch_job_page_language(url) == ("en" if success else None)
+    assert len(calls) == (2 if success else 5)
 
 
 @pytest.mark.parametrize("url", ["https://www.linkedin.com/jobs/view/123/",
@@ -77,6 +79,8 @@ def reset(monkeypatch):
     monkeypatch.setattr(scraper, "_PAGE_LANG_CACHE", {})
     monkeypatch.setattr(scraper, "_LINKEDIN_LOCATION_CACHE", {})
     monkeypatch.setattr(scraper, "_LINKEDIN_LANG_CACHE", {})
+    monkeypatch.setattr(scraper, "_LINKEDIN_DETAIL_REPORTS", {})
+    monkeypatch.setattr(scraper, "_LINKEDIN_EXPIRED_IDS", set())
     monkeypatch.setattr(scraper, "_linkedin_lang_enrich_used", 0)
     monkeypatch.setattr(scraper, "_location_enrich_used", 0)
     monkeypatch.setattr(scraper, "_page_lang_enrich_used", 0)
@@ -87,6 +91,20 @@ def reset(monkeypatch):
 def mock_page(monkeypatch, fetch_page):
     monkeypatch.setattr(scraper, "_run_linkedin_details",
                         lambda ids: [SimpleNamespace(value=fetch_page(URL)) for _ in ids])
+
+
+@pytest.mark.parametrize("status", [403, 404, 410])
+@pytest.mark.parametrize("stage", ["serp", "location"])
+def test_terminal_detail_removal(monkeypatch, status, stage):
+    from fetch_engine import PERMANENT, Report
+    monkeypatch.setattr(details, "fetch_details", lambda ids, *a: [
+        Report(i, "linkedin.com", PERMANENT, 1, f"HTTP {status}; unavailable") for i in ids])
+    if stage == "serp":
+        scraper._serp_lang_hint("CTO", "", "", URL)
+    else:
+        scraper._fetch_job_page_location(URL)
+    rows = [{"application_url": URL}]
+    assert scraper._drop_expired_linkedin(rows) == (rows if status == 403 else [])
 
 
 def test_search_discovered_linkedin_header_location(monkeypatch):
