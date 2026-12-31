@@ -50,7 +50,7 @@ unmerged feature branch: after the base merges, branch from main.
 |---|---|---|---|---|
 | S1 | Engine core: units, attempts, per-domain cool-down, time budget, failure formatter, fake-clock tests; operational exceptions reported and failed payloads cleared | 1, 2, 3, 5, 8 | none | merged #384 `d83b795` |
 | S2 | Query-usefulness analysis: offline script plus a committed report from recent run artifacts (per-source funnel, published rows per query); fixes the "useful" rule | 9, 10 | none | merged #389 `9990d1f`; finalisation #390 |
-| S3 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S2 | 7, 9, 10 | S2 | specified #390; overlap investigation and implementation next |
+| S3 | Replace or remove queries without useful yield in `sources.json` / `position_filter.json`, citing S2 | 7, 9, 10 | S2 | implemented #391; two Karriere replacements, four evidence-limited deferrals; review pending |
 | S4 | LinkedIn detail fetches on the engine; cache every shortlisted own page | 1, 2, 7 | S1 | pending |
 | S5 | LinkedIn search pages on the engine with per-step resume; replace the blocking sleep and streak breaker | 1, 2, 5, 7 | S3, S4 | pending |
 | S6 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | S1 | pending |
@@ -74,7 +74,8 @@ and S3. S5 waits for both S3 and S4.
 
 ## Next action
 
-Review #390 and implement S3 from its specification. S2 analysed five retained runs: 69 historical variants, 54 keep,
+Review #390 and #391. S3 replaces two broad Karriere queries with IT leadership searches and
+retains four candidates with unresolved overlap/attribution. S2 analysed five retained runs: 69 historical variants, 54 keep,
 6 candidates and 9 inconclusive after review: distinct run IDs and actual publication evidence
 are required. Four previous candidates lack sufficient evidence and are now inconclusive.
 Examine current definitions and deduplication overlap before changing the six candidate sources;
