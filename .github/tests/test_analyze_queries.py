@@ -5,13 +5,13 @@ import pytest
 
 
 def observation(**changes):
-    return {"health": "healthy", "pool": 0, "shortlisted": 0,
+    return {"run": 0, "health": "healthy", "pool": 0, "shortlisted": 0,
             "publication_known": True, "published": [], **changes}
 
 
 @pytest.mark.parametrize("count,expected", [(2, "inconclusive"), (3, "candidate")])
 def test_three_healthy_observation_boundary(count, expected):
-    assert analysis.classify([observation()] * count)[0] == expected
+    assert analysis.classify([observation(run=n) for n in range(count)])[0] == expected
 
 
 @pytest.mark.parametrize("changes", [{"health": "blocked_or_failed"}, {"health": "unknown"},
@@ -52,8 +52,18 @@ def test_offline_report_protects_published_rows_and_splits_changed_query(tmp_pat
     assert report["queries"][0]["observations"][0]["published"][0]["title"] == "CTO"
     assert len(report["queries"][0]["observations"][0]["published"]) == 1
     assert report == analysis.analyze(tmp_path)
+    (tmp_path / "3").mkdir()
+    for path in (tmp_path / "0").iterdir():
+        (tmp_path / "3" / path.name).write_text(path.read_text())
+    assert analysis.classify([observation()] * 3)[0] == "inconclusive"
     (tmp_path / "issues.json").unlink()
+    for folder in tmp_path.iterdir():
+        if folder.is_dir():
+            meta = json.loads((folder / "run.json").read_text())
+            (folder / "run.json").write_text(json.dumps({**meta, "conclusion": "failure"}))
     assert all(q["classification"] == "inconclusive" for q in analysis.analyze(tmp_path)["queries"])
+    assert not any(o["publication_known"] for q in analysis.analyze(tmp_path)["queries"]
+                   for o in q["observations"])
     (tmp_path / "0" / "jobs_pool.json").unlink()
     assert analysis.analyze(tmp_path)["queries"][0]["observations"][0]["pool"] is None
 
@@ -68,3 +78,10 @@ def test_blocked_source_log_is_not_healthy():
     blocks = analysis.health_blocks("Fetching li [linkedin_api]\nHTTP 429\nFetching x [html]\nok")
     assert "HTTP 429" in "\n".join(blocks["li"])
     assert "HTTP 429" not in "\n".join(blocks["x"])
+
+
+def test_duplicate_runs_cannot_supply_third_observation():
+    observations = [observation(run=1), observation(run=2), observation(run=2)]
+    assert analysis.classify(observations)[0] == "inconclusive"
+    observations.append(observation(run=3))
+    assert analysis.classify(observations)[0] == "candidate"

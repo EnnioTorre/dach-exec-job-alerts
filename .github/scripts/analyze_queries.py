@@ -24,7 +24,7 @@ def classify(observations):
     healthy = [o for o in observations if o["health"] == "healthy"
                and o["pool"] is not None and o["shortlisted"] is not None
                and o["publication_known"]]
-    if len(healthy) >= 3:
+    if len({o["run"] for o in healthy}) >= 3:
         return "candidate", "At least three comparable healthy observations with zero useful yield"
     return "inconclusive", "Fewer than three healthy observations with complete contribution evidence"
 
@@ -59,7 +59,7 @@ def analyze(root):
         blocks = health_blocks(log)
         links = re.findall(r"Issue created: (https://github.com/\S+)", log)
         issue = issues.get(links[-1]) if links else None
-        publication_known = issue is not None or bool(log) and meta["conclusion"] == "failure" and not links
+        publication_known = issue is not None
         published = set()
         if issue:
             for line in issue["body"].splitlines():
