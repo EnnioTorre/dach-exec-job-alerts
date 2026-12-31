@@ -55,6 +55,18 @@ One tested, deterministic retry mechanism replaces ad-hoc sleeps in the scraper 
 
 ## Constraints
 
+### Legacy-path retirement (owner request, 2026-12-31)
+
+The completed engine must replace, not coexist indefinitely with, the old search/detail fetch
+method. Migrate scheduled search, detail, provider-origin posting probes and publication evidence
+to the shared engine; then remove obsolete retry loops, blocking backoff, LinkedIn breaker state,
+duplicate fetch helpers and compatibility branches that no longer have callers.
+Keep provider discovery/fallback chains, supported source types, rate limiting, metadata parsers
+and caches when still needed. This is targeted cleanup, not removal of provider functionality.
+No deletion until all callers, including optional AI/second-pass paths, have been traced and
+migrated. Remove obsolete tests/configuration/documentation alongside code and preserve healthy
+output and the approved hard-failure publication contract.
+
 - No synthetic fallback for external resources (ADR-0002).
 - Polite and non-circumventing: no authentication tricks, CAPTCHA solving, proxies or cookie replay.
 - Single-threaded; output order is registry order so ranking stays deterministic.
@@ -98,6 +110,7 @@ See [spec.md](spec.md). Summary:
 | BAC-8 | No test performs live HTTP or real sleeping. |
 | BAC-9 | Given the analysis of recent runs, every query/source that yielded no useful rows over the analysed window is listed with its evidence and is replaced or removed; the engine only schedules the remaining meaningful queries. |
 | BAC-10 | Given a replaced or removed query, no row that previously reached a published digest from it is lost without being named in the analysis. |
+| BAC-11 | After engine activation, no production search/detail/publication caller uses the superseded fetch/retry method; obsolete helpers, breaker state, compatibility branches and their tests/docs are removed with evidence of caller migration and healthy-path regression coverage. |
 
 ## Dependencies
 

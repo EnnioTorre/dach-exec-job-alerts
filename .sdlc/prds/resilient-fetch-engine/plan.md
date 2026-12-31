@@ -11,7 +11,7 @@ prd: ./prd.md
 
 ## Outcome and baseline
 
-Deliver [the PRD](prd.md) (BAC-1 to BAC-10) without changing ranking, scoring or the role gate.
+Deliver [the PRD](prd.md) (BAC-1 to BAC-11) without changing ranking, scoring or the role gate.
 Healthy-run output stays identical except for rows that only came from queries pruned under
 BAC-9. Baseline: main `07e7f10` (includes the merged config PR #381 and the merged temporary
 workaround #385). Re-planned 2026-12-30 after the PRD gained the query-usefulness goal.
@@ -56,12 +56,20 @@ unmerged feature branch: after the base merges, branch from main.
 | S6 | Other sources (html, json_api, google_proxy) on the engine; registry-order merge | 5, 7 | S1 | pending |
 | S7 | Publication evidence on the engine (5 attempts, interleaved); remove the #385/#386 workaround entirely (decision 5: hard failure, BAC-4 unchanged); update the single-retry tests | 3, 4 | S1, S4 | pending |
 | S8 | Failure and warning message in the job summary and the failure-notify issue; thin-list failures use the same format | 6 | S7 | pending |
-| S9 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-10 | all | pending |
+| S4b | Migrate legacy provider-origin LinkedIn detail probes to shared transport/cache; close remaining S4 caller gaps before declaring S4 complete | 1, 2, 7, 11 | S4 initial slice | pending; explicit follow-up to #393 |
+| S10 | Retire superseded search/detail retry paths and obsolete breaker/helper/config/test/doc code after all callers migrate; preserve provider discovery and pacing | 7, 11 | S4b, S5, S6, S7, S8 | pending |
+| S9 | Acceptance tests across the pipeline, docs reconcile, PRD acceptance | 1-11 | all implementation including S10 | pending |
 
 Parallel: S2 needs no engine and can start now. After S1 merges, S4 and S6 can run alongside S2
 and S3. S5 waits for both S3 and S4.
 
 ## Risks to watch while building
+
+- Cleanup is required, not an indefinite fallback. S4b owns provider detail migration; S5/S6
+  own cross-source scheduling. S10 deletes old paths only after production/optional caller
+  inventory proves they are unused, with regression tests and related docs/config cleanup.
+- Respect small-PR limits: split retirement by coherent caller migration/obsolete subsystem,
+  never delete still-used provider discovery or rate limiting just to reduce line count.
 
 - S2 depends on run artifacts being available (retention). If the window is thin, the report says
   so and S3 prunes only on clear evidence (BAC-10).
