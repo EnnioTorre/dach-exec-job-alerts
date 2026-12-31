@@ -1,10 +1,16 @@
 ---
 id: linkedin-detail-engine
-status: specified
+status: revision-needed
 created: 2026-12-31
 ---
 
 # Story 4: LinkedIn detail fetches through the engine
+
+> **REVISION NEEDED (R1, #394):** Split the contract into S4a scheduled per-page batching (#393)
+> and S4b provider-origin detail migration. S5/S6 own full cross-source interleaving, S7 owns
+> final evidence top-up and hard failure, and S10 must retire old paths before acceptance.
+> Preserve completed-story records; this still-open specification needs reconciliation before
+> declaring Story 4 complete.
 
 Parent: [resilient-fetch-engine plan](../../prds/resilient-fetch-engine/plan.md), BAC-1, BAC-2,
 BAC-7. Prerequisite: Story 1 (#384). Story 3 merged as #391.
